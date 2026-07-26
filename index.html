@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111822" />
+    <title>青茅问道 · 古月山寨 MUD</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">大爱仙尊世界观 · 选择驱动 MUD</p>
+          <h1>青茅问道</h1>
+          <p class="subtitle">从古月山寨出发，以一念定命，以百炼问道。</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="save-hint" id="saveHint">本地存档：未保存</span>
+          <button class="button button-ghost" data-action="save">保存</button>
+          <button class="button button-ghost" data-action="load">读取</button>
+        </div>
+      </header>
+
+      <main class="game-layout">
+        <section class="story-column">
+          <div class="location-strip">
+            <div>
+              <span class="location-label">当前所在</span>
+              <strong id="locationValue">古月山寨</strong>
+            </div>
+            <div class="location-meta" id="locationMeta">第 1 幕 · 雨夜开篇</div>
+          </div>
+
+          <article class="story-card">
+            <div class="chapter-kicker" id="chapterKicker">第一幕 · 青茅山</div>
+            <h2 id="sceneTitle">雨落青茅山</h2>
+            <div class="scene-copy" id="sceneCopy"></div>
+            <div class="story-log" id="storyLog" aria-live="polite"></div>
+            <div class="choices" id="choices"></div>
+            <div class="ending-banner hidden" id="endingBanner"></div>
+          </article>
+
+          <div class="quick-actions">
+            <button class="button button-soft" data-action="rest">调息疗伤</button>
+            <button class="button button-soft" data-action="cultivate">闭关修行</button>
+            <button class="button button-soft" data-action="openDungeon">查看副本</button>
+            <button class="button button-soft" data-action="openLand">进入福地</button>
+          </div>
+
+          <p class="source-note">
+            世界观锚点来自项目内 EPUB 与设定资料；游戏正文为本项目新写的分支事件，不直接复制原文段落。
+          </p>
+        </section>
+
+        <aside class="side-column">
+          <section class="card profile-card">
+            <div class="profile-heading">
+              <div class="avatar-mark">蛊</div>
+              <div>
+                <span class="muted-label">行者名号</span>
+                <h3 id="nameValue">无名行者</h3>
+              </div>
+            </div>
+            <div class="name-editor">
+              <input id="playerName" type="text" maxlength="16" placeholder="输入名号" aria-label="输入名号" />
+              <button class="button button-small" data-action="applyName">立名</button>
+            </div>
+            <div class="rank-display">
+              <div>
+                <span class="muted-label">修为境界</span>
+                <strong id="rankValue">一转·初阶</strong>
+              </div>
+              <span class="rank-orb" id="rankOrb">一</span>
+            </div>
+            <div class="progress-row">
+              <span>破境进度</span>
+              <strong id="progressValue">0 / 80</strong>
+            </div>
+            <div class="progress-track"><span id="progressBar"></span></div>
+          </section>
+
+          <section class="card stats-card">
+            <div class="stat-line"><span>空窍</span><strong id="apertureValue">丙等 · 44%</strong></div>
+            <div class="stat-line"><span>真元</span><strong id="primevalValue">48 / 60</strong></div>
+            <div class="mini-track"><span id="primevalBar"></span></div>
+            <div class="stat-line"><span>气血</span><strong id="healthValue">100 / 100</strong></div>
+            <div class="mini-track health"><span id="healthBar"></span></div>
+            <div class="stat-line"><span>心志</span><strong id="willValue">55 / 100</strong></div>
+            <div class="mini-track will"><span id="willBar"></span></div>
+            <div class="stat-grid">
+              <div><span>洞察</span><strong id="insightValue">0</strong></div>
+              <div><span>声望</span><strong id="reputationValue">0</strong></div>
+              <div><span>魔意</span><strong id="demonValue">0</strong></div>
+              <div><span>功绩</span><strong id="meritValue">0</strong></div>
+            </div>
+          </section>
+
+          <section class="resource-strip card">
+            <div><span>元石</span><strong id="yuanValue">18</strong></div>
+            <div><span>蛊材</span><strong id="materialValue">3</strong></div>
+            <div><span>副本</span><strong id="dungeonValue">0 / 3</strong></div>
+          </section>
+
+          <section class="card system-card">
+            <div class="tab-nav" role="tablist" aria-label="系统面板">
+              <button class="tab-button active" data-tab="inventory">装备·蛊虫</button>
+              <button class="tab-button" data-tab="immortal">仙蛊</button>
+              <button class="tab-button" data-tab="moves">杀招</button>
+              <button class="tab-button" data-tab="blessed">福地</button>
+              <button class="tab-button" data-tab="achievements">成就</button>
+            </div>
+            <div id="systemPanel" class="system-panel"></div>
+          </section>
+
+          <div class="footer-controls">
+            <button class="text-button" data-action="newGame">重新开局</button>
+            <span>本地运行 · 无外部依赖</span>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </body>
+</html>
