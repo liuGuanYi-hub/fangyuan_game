@@ -131,6 +131,16 @@ h3 { margin: 0; font-size: 1.08rem; }
 .card, .story-card { border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(150deg, rgba(22, 34, 47, 0.96), rgba(15, 23, 32, 0.96)); box-shadow: var(--shadow); }
 .story-card { min-height: 660px; padding: clamp(22px, 4vw, 46px); overflow: hidden; }
 .story-card::before { content: ""; display: block; width: 66px; height: 2px; margin-bottom: 28px; background: var(--gold); box-shadow: 18px 0 0 rgba(224, 177, 108, 0.35), 36px 0 0 rgba(224, 177, 108, 0.12); }
+.story-card.is-choice-locked { animation: story-card-shake 380ms ease both; }
+.story-card.is-entering .chapter-kicker,
+.story-card.is-entering #sceneTitle,
+.story-card.is-entering .scene-copy,
+.story-card.is-entering .choices,
+.story-card.is-entering .ending-banner { animation: scene-content-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.story-card.is-entering #sceneTitle { animation-delay: 35ms; }
+.story-card.is-entering .scene-copy { animation-delay: 75ms; }
+.story-card.is-entering .choices,
+.story-card.is-entering .ending-banner { animation-delay: 125ms; }
 .scene-copy { max-width: 830px; color: #c7d1d9; font-size: 1rem; }
 .scene-copy p { margin: 0 0 13px; }
 .scene-copy .scene-emphasis { color: #f0d3a1; }
@@ -145,10 +155,14 @@ h3 { margin: 0; font-size: 1.08rem; }
 .log-entry.good { border-color: var(--green); color: #c6ddc5; }
 .log-entry.warn { border-color: var(--gold); color: #e7c998; }
 .log-entry.bad { border-color: var(--red); color: #e3ada6; }
+.log-entry.is-new { animation: log-entry-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .choices { display: grid; gap: 11px; }
 .choice-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; color: var(--ink); border: 1px solid rgba(121, 199, 198, 0.22); border-radius: 12px; background: rgba(19, 32, 43, 0.9); transition: transform 160ms ease, border-color 160ms ease, background 160ms ease; }
 .choice-button:hover { transform: translateY(-2px); border-color: var(--cyan); background: rgba(30, 57, 66, 0.9); }
+.choice-button:disabled { cursor: wait; }
+.choice-button.is-choosing { animation: choice-button-choose 420ms cubic-bezier(0.22, 1, 0.36, 1) both; border-color: var(--gold); background: rgba(92, 69, 39, 0.34); }
+.choice-button.is-choosing .choice-number { animation: choice-number-pulse 420ms ease both; }
 .choice-button.is-locked { border-color: rgba(224, 177, 108, 0.2); opacity: 0.65; }
 .choice-button.is-locked:hover { transform: none; }
 .choice-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--gold); border: 1px solid var(--gold-soft); font-size: 0.78rem; }
@@ -161,6 +175,43 @@ h3 { margin: 0; font-size: 1.08rem; }
 .ending-banner p { color: #d2dbe0; margin-bottom: 8px; }
 .ending-banner .ending-meta { color: var(--muted); font-size: 0.8rem; }
 .hidden { display: none !important; }
+
+@keyframes choice-button-choose {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(224, 177, 108, 0); }
+  35% { transform: scale(0.985) translateY(1px); box-shadow: 0 0 0 4px rgba(224, 177, 108, 0.08); }
+  68% { transform: scale(1.012) translateY(-2px); box-shadow: 0 0 0 8px rgba(224, 177, 108, 0); }
+  100% { transform: scale(1) translateY(0); box-shadow: 0 0 0 rgba(224, 177, 108, 0); }
+}
+@keyframes choice-number-pulse {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.18); color: #fff0d1; background: rgba(224, 177, 108, 0.18); }
+}
+@keyframes story-card-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+@keyframes scene-content-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes log-entry-enter {
+  from { opacity: 0; transform: translateX(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-card.is-choice-locked,
+  .story-card.is-entering .chapter-kicker,
+  .story-card.is-entering #sceneTitle,
+  .story-card.is-entering .scene-copy,
+  .story-card.is-entering .choices,
+  .story-card.is-entering .ending-banner,
+  .log-entry.is-new,
+  .choice-button.is-choosing,
+  .choice-button.is-choosing .choice-number { animation: none; }
+  .choice-button, .button { transition: none; }
+}
 
 .quick-actions { flex-wrap: wrap; gap: 9px; margin-top: 14px; }
 .source-note { margin: 14px 4px 0; color: var(--dim); font-size: 0.74rem; }

@@ -1,4 +1,6 @@
-const SAVE_KEY = "qingmao_mud_save_v1";
+const SAVE_KEY = "qingmao_mud_save_v2";
+const LEGACY_SAVE_KEY = "qingmao_mud_save_v1";
+const SAVE_VERSION = 2;
 const $ = (selector) => document.querySelector(selector);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (char) => ({
@@ -9,6 +11,45 @@ const result = (text, tone = "") => ({ text, tone });
 const RANK_NAMES = ["", "一转", "二转", "三转", "四转", "五转", "六转", "七转", "八转", "九转"];
 const STAGE_NAMES = ["初阶", "中阶", "高阶", "巅峰"];
 const RANK_ORBS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+
+const PROGRESSION_RULES = {
+  1: { maxRank: 3, maxStage: 3, expScale: 0.42 },
+  2: { maxRank: 4, maxStage: 3, maxStageByRank: { 4: 0 }, expScale: 0.5 },
+  3: { maxRank: 6, maxStage: 3, expScale: 0.8 },
+  4: { maxRank: 7, maxStage: 3, expScale: 0.9 },
+  5: { maxRank: 8, maxStage: 3, expScale: 1 },
+  6: { maxRank: 9, maxStage: 3, expScale: 1 }
+};
+
+function progressionRule(s) {
+  return PROGRESSION_RULES[s?.volumeState?.current || 1] || PROGRESSION_RULES[1];
+}
+
+function maxStageFor(s, rank = s.stats.rank) {
+  const rule = progressionRule(s);
+  return rule.maxStageByRank?.[rank] ?? rule.maxStage;
+}
+
+function ensureProgression(s) {
+  s.progression = {
+    volumeCap: s.volumeState?.current || 1,
+    milestones: [],
+    humanBeastBurialUsed: false,
+    stoneApertureUsed: false,
+    secondApertureRoute: false,
+    fixedTravelRoute: false,
+    fourTurnReady: false,
+    legacySandbox: false,
+    rankBeforeReset: null,
+    ...(s.progression || {})
+  };
+  s.progression.milestones = s.progression.milestones || [];
+  return s.progression;
+}
+
+function stageExpFor(rank, stage) {
+  return 80 + (rank - 1) * 22 + stage * 18;
+}
 
 const GU_CATALOG = {
   moonlight: { name: "月光蛊", rank: 1, type: "凡蛊", school: "月道", icon: "月", power: 10, text: "月华凝刃，适合在青茅山夜战。" },
@@ -26,6 +67,7 @@ const GU_CATALOG = {
 const IMMORTAL_CATALOG = {
   cicadaRemnant: { name: "春秋蝉残蜕", rank: 6, type: "仙蛊残蜕", school: "宙道", icon: "时", text: "不是完整仙蛊，却仍能在绝境中撬动一次命数。" },
   residualMoon: { name: "残月仙蛊", rank: 6, type: "六转仙蛊", school: "月道", icon: "仙", text: "以残月福地的月华道痕为根，适合经营与杀伐。" },
+  fixedTravel: { name: "定仙游", rank: 6, type: "六转仙蛊", school: "宙道", icon: "游", text: "以空间锚点穿梭五域，但必须依靠仙元催动。" },
   humanWill: { name: "人意蛊", rank: 7, type: "七转仙蛊", school: "人道", icon: "人", text: "将众生愿力汇成可用的意志，代价是背负因果。" }
 };
 
@@ -263,6 +305,7 @@ function unlockVolume(s, volume) {
   s.volumeState = s.volumeState || createVolumeState();
   if (!s.volumeState.unlocked.includes(volume)) s.volumeState.unlocked.push(volume);
   s.volumeState.current = Math.max(s.volumeState.current, volume);
+  ensureProgression(s).volumeCap = s.volumeState.current;
   Object.values(QUEST_CATALOG)
     .filter((quest) => quest.volume === volume && quest.availableTo.includes(s.characterId))
     .forEach((quest) => startQuest(s, quest.id));
@@ -311,17 +354,17 @@ const CHARACTER_PROFILES = {
     faction: "白家山寨·战斗者",
     avatar: "冰",
     summary: "以战斗验证存在，在十绝体的死亡压力下寻找属于自己的破局之路。",
-    tags: ["战斗", "十绝体", "宿敌线"],
+    tags: ["战斗", "北冥冰魄体", "十绝体", "宿敌线"],
     startHint: "白家山寨 · 冰壁试炼",
     welcome: "你选择了白凝冰。若天地注定要你燃尽，那就先让它记住冰裂的声音。",
     initial: {
-      stats: { rank: 2, stage: 1, exp: 18, nextExp: 136, health: 112, maxHealth: 112, primeval: 72, maxPrimeval: 82, will: 64, insight: 5, reputation: 2, demon: 1, merit: 10, luck: 2 },
+      stats: { rank: 3, stage: 3, exp: 0, nextExp: stageExpFor(3, 3), health: 112, maxHealth: 112, primeval: 72, maxPrimeval: 82, will: 64, insight: 5, reputation: 2, demon: 1, merit: 10, luck: 2 },
       aperture: { grade: "甲等", capacity: 72, stability: 48, essence: 72 },
       inventory: { yuan: 24, materials: 4 },
       equipment: { weapon: "boneKnife", armor: "windBoots", accessory: "jadeRing" },
       ownedGear: ["boneKnife", "moonRobe", "jadeRing", "windBoots"],
       guIds: ["ironbone", "jade"],
-      flags: { bainingbingStart: true, forcePath: true }
+      flags: { bainingbingStart: true, forcePath: true, tenExtremeBody: true, northDarkIceSoul: true }
     },
     scenes: {
       opening: {
@@ -425,7 +468,7 @@ function freshState(characterId = "fangyuan", name = "") {
   const profile = getCharacterProfile(characterId);
   const initial = profile.initial || {};
   return {
-    version: 1,
+    version: SAVE_VERSION,
     playerName: name || profile.name,
     characterId: profile.id,
     characterName: profile.name,
@@ -456,6 +499,17 @@ function freshState(characterId = "fangyuan", name = "") {
     npcs: createNpcState(profile.id),
     quests: createInitialQuests(profile.id),
     volumeState: createVolumeState(),
+    progression: {
+      volumeCap: 1,
+      milestones: [],
+      humanBeastBurialUsed: false,
+      stoneApertureUsed: false,
+      secondApertureRoute: false,
+      fixedTravelRoute: false,
+      fourTurnReady: false,
+      legacySandbox: false,
+      rankBeforeReset: null
+    },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
     questHistory: [],
@@ -501,24 +555,105 @@ function grantImmortal(s, id) {
   if (!s.immortalGu.includes(id)) s.immortalGu.push(id);
 }
 
+function promoteRank(s, rank, stage = 0) {
+  s.stats.rank = rank;
+  s.stats.stage = stage;
+  s.stats.exp = 0;
+  s.stats.nextExp = stageExpFor(rank, stage);
+  s.stats.maxPrimeval += rank >= 6 ? 18 : 10;
+  s.stats.primeval = s.stats.maxPrimeval;
+  s.stats.maxHealth += 8;
+  s.stats.health = s.stats.maxHealth;
+  s.aperture.stability = clamp(s.aperture.stability + 5, 0, 100);
+  if (rank >= 6) s.flags.immortalGate = true;
+}
+
+function canAutoAdvanceRank(s, nextRank) {
+  const volume = s.volumeState?.current || 1;
+  const progression = ensureProgression(s);
+  if (volume === 1 && s.characterId === "fangyuan" && nextRank === 3) return progression.humanBeastBurialUsed;
+  if (volume === 2 && nextRank === 4) return progression.fourTurnReady;
+  return true;
+}
+
 function gainExp(s, amount) {
-  s.stats.exp += amount;
-  while (s.stats.exp >= s.stats.nextExp && s.stats.rank < 9) {
-    s.stats.exp -= s.stats.nextExp;
-    s.stats.rank += 1;
-    s.stats.stage = 0;
-    s.stats.nextExp = 80 + (s.stats.rank - 1) * 56;
-    s.stats.maxPrimeval += s.stats.rank >= 6 ? 18 : 10;
-    s.stats.primeval = s.stats.maxPrimeval;
-    s.stats.maxHealth += 8;
-    s.stats.health = s.stats.maxHealth;
-    s.aperture.stability = clamp(s.aperture.stability + 5, 0, 100);
-    if (s.stats.rank === 6) {
-      s.flags.immortalGate = true;
-      grantImmortal(s, "residualMoon");
+  ensureProgression(s);
+  const rule = progressionRule(s);
+  const scaledAmount = Math.max(1, Math.round(amount * (rule.expScale || 1)));
+  s.stats.exp += scaledAmount;
+  while (s.stats.exp >= s.stats.nextExp) {
+    const maxStage = maxStageFor(s);
+    if (s.stats.stage < maxStage) {
+      s.stats.exp -= s.stats.nextExp;
+      s.stats.stage += 1;
+      s.stats.nextExp = stageExpFor(s.stats.rank, s.stats.stage);
+      continue;
     }
+    const nextRank = s.stats.rank + 1;
+    if (s.stats.rank >= rule.maxRank || !canAutoAdvanceRank(s, nextRank)) {
+      const overflow = Math.max(0, s.stats.exp - (s.stats.nextExp - 1));
+      if (overflow > 0) {
+        s.stats.insight += Math.max(1, Math.floor(overflow / 6));
+        if (overflow >= 12) s.inventory.materials += Math.floor(overflow / 12);
+        progression.cappedOverflow = (progression.cappedOverflow || 0) + overflow;
+      }
+      s.stats.exp = s.stats.nextExp - 1;
+      progression.cappedAt = `${s.stats.rank}-${s.stats.stage}`;
+      break;
+    }
+    s.stats.exp -= s.stats.nextExp;
+    promoteRank(s, nextRank, 0);
   }
   s.stats.exp = clamp(s.stats.exp, 0, s.stats.nextExp - 1);
+}
+
+function useHumanBeastBurial(s) {
+  const progression = ensureProgression(s);
+  if (s.characterId !== "fangyuan" || s.volumeState?.current !== 1) return result("这条血腥秘方只在青茅山卷末的方源路线中成立。", "warn");
+  if (progression.humanBeastBurialUsed) return result("人兽葬生蛊已经吞入空窍，不能重复合炼。", "warn");
+  if (s.stats.rank !== 2 || s.stats.stage !== 3) return result("人兽葬生蛊只为二转巅峰蛊师打开三转之门。", "warn");
+  if (!s.flags.humanBeastRecipe) return result("你还没有找到人兽葬生蛊的完整秘方。", "warn");
+  if (s.inventory.materials < 5 || s.inventory.yuan < 12) return result("合炼人兽葬生蛊还缺少蛊材或元石。", "warn");
+  s.inventory.materials -= 5;
+  s.inventory.yuan -= 12;
+  progression.humanBeastBurialUsed = true;
+  progression.milestones.push("人兽葬生蛊·二转巅峰升三转");
+  s.flags.humanBeastBurial = true;
+  promoteRank(s, 3, 0);
+  modify(s, { health: -18, will: -16, stability: -12 });
+  return result("人兽葬生蛊在空窍中化开，黑红真元冲破晶膜。你以二转巅峰之身，强行踏入三转初阶。", "warn");
+}
+
+function useStoneAperture(s) {
+  const progression = ensureProgression(s);
+  if (s.characterId !== "fangyuan" || s.volumeState?.current !== 1) return result("石窍蛊不是普通修行资源。", "warn");
+  if (!progression.humanBeastBurialUsed || s.stats.rank !== 3 || s.stats.stage !== 0) return result("只有完成人兽葬生蛊、处在三转初阶时，才有资格承受石窍蛊。", "warn");
+  if (progression.stoneApertureUsed) return result("石窍蛊已经消耗，三转巅峰不可重复强求。", "warn");
+  if (s.inventory.materials < 3 || s.inventory.yuan < 8) return result("炼化石窍蛊还缺少元石或蛊材。", "warn");
+  s.inventory.materials -= 3;
+  s.inventory.yuan -= 8;
+  progression.stoneApertureUsed = true;
+  progression.futurePotentialLocked = true;
+  progression.milestones.push("石窍蛊·三转初阶升三转巅峰");
+  s.flags.stoneAperture = true;
+  s.stats.stage = 3;
+  s.stats.exp = 0;
+  s.stats.nextExp = stageExpFor(3, 3);
+  modify(s, { health: -12, will: -20, stability: -20 });
+  return result("石窍蛊把空窍的潜力榨成石壁。三转初阶被硬生生推到三转巅峰，但这份力量已经写下代价。", "bad");
+}
+
+function prepareFourTurn(s) {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 2 || s.stats.rank !== 3 || s.stats.stage !== 3) return result("三王传承还没有把你的三转底蕴推到足以冲击四转的位置。", "warn");
+  if (s.inventory.yuan < 18 || s.inventory.materials < 5 || s.stats.insight < 12) return result("冲击四转还缺少元石、蛊材或足够的洞察。", "warn");
+  s.inventory.yuan -= 18;
+  s.inventory.materials -= 5;
+  progression.fourTurnReady = true;
+  progression.milestones.push("三王传承·三转巅峰冲击四转");
+  promoteRank(s, 4, 0);
+  modify(s, { health: -10, will: -18, stability: -10 });
+  return result("三转巅峰的真元冲开窍壁，淡金色真元第一次在空窍中流动。你踏入四转初阶。", "good");
 }
 
 function modify(s, changes = {}) {
@@ -550,14 +685,19 @@ function battlePower(s) {
 function resolveBattle(s, enemyName, enemyPower, reward) {
   const power = battlePower(s);
   const roll = Math.floor(Math.random() * 9);
-  const won = power + roll >= enemyPower;
+  const volume = s.volumeState?.current || 1;
+  const stagePressure = volume === 1
+    ? (s.stats.rank === 1 ? 6 : s.stats.rank === 2 ? 10 : 14)
+    : volume === 2 ? 10 : 0;
+  const requiredPower = enemyPower + stagePressure;
+  const won = power + roll >= requiredPower;
   s.buffs.nextPower = 0;
   if (won) {
     modify(s, { health: -Math.max(4, Math.floor(enemyPower / 9)), will: -4, merit: reward.merit || 0 });
     gainExp(s, reward.exp || 20);
     if (reward.yuan) s.inventory.yuan += reward.yuan;
     if (reward.materials) s.inventory.materials += reward.materials;
-    return result(`你以 ${power + roll} 的战力压过${enemyName}（所需 ${enemyPower}），代价不小，但战利品已经落入手中。`, "good");
+    return result(`你以 ${power + roll} 的战力压过${enemyName}（本阶段所需 ${requiredPower}），代价不小，但战利品已经落入手中。`, "good");
   }
   modify(s, { health: -Math.max(18, Math.floor(enemyPower / 2)), will: -13 });
   s.stats.demon += 1;
@@ -587,8 +727,31 @@ function clearDungeon(s, id) {
   if (!s.dungeonClears.includes(id)) s.dungeonClears.push(id);
 }
 
+function canCloseFirstVolume(s) {
+  if ((s.volumeState?.current || 1) !== 1) return true;
+  if (s.characterId !== "fangyuan") return true;
+  return Boolean(s.progression?.humanBeastBurialUsed && s.progression?.stoneApertureUsed);
+}
+
+function applyFirstVolumeReset(s) {
+  if ((s.volumeState?.current || 1) !== 1) return;
+  const progression = ensureProgression(s);
+  progression.rankBeforeReset = { rank: s.stats.rank, stage: s.stats.stage, exp: s.stats.exp };
+  progression.volumeCap = 2;
+  progression.milestones.push("第一卷卷末·血颅蛊与回溯");
+  if (s.characterId === "fangyuan") {
+    s.stats.rank = 1;
+    s.stats.stage = 0;
+    s.stats.exp = 0;
+    s.stats.nextExp = stageExpFor(1, 0);
+    s.flags.bloodSkullReset = true;
+    s.flags.firstVolumeThreePeak = Boolean(progression.stoneApertureUsed);
+  }
+}
+
 function finishEnding(s, id) {
   const completedVolume = s.volumeState?.current || 1;
+  if (completedVolume === 1) applyFirstVolumeReset(s);
   completeVolume(s, completedVolume);
   s.lastCompletedVolume = completedVolume;
   evaluateNpcEndings(s);
@@ -685,6 +848,24 @@ function finishVolumeCheckpoint(s, volume, ending) {
   return result(`第${volume}卷卷末存档已写入：${ending.title}。第${volume + 1}卷任务包已开放。`, "good");
 }
 
+function finishSecondVolumeRoute(s, route, ending, prepared = false) {
+  const breakthrough = prepared ? null : prepareFourTurn(s);
+  if (breakthrough && breakthrough.tone !== "good") return breakthrough;
+  const progression = ensureProgression(s);
+  if (route === "secondAperture") {
+    if (progression.fixedTravelRoute || s.immortalGu.includes("fixedTravel")) return result("你已经选择定仙游路线，第二空窍蛊不能在同一局获得。", "warn");
+    progression.secondApertureRoute = true;
+    s.flags.secondAperture = true;
+  }
+  if (route === "fixedTravel") {
+    if (progression.secondApertureRoute || s.flags.secondAperture) return result("第二空窍已经占据了这条选择，定仙游不能再被同局炼成。", "warn");
+    progression.fixedTravelRoute = true;
+    s.flags.fixedTravel = true;
+    grantImmortal(s, "fixedTravel");
+  }
+  return finishVolumeCheckpoint(s, 2, ending);
+}
+
 const NODES = {
   vol2Caravan: {
     chapter: "第二卷 · 南疆出山",
@@ -736,8 +917,8 @@ const NODES = {
     title: "传承尽头不是宝箱",
     intro: (s) => `<p>三王留下的真正考验不在最后一只蛊虫，而在你愿意让谁替你承担传承的代价。石壁后有第二空窍蛊的残影，另一侧则传来狐仙福地衰弱的呼吸。</p><p>当前传承路线：${s.flags.kingPath === "dog" ? "犬王·救援" : s.flags.kingPath === "belief" ? "信王·取证" : "爆王·强夺"}。无论选择哪一条，狐仙福地都不会再等第二次。</p>`,
     choices: [
-      { label: "修补地灵裂隙，换取福地坐标", tag: "经营", description: "优先获得狐仙福地入口，保留后续经营和商路关系。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.landRepair = true; s.blessedLand = { name: "狐仙福地·外域", stability: 52, spirit: 38, resources: 18, contract: false }; grantImmortal(s, "residualMoon"); grantGear(s, "landBell"); modify(s, { insight: 10, reputation: 8, will: -6 }); gainExp(s, 78); return result("你没有先伸手拿蛊，而是用传承骨牌补上福地裂隙。地灵把一枚月华坐标推到你脚边，像在确认你是否懂得先让天地活下去。", "good"); } },
-      { label: "以第二空窍蛊换取传承全图", tag: "力量", description: "获得第二空窍的雏形与更高容量，但会降低地灵亲和。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.secondAperture = true; s.blessedLand = { name: "狐仙福地·未认主", stability: 34, spirit: 22, resources: 20, contract: false }; s.aperture.capacity = clamp(s.aperture.capacity + 12, 20, 100); s.aperture.essence = clamp(s.aperture.essence + 8, 0, s.aperture.capacity); grantImmortal(s, "cicadaRemnant"); modify(s, { insight: 6, demon: 2, will: -12 }); gainExp(s, 90); return result("第二空窍的光膜只存在了一瞬，却足够让你的空窍拓宽。地灵没有阻拦，只把福地坐标藏进了一道更深的门。", "warn"); } },
+      { label: "修补地灵裂隙，换取福地坐标", tag: "经营", description: "优先获得狐仙福地入口，保留后续经营和商路关系；仙蛊不会在三王传承阶段提前发放。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.landRepair = true; s.blessedLand = { name: "狐仙福地·外域", stability: 52, spirit: 38, resources: 18, contract: false }; grantGear(s, "landBell"); modify(s, { insight: 10, reputation: 8, will: -6 }); gainExp(s, 78); return result("你没有先伸手拿蛊，而是用传承骨牌补上福地裂隙。地灵把一枚坐标推到你脚边，仙蛊的门槛仍然留在卷末。", "good"); } },
+      { label: "以第二空窍蛊换取传承全图", tag: "力量", description: "获得第二空窍的雏形与更高容量；这条路线与定仙游互斥，卷末不能再取定仙游。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); ensureProgression(s).secondApertureRoute = true; s.flags.foxLandEntrance = true; s.flags.secondAperture = true; s.blessedLand = { name: "狐仙福地·未认主", stability: 34, spirit: 22, resources: 20, contract: false }; s.aperture.capacity = clamp(s.aperture.capacity + 12, 20, 100); s.aperture.essence = clamp(s.aperture.essence + 8, 0, s.aperture.capacity); modify(s, { insight: 6, demon: 2, will: -12 }); gainExp(s, 90); return result("第二空窍的光膜只存在了一瞬，却足够让你的空窍拓宽。你已经押下注窍路线，定仙游将不再属于这一局。", "warn"); } },
       { label: "把传承坐标卖给竞争者", tag: "交易", description: "用传承换资源和商路保护，狐仙福地的初始稳定度会下降。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.transmissionTrade = true; s.blessedLand = { name: "狐仙福地·被标价", stability: 26, spirit: 18, resources: 26, contract: false }; s.inventory.yuan += 36; updateRelationship(s, "shangxinci", { affinity: 8, trust: 4, relation: "传承交易", event: "出售狐仙福地坐标" }); updateRelationship(s, "tie_ruonan", { affinity: -8, trust: -4, relation: "重大嫌疑", event: "传承坐标外泄" }); modify(s, { reputation: -6, insight: 8, demon: 4 }); gainExp(s, 84); return result("地图换成元石，元石又换成更大的地图。只是当狐仙福地的坐标被三方同时记住时，你知道这笔交易迟早会回来收账。", "warn"); } }
     ]
   },
@@ -748,9 +929,9 @@ const NODES = {
     title: "地灵把一方天地递给谁",
     intro: (s) => `<p>狐仙福地并不是一座藏满宝物的仓库。月华从破碎的天空落下，石人、异兽和地灵的残念都在等待一个新的秩序。</p><p>福地稳定度 ${s.blessedLand?.stability || 0}% · 地灵亲和 ${s.blessedLand?.spirit || 0}% · 资源 ${s.blessedLand?.resources || 0}。三王传承的任务已经完成，真正的卷末选择现在才开始。</p>`,
     choices: [
-      { label: "与地灵立约，保住资源潮汐", tag: "福地", description: "将福地经营作为下一卷的资源根基，商路和人道关系更容易延续。", condition: (s) => Boolean(s.blessedLand) && s.blessedLand.stability >= 40, lockedReason: "福地稳定度太低，地灵不会把契约交给一个只会取用的人。", effect: (s) => { s.blessedLand.contract = true; s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 18, 0, 100); s.flags.foxLandContract = true; updateRelationship(s, "shangxinci", { affinity: 8, trust: 6, relation: "福地盟友", event: "以福地契约守住商路" }); modify(s, { reputation: 12, insight: 8, will: 12 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_blessed", title: "狐仙福地·暂得其主", subtitle: "你以契约换来一块能继续成长的天地。", text: "三王山的传承沉入福地边缘，商队的灯火则在远处变成一条可被重新组织的路。你还没有真正拥有仙道，却已经拥有了让仙道开始运转的地方。", tone: "经营·仙道", location: "狐仙福地" }); } },
-      { label: "先取走仙蛊线索，承受福地反噬", tag: "夺取", description: "获得残月仙蛊与定仙游线索，但福地稳定度下降，NPC 会记住你的取舍。", condition: (s) => Boolean(s.blessedLand), effect: (s) => { grantImmortal(s, "residualMoon"); s.flags.fixedTravel = true; s.blessedLand.stability = clamp(s.blessedLand.stability - 14, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit - 8, 0, 100); updateRelationship(s, "shangxinci", { affinity: -4, trust: -3, relation: "谨慎合作", event: "取走仙蛊线索" }); modify(s, { insight: 14, demon: 3, will: -10 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_taken", title: "狐仙福地·带伤入局", subtitle: "你没有等福地完全稳定，就先拿走了能够改变未来的钥匙。", text: "地灵的声音在身后变得遥远。你知道定仙游还只是线索，狐仙福地也还没有真正认主，但这条路的危险已经足够让商家城和三王山同时记住你。", tone: "夺取·高危", location: "狐仙福地" }); } },
-      { label: "让白凝冰决定谁拿福地门票", tag: "宿敌", description: "把选择交给最危险的同路人，可能换来临时同盟，也可能提前引爆背叛。", condition: (s) => Boolean(s.npcs?.bainingbing) || s.characterId === "bainingbing", effect: (s) => { s.flags.baiTicket = true; updateRelationship(s, "bainingbing", { affinity: 12, trust: 8, relation: "福地临盟", event: "共享狐仙福地门票" }); updateRelationship(s, "fangyuan", { affinity: 8, trust: 5, relation: "临时同盟", event: "狐仙福地共同落子" }); if (s.blessedLand) { s.blessedLand.contract = true; s.blessedLand.spirit = clamp(s.blessedLand.spirit + 6, 0, 100); } modify(s, { reputation: 5, will: 6, insight: 10 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_alliance", title: "狐仙福地·方白临盟", subtitle: "宿敌没有消失，只是在仙窍门前暂时把刀收回鞘中。", text: "福地的门没有问你们谁更正确，只记录了谁愿意在资源最少的时候留下一个位置。第二卷结束时，方白关系已成为第三卷最危险也最有价值的伏笔。", tone: "临盟·宿敌", location: "狐仙福地" }); } }
+      { label: "炼定仙游，保住资源潮汐", tag: "卷末仙蛊", description: "三转巅峰完成资源准备后突破四转初阶，只在第二卷狐仙福地卷末获得定仙游；不能与第二空窍路线并存。", condition: (s) => Boolean(s.blessedLand) && !ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3 && s.blessedLand.stability >= 40, lockedReason: "需要三转巅峰、福地稳定度和足够的元石、蛊材与洞察，且不能已经选择第二空窍。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.blessedLand.contract = true; s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 18, 0, 100); s.flags.foxLandContract = true; updateRelationship(s, "shangxinci", { affinity: 8, trust: 6, relation: "福地盟友", event: "以福地契约守住商路" }); modify(s, { reputation: 12, insight: 8, will: 12 }); return finishSecondVolumeRoute(s, "fixedTravel", { id: "volume2_fixed_travel", title: "狐仙福地·定仙游入手", subtitle: "你以四转初阶的代价，换来一条只在卷末才打开的空间坐标。", text: "三王山的传承沉入福地边缘，商队的灯火则在远处变成一条可被重新组织的路。定仙游终于落入手中，但第二空窍的可能性已经被你亲手放下。", tone: "宙道·卷末", location: "狐仙福地" }, true); } },
+      { label: "炼化第二空窍，放弃定仙游", tag: "互斥路线", description: "以第二空窍换取更高容量，再完成四转初阶突破；本局不再获得定仙游。", condition: (s) => Boolean(s.blessedLand) && ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3, lockedReason: "需要已经选择第二空窍路线，并在资源、洞察与三转巅峰上完成卷末突破。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.blessedLand.stability = clamp(s.blessedLand.stability - 8, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 4, 0, 100); modify(s, { insight: 10, will: -14, demon: 2 }); return finishSecondVolumeRoute(s, "secondAperture", { id: "volume2_second_aperture", title: "狐仙福地·第二空窍", subtitle: "你放弃定仙游，把更大的空窍和更长的凡道握在手里。", text: "第二空窍的光膜在福地深处稳定下来。你没有提前触碰六转仙元，也没有把定仙游写进这局命数；四转初阶，已经是第二卷末足够沉重的代价。", tone: "力量·互斥", location: "狐仙福地" }, true); } },
+      { label: "让白凝冰决定谁拿福地门票", tag: "宿敌", description: "在第二空窍路线之上把选择交给最危险的同路人，可能换来临时同盟，也可能提前引爆背叛。", condition: (s) => (Boolean(s.npcs?.bainingbing) || s.characterId === "bainingbing") && ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3, lockedReason: "需要第二空窍路线、三转巅峰和卷末突破资格。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.flags.baiTicket = true; updateRelationship(s, "bainingbing", { affinity: 12, trust: 8, relation: "福地临盟", event: "共享狐仙福地门票" }); updateRelationship(s, "fangyuan", { affinity: 8, trust: 5, relation: "临时同盟", event: "狐仙福地共同落子" }); if (s.blessedLand) { s.blessedLand.contract = true; s.blessedLand.spirit = clamp(s.blessedLand.spirit + 6, 0, 100); } modify(s, { reputation: 5, will: 6, insight: 10 }); return finishSecondVolumeRoute(s, "secondAperture", { id: "volume2_alliance", title: "狐仙福地·方白临盟", subtitle: "宿敌没有消失，只是在仙窍门前暂时把刀收回鞘中。", text: "福地的门没有问你们谁更正确，只记录了谁愿意在资源最少的时候留下一个位置。你获得第二空窍，却没有得到定仙游，第三卷的关系因此更危险也更有价值。", tone: "临盟·宿敌", location: "狐仙福地" }, true); } }
     ]
   },
   opening: {
@@ -821,8 +1002,8 @@ const NODES = {
     title: "副本岔路口",
     intro: (s) => `<p>花酒遗洞的地图在月纹石板上展开，分出三条路：<span class="scene-emphasis">青茅秘窟</span>通向残月福地，<span class="scene-emphasis">三王遗迹</span>藏着第二空窍的传闻，<span class="scene-emphasis">黑火门影</span>则把人引向不属于青茅山的阴影。</p><p>当前已完成副本：${s.dungeonClears.length} / 3。你可以反复查看系统面板，但真正的机缘只会在选择中留下印记。</p>`,
     choices: [
-      { label: "进入青茅秘窟，寻找残月福地", tag: "福地", description: "开启福地系统，获得经营、地灵与资源潮汐。", next: "midgame", effect: (s) => { clearDungeon(s, "blueCave"); s.flags.foundBlessedLand = true; s.blessedLand = s.blessedLand || { name: "残月福地", stability: 42, spirit: 28, resources: 12, contract: false }; grantGear(s, "landBell"); grantImmortal(s, "residualMoon"); modify(s, { insight: 5, reputation: 4, will: -7 }); gainExp(s, 60); return result("秘窟深处不是宝库，而是一块尚未稳定的福地碎片。残月地灵没有认主，却把一枚听泉铃放在了你面前。", "good"); } },
-      { label: "以二转之力探入三王遗迹", tag: "高危", description: "可获得春秋蝉残蜕线索，适合已经有战力或洞察的玩家。", next: "midgame", condition: (s) => s.stats.rank >= 2 || s.stats.insight >= 6, lockedReason: "三王遗迹的门槛不是勇气，而是至少二转或足够的洞察。", effect: (s) => { clearDungeon(s, "threeKings"); const fight = resolveBattle(s, "遗迹石傀", 78, { exp: 72, merit: 20, materials: 4, yuan: 6 }); if (fight.tone === "good") { s.flags.springFragment = true; grantImmortal(s, "cicadaRemnant"); } return fight.tone === "good" ? result(`${fight.text} 石傀碎裂后，一枚蝉翼般的残蜕浮出尘埃。`, "good") : fight; } },
+      { label: "进入青茅秘窟，寻找残月福地", tag: "自由探索", description: "月华从秘窟深处传来，像有一方未曾见过的天地正在等待你的脚步。", next: "midgame", effect: (s) => { clearDungeon(s, "blueCave"); ensureProgression(s).legacySandbox = true; s.flags.foundBlessedLand = true; s.blessedLand = s.blessedLand || { name: "残月福地", stability: 42, spirit: 28, resources: 12, contract: false }; grantGear(s, "landBell"); modify(s, { insight: 5, reputation: 4, will: -7 }); gainExp(s, 60); return result("秘窟深处不是宝库，而是一块尚未稳定的福地碎片。你取走坐标与听泉铃，身后的月华随即沉入黑暗。", "good"); } },
+      { label: "以二转之力探入三王遗迹", tag: "自由探索", description: "石傀守在遗迹深处，只有足够的修为或洞察才能看清它留下的路。", next: "midgame", condition: (s) => s.stats.rank >= 2 || s.stats.insight >= 6, lockedReason: "三王遗迹的门槛不是勇气，而是至少二转或足够的洞察。", effect: (s) => { clearDungeon(s, "threeKings"); ensureProgression(s).legacySandbox = true; const fight = resolveBattle(s, "遗迹石傀", 78, { exp: 72, merit: 20, materials: 4, yuan: 6 }); if (fight.tone === "good") s.flags.springFragment = true; return fight.tone === "good" ? result(`${fight.text} 石傀碎裂后，只有一缕关于蝉翼的远古气息浮出尘埃。`, "good") : fight; } },
       { label: "踏入黑火门影，接受魔道试炼", tag: "魔道", description: "需要一定魔意或隐藏路线，奖励黑氅与万我初形线索。", next: "midgame", condition: (s) => s.stats.demon >= 2 || s.flags.hiddenRoute, lockedReason: "门影没有向你打开。你还没有足够的魔意，也没有找到它的影钉。", effect: (s) => { clearDungeon(s, "shadowGate"); s.flags.shadowOath = true; grantGear(s, "blackMantle"); modify(s, { demon: 5, insight: 3, will: -12 }); gainExp(s, 64); return result("黑火从你脚下烧过，却没有真正伤到你。门影问你是否愿意用未来的名声换今日的自由，你没有立刻回答。", "warn"); } }
     ]
   },
@@ -833,9 +1014,9 @@ const NODES = {
     title: "山门之外，路有三条",
     intro: (s) => `<p>副本中的机缘让你的修为跨过了最初的瓶颈。现在你已经不再只是学堂里的新手，山寨中的家老开始问你的意见，山外的商队也开始打听你的价格。</p><p>你可以留下守住古月山寨，也可以把资源换成更远的路，甚至将山寨本身视作一件可夺取的装备。</p><p class="scene-emphasis">这一念，会改变最终结局的门。</p>`,
     choices: [
-      { label: "留下，帮山寨准备狼潮", tag: "守序", description: "获得人道与声望，最终可走向古月守望结局。", next: "wolfTide", effect: (s) => { s.flags.guardianPath = true; modify(s, { reputation: 10, merit: 12, will: 8 }); gainExp(s, 35); return result("你把副本所得的一部分交给族库，换来的是更多差事和更少自由。", "good"); } },
-      { label: "随商队出山，拿资源换自由", tag: "经营", description: "元石与运势会更充足，适合经营福地和炼道。", next: "merchantRoad", effect: (s) => { s.flags.merchantPath = true; s.inventory.yuan += 12; modify(s, { luck: 6, insight: 4, reputation: 2 }); gainExp(s, 38); return result("你把山寨地图卖给商队，却留下了灵泉的秘密。自由的价格很高，好在你付得起。", "good"); } },
-      { label: "带着门影的火，反过来夺权", tag: "魔道", description: "魔意与战力会上升，但人道关系会迅速恶化。", next: "shadowOath", effect: (s) => { s.flags.demonPath = true; modify(s, { demon: 10, reputation: -6, will: -8 }); gainExp(s, 45); return result("你没有再解释。影子替你推开山门，所有人都开始重新估算你的危险。", "warn"); } }
+      { label: "留下，帮山寨准备狼潮", tag: "守序", description: "获得人道与声望，最终可走向古月守望结局。", next: "wolfTide", effect: (s) => { s.flags.guardianPath = true; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; modify(s, { reputation: 10, merit: 12, will: 8 }); gainExp(s, 35); return result("你把副本所得的一部分交给族库，换来的是更多差事和更少自由。", "good"); } },
+      { label: "随商队出山，拿资源换自由", tag: "经营", description: "元石与运势会更充足，适合经营福地和炼道。", next: "merchantRoad", effect: (s) => { s.flags.merchantPath = true; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; s.inventory.yuan += 12; modify(s, { luck: 6, insight: 4, reputation: 2 }); gainExp(s, 38); return result("你把山寨地图卖给商队，却留下了灵泉的秘密。自由的价格很高，好在你付得起。", "good"); } },
+      { label: "带着门影的火，反过来夺权", tag: "魔道", description: "魔意与战力会上升，但人道关系会迅速恶化。", next: "shadowOath", effect: (s) => { s.flags.demonPath = true; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; modify(s, { demon: 10, reputation: -6, will: -8 }); gainExp(s, 45); return result("你没有再解释。影子替你推开山门，所有人都开始重新估算你的危险。", "warn"); } }
     ]
   },
   wolfTide: {
@@ -869,7 +1050,7 @@ const NODES = {
     title: "影子问你姓名",
     intro: () => `<p>黑火门影里没有风，只有一圈圈被烧坏的因果。你看见过去的自己在门后重复选择，也看见一个蝉翼般的残蜕悬在半空，像一个还没决定是否回到过去的念头。</p><p>门影不要求你善良，它只要求你承认：所有得到的力量，都有人在暗处替你支付代价。</p>`,
     choices: [
-      { label: "献出一段旧记忆，换取春秋蝉残蜕", tag: "宙道", description: "有三王遗迹线索时可获得逆命成就。", next: "ascension", condition: (s) => s.flags.springFragment || s.immortalGu.includes("cicadaRemnant"), lockedReason: "门影里没有属于你的蝉翼残光。先去寻找三王遗迹。", effect: (s) => { grantImmortal(s, "cicadaRemnant"); s.flags.fatePath = true; modify(s, { insight: 8, will: -18, demon: 3 }); gainExp(s, 72); return result("你献出了一段不愿回忆的旧事。残蜕落入空窍时，时间像水面一样皱了一下。", "warn"); } },
+      { label: "献出一段旧记忆，换取春秋蝉残蜕", tag: "宙道", description: "第三卷以后才开放的逆命线，第一卷只能留下远古线索。", next: "ascension", condition: (s) => s.volumeState?.current >= 3 && (s.flags.springFragment || s.immortalGu.includes("cicadaRemnant")), lockedReason: "春秋蝉残蜕属于第三卷以后的逆命线。", effect: (s) => { grantImmortal(s, "cicadaRemnant"); s.flags.fatePath = true; modify(s, { insight: 8, will: -18, demon: 3 }); gainExp(s, 72); return result("你献出了一段不愿回忆的旧事。残蜕落入空窍时，时间像水面一样皱了一下。", "warn"); } },
       { label: "把门影炼成自己的杀招", tag: "炼道", description: "获得黑火资源和万我初形线索，不需要保留人情。", next: "ascension", effect: (s) => { s.flags.shadowOath = true; grantGear(s, "blackMantle"); modify(s, { insight: 12, demon: 6, will: -10, merit: 18 }); gainExp(s, 76); return result("你没有进入门影，而是把门影的一角炼进了自己的杀招。黑氅披上肩头，影子终于有了主人的轮廓。", "warn"); } },
       { label: "斩断门影，拒绝它替你决定", tag: "自我", description: "损失一部分资源，却能大幅提高心志与洞察。", next: "ascension", effect: (s) => { s.inventory.materials = Math.max(0, s.inventory.materials - 3); modify(s, { insight: 15, will: 20, demon: -5, reputation: 3 }); gainExp(s, 68); return result("你用自己的意志斩断了门影。它没有消失，只是从此不再能用你的名字开门。", "good"); } }
     ]
@@ -877,13 +1058,13 @@ const NODES = {
   ascension: {
     chapter: "第九幕 · 炼道关",
     location: "残月福地·炼道台",
-    meta: "修为提升 · 仙凡门槛",
-    title: "百炼之后，再问一遍",
-    intro: (s) => `<p>一路的选择把你带到残月福地的炼道台。这里没有家老，没有族规，只有一座能映出空窍内部道痕的古鼎。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。古鼎提醒你，九转不是一条笔直的阶梯，而是九次把自己推入不可逆风险的门。</p>`,
+    meta: "卷内突破 · 修为门槛",
+    title: "三转之前，先付代价",
+    intro: (s) => `<p>炼道台不再替你把境界推高。它只把空窍的裂纹、蛊材的重量和每一次选择的代价摆到眼前。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。第一卷最高只能走到三转巅峰，方源若想越过这道门，必须先完成两次不能回头的特殊突破。</p><p class="scene-emphasis">普通经验只能磨厚当前阶段，不能替你跳过人兽葬生蛊和石窍蛊。</p>`,
     choices: [
-      { label: "以功绩强行破境", tag: "破境", description: "消耗元石与心志，快速提升修为；资源不足时也能尝试，但会留下伤势。", next: "final", effect: (s) => { const cost = Math.min(s.inventory.yuan, 6); s.inventory.yuan -= cost; modify(s, { will: -12, health: -8 }); gainExp(s, 125); if (s.stats.rank < 9 && s.stats.exp < 40) gainExp(s, 80); return result(`你把 ${cost} 块元石投入古鼎，强行让空窍承受新的道痕。破境的声音像骨头裂开，又像门锁打开。`, "warn"); } },
-      { label: "先完成一次蛊虫融合", tag: "合炼", description: "若拥有可配方的两只蛊虫，可获得炼道经验与更稳的突破。", next: "final", condition: (s) => s.guIds.length >= 2, lockedReason: "你手中还没有两只可供合炼的蛊虫。", effect: (s) => { const options = s.guIds; const recipe = FUSION_RECIPES.find((item) => item.pair.every((id) => options.includes(id))); const fusion = recipe ? performFusion(s, recipe.pair[0], recipe.pair[1]) : result("你摆开蛊虫，却找不到能够互相承托的蛊方，只能先记下这次失败。", "warn"); modify(s, { insight: 5, will: -3 }); gainExp(s, 55); return fusion; } },
-      { label: "收拢心神，听福地与空窍的回声", tag: "稳道", description: "不急于破境，获得洞察、心志与契约稳定。", next: "final", effect: (s) => { modify(s, { insight: 14, will: 20, stability: 12 }); if (s.blessedLand) s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); gainExp(s, 82); return result("你没有急着把境界推高。福地的潮汐慢慢与你的元海同频，古鼎第一次对你发出没有敌意的回声。", "good"); } }
+      { label: "合炼人兽葬生蛊，强行破入三转", tag: "魔道秘方", description: "方源专属突破：需要二转巅峰、完整秘方、蛊材和元石。", next: "ascension", condition: (s) => s.characterId === "fangyuan" && !s.progression?.humanBeastBurialUsed && s.stats.rank === 2 && s.stats.stage === 3 && s.flags.humanBeastRecipe, lockedReason: "人兽葬生蛊只为二转巅峰打开三转之门；秘方、材料或时机尚未齐全。", effect: (s) => useHumanBeastBurial(s) },
+      { label: "炼化石窍蛊，强登三转巅峰", tag: "一次性蛊", description: "完成方源的第二次特殊突破，榨干空窍潜力并留下后遗症。", next: "final", condition: (s) => s.characterId === "fangyuan" && s.progression?.humanBeastBurialUsed && !s.progression?.stoneApertureUsed && s.stats.rank === 3 && s.stats.stage === 0, lockedReason: "必须先用人兽葬生蛊进入三转初阶，才能承受石窍蛊。", effect: (s) => useStoneAperture(s) },
+      { label: "以角色专属路线稳住卷末", tag: "群像", description: "白凝冰与商心慈不强制使用方源的两只蛊，以各自关系、战斗或商路目标完成第一卷。", next: "final", condition: (s) => s.characterId !== "fangyuan", effect: (s) => { modify(s, { insight: 8, will: 12, merit: 8 }); gainExp(s, 28); return result("你没有复制方源的答案，而是用自己的关系和代价把境界稳住。", "good"); } }
     ]
   },
   final: {
@@ -893,11 +1074,11 @@ const NODES = {
     title: "天地不替你落子",
     intro: (s) => `<p>青茅山在身后渐远。命数断崖前，一扇没有门框的门悬在空中，门内映出古月山寨、残月福地、三王遗迹与黑火门影的所有选择。</p><p>你现在拥有的不是唯一答案，而是足够支撑一次下注的力量。${s.blessedLand ? "福地地灵在门后等你。" : "你没有福地，只有自己的空窍与手中的蛊。"}</p>`,
     choices: [
-      { label: "回望山寨，留下守住众人的火", tag: "守望", description: "需要声望与人道积累，通向古月守望者。", condition: (s) => s.stats.reputation >= 10 && s.stats.demon <= 8, lockedReason: "你还没有积累足够的人道声望，或者魔意已经盖过了山门的灯。", effect: (s) => finishEnding(s, "guardian") },
-      { label: "与地灵立约，经营一方残月天地", tag: "大爱", description: "拥有福地即可选择，稳定度和心志越高，契约越稳。", condition: (s) => Boolean(s.blessedLand), effect: (s) => { if (s.blessedLand) s.blessedLand.contract = true; return finishEnding(s, "blessed"); } },
-      { label: "把所有失败重新投入炼道", tag: "九转", description: "修为达到六转且洞察足够时，炼道之门会为你开启。", condition: (s) => s.stats.rank >= 6 && s.stats.insight >= 10, lockedReason: "至少六转，并且要有足够洞察看见蛊群背后的关系。", effect: (s) => { while (s.stats.rank < 9) gainExp(s, s.stats.nextExp); return finishEnding(s, "refine"); } },
-      { label: "让春秋蝉替你改写一次落点", tag: "逆命", description: "需要持有春秋蝉残蜕，结局会走向宿命之外。", condition: (s) => s.immortalGu.includes("cicadaRemnant"), lockedReason: "你手中没有足够的时间残蜕。", effect: (s) => finishEnding(s, "fate") },
-      { label: "不回头，带走所有能带走的东西", tag: "魔道", description: "不需要任何条件，但会留下最冷的一条路。", effect: (s) => finishEnding(s, "demon") }
+      { label: "回望山寨，留下守住众人的火", tag: "守望", description: "需要声望、人道积累和第一卷关键突破，通向古月守望结局。", condition: (s) => canCloseFirstVolume(s) && s.stats.reputation >= 10 && s.stats.demon <= 8, lockedReason: "第一卷仍缺少关键突破，或你还没有积累足够的人道声望。", effect: (s) => finishEnding(s, "guardian") },
+      { label: "与地灵立约，经营一方残月天地", tag: "大爱", description: "拥有福地且完成当前卷突破后才可选择。", condition: (s) => canCloseFirstVolume(s) && Boolean(s.blessedLand), lockedReason: "当前卷的修为与命数还没有走到福地契约可以承受的位置。", effect: (s) => { if (s.blessedLand) s.blessedLand.contract = true; return finishEnding(s, "blessed"); } },
+      { label: "把所有失败重新投入炼道", tag: "九转", description: "第三卷以后才开放，第一卷不会提前进入九转炼道。", condition: (s) => s.volumeState?.current >= 3 && s.stats.rank >= 6 && s.stats.insight >= 10, lockedReason: "九转炼道属于后续卷目，第一、二卷尚未开放。", effect: (s) => { while (s.stats.rank < 9) gainExp(s, s.stats.nextExp); return finishEnding(s, "refine"); } },
+      { label: "让春秋蝉替你改写一次落点", tag: "逆命", description: "需要当前卷突破完成并持有春秋蝉残蜕。", condition: (s) => canCloseFirstVolume(s) && s.immortalGu.includes("cicadaRemnant") && s.volumeState?.current >= 2, lockedReason: "春秋蝉残蜕与逆命结局要等到第二卷以后才能成立。", effect: (s) => finishEnding(s, "fate") },
+      { label: "不回头，带走所有能带走的东西", tag: "魔道", description: "完成当前卷的关键突破后才能离开。", condition: (s) => canCloseFirstVolume(s), lockedReason: "你还没有完成当前卷的关键突破。", effect: (s) => finishEnding(s, "demon") }
     ]
   },
   land: {
@@ -909,7 +1090,7 @@ const NODES = {
     choices: [
       { label: "安抚地灵，修补月华裂缝", tag: "经营", description: "提高稳定度与地灵亲和，消耗少量真元。", next: (s) => returnFromLand(s), condition: (s) => Boolean(s.blessedLand), effect: (s) => { s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 8, 0, 100); modify(s, { primeval: -8, will: 8 }); gainExp(s, 25); return result("你没有催促地灵吐出资源，而是先替它补上月华裂缝。福地的风因此柔和了一些。", "good"); } },
       { label: "采集资源，支持下一次合炼", tag: "采集", description: "获得元石与蛊材，但会降低福地稳定度。", next: (s) => returnFromLand(s), condition: (s) => Boolean(s.blessedLand), effect: (s) => { const amount = Math.max(2, Math.floor(s.blessedLand.resources / 3)); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 7, 0, 100); s.inventory.yuan += amount; s.inventory.materials += 2; gainExp(s, 20); return result(`你取走了 ${amount} 份月华资源，元石和蛊材都增加了，但福地的潮汐开始变得急促。`, "warn"); } },
-      { label: "完成认主契约，让福地承认你", tag: "契约", description: "稳定度与地灵亲和达到一定程度后，可正式开启仙蛊经营线。", next: (s) => returnFromLand(s), condition: (s) => Boolean(s.blessedLand) && s.blessedLand.stability >= 48 && s.blessedLand.spirit >= 34, lockedReason: "地灵还不信任你：先修补福地，再谈认主。", effect: (s) => { s.blessedLand.contract = true; grantImmortal(s, "residualMoon"); grantGear(s, "landBell"); modify(s, { reputation: 8, insight: 6, will: 10 }); gainExp(s, 45); return result("地灵终于把一缕月华交到你掌心。契约落成，残月福地不再只是地图上的一个名字。", "good"); } }
+      { label: "完成认主契约，让福地承认你", tag: "契约", description: "稳定度与地灵亲和达到一定程度后，可正式开启福地经营线；仙蛊要等后续卷目。", next: (s) => returnFromLand(s), condition: (s) => Boolean(s.blessedLand) && s.blessedLand.stability >= 48 && s.blessedLand.spirit >= 34, lockedReason: "地灵还不信任你：先修补福地，再谈认主。", effect: (s) => { s.blessedLand.contract = true; if ((s.volumeState?.current || 1) >= 3) grantImmortal(s, "residualMoon"); grantGear(s, "landBell"); modify(s, { reputation: 8, insight: 6, will: 10 }); gainExp(s, 45); return result("地灵终于把一缕月华交到你掌心。契约落成，福地不再只是地图上的一个名字；真正的仙蛊仍要等后续卷目。", "good"); } }
     ]
   }
 };
@@ -932,13 +1113,17 @@ const savedState = loadState();
 let state = savedState || freshState("fangyuan");
 let characterSelectionOpen = !savedState;
 let activeTab = "inventory";
+let choiceInteractionLocked = false;
+let animateLatestLogEntry = false;
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    if (!saved || saved.version !== 1 || !saved.stats || !saved.currentNode) return null;
+    if (!saved || ![1, SAVE_VERSION].includes(saved.version) || !saved.stats || !saved.currentNode) return null;
+    const legacy = saved.version === 1;
+    saved.version = SAVE_VERSION;
     saved.characterId = saved.characterId || "fangyuan";
     const profile = getCharacterProfile(saved.characterId);
     saved.characterName = saved.characterName || profile.name;
@@ -955,6 +1140,9 @@ function loadState() {
     saved.volumeState.unlocked = saved.volumeState.unlocked || [1];
     saved.volumeState.completed = saved.volumeState.completed || [];
     saved.volumeState.history = saved.volumeState.history || [];
+    ensureProgression(saved);
+    saved.progression.volumeCap = saved.volumeState.current || saved.progression.volumeCap || 1;
+    if (legacy) saved.progression.legacySandbox = true;
     saved.npcEndings = { ...createNpcEndingState(), ...(saved.npcEndings || {}) };
     saved.lastCompletedVolume = saved.lastCompletedVolume || 0;
     saved.questHistory = saved.questHistory || [];
@@ -990,6 +1178,7 @@ function pushLog(text, tone = "") {
   if (!text) return;
   state.sceneLog.push({ text, tone });
   if (state.sceneLog.length > 8) state.sceneLog.shift();
+  animateLatestLogEntry = true;
 }
 
 function checkAchievements() {
@@ -1015,31 +1204,55 @@ function choiceReason(choice) {
   return typeof choice.lockedReason === "function" ? choice.lockedReason(state) : (choice.lockedReason || "当前条件不足。");
 }
 
+function animateStoryCard(className, duration) {
+  const card = document.querySelector(".story-card");
+  if (!card) return;
+  card.classList.remove(className);
+  void card.offsetWidth;
+  card.classList.add(className);
+  window.setTimeout(() => card.classList.remove(className), duration);
+}
+
 function handleChoice(index) {
-  if (state.ending) return;
+  if (state.ending || choiceInteractionLocked) return;
   const node = currentNode();
   const choices = nodeChoices(node, state);
   const choice = choices[index];
   if (!choice) return;
   if (!isChoiceAvailable(choice)) {
     pushLog(`选项受阻：${choiceReason(choice)}`, "warn");
-    render();
+    renderLog();
+    animateStoryCard("is-choice-locked", 380);
     return;
   }
   const choiceText = `你选择了「${choice.label}」。`;
+  const selectedButton = document.querySelector(`[data-choice="${index}"]`);
+  choiceInteractionLocked = true;
+  document.querySelectorAll(".choice-button").forEach((button) => {
+    button.disabled = true;
+  });
+  selectedButton?.classList.add("is-choosing");
   pushLog(choiceText);
-  const outcome = choice.effect ? choice.effect(state) : null;
-  if (outcome) pushLog(typeof outcome === "string" ? outcome : outcome.text, typeof outcome === "string" ? "" : outcome.tone);
-  state.history.push({ node: state.currentNode, choice: choice.label });
-  const next = typeof choice.next === "function" ? choice.next(state) : choice.next;
-  if (!state.ending && next) state.currentNode = next;
-  const previousLocation = resolveNodeField(node, "location", state);
-  const nextLocation = resolveNodeField(NODES[state.currentNode], "location", state);
-  if (!state.ending && previousLocation !== nextLocation) state.location = nextLocation || state.location;
-  failExpiredQuests(state);
-  checkAchievements();
-  saveState(false);
-  render();
+  renderLog();
+  window.setTimeout(() => {
+    try {
+      const outcome = choice.effect ? choice.effect(state) : null;
+      if (outcome) pushLog(typeof outcome === "string" ? outcome : outcome.text, typeof outcome === "string" ? "" : outcome.tone);
+      state.history.push({ node: state.currentNode, choice: choice.label });
+      const next = typeof choice.next === "function" ? choice.next(state) : choice.next;
+      if (!state.ending && next) state.currentNode = next;
+      const previousLocation = resolveNodeField(node, "location", state);
+      const nextLocation = resolveNodeField(NODES[state.currentNode], "location", state);
+      if (!state.ending && previousLocation !== nextLocation) state.location = nextLocation || state.location;
+      failExpiredQuests(state);
+      checkAchievements();
+      saveState(false);
+      render();
+      animateStoryCard("is-entering", 560);
+    } finally {
+      choiceInteractionLocked = false;
+    }
+  }, 280);
 }
 
 function useMove(id) {
@@ -1097,15 +1310,15 @@ function fuseSelected() {
 }
 
 function cultivate() {
-  if (state.inventory.yuan < 2) {
+  if (state.inventory.yuan < 4) {
     pushLog("元石不足，无法维持闭关。", "warn");
     render();
     return;
   }
-  state.inventory.yuan -= 2;
-  modify(state, { primeval: 12, will: 7, insight: 1 });
-  gainExp(state, 26);
-  pushLog("你闭关一轮，元海重新变得平滑，空窍中的道痕也清晰了一些。", "good");
+  state.inventory.yuan -= 4;
+  modify(state, { primeval: 10, will: 5, insight: 1 });
+  gainExp(state, 10);
+  pushLog("你闭关一轮，元海重新变得平滑，只推进当前阶段的积累，不能绕过卷内突破条件。", "good");
   checkAchievements();
   saveState(false);
   render();
@@ -1162,7 +1375,7 @@ function landAction(action) {
       pushLog("地灵尚未接受你的契约，先提高稳定度与亲和。", "warn");
     } else {
       state.blessedLand.contract = true;
-      grantImmortal(state, "residualMoon");
+      if ((state.volumeState?.current || 1) >= 3) grantImmortal(state, "residualMoon");
       pushLog("残月地灵接受了你的认主契约。", "good");
     }
   }
@@ -1313,11 +1526,12 @@ function renderScene() {
 function renderLog() {
   const logElement = $("#storyLog");
   logElement.innerHTML = state.sceneLog.length
-    ? state.sceneLog.map((entry) => `<div class="log-entry ${entry.tone || ""}">${escapeHtml(entry.text)}</div>`).join("")
+    ? state.sceneLog.map((entry, index) => `<div class="log-entry ${entry.tone || ""}${animateLatestLogEntry && index === state.sceneLog.length - 1 ? " is-new" : ""}">${escapeHtml(entry.text)}</div>`).join("")
     : `<div class="log-entry">你的故事从这里开始。系统会记录最近的选择与后果。</div>`;
   const countElement = $("#storyLogCount");
   if (countElement) countElement.textContent = `${state.sceneLog.length} 条`;
   logElement.scrollTop = logElement.scrollHeight;
+  animateLatestLogEntry = false;
 }
 
 function renderInventory() {
