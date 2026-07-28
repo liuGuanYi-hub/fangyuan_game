@@ -43,6 +43,17 @@
       </header>
 
       <main class="game-layout">
+        <aside class="story-log-sidebar" aria-label="故事记录">
+          <div class="story-log-heading">
+            <div>
+              <span class="muted-label">行迹记录</span>
+              <strong>故事回声</strong>
+            </div>
+            <span class="story-log-count" id="storyLogCount">0 条</span>
+          </div>
+          <div class="story-log" id="storyLog" aria-live="polite"></div>
+        </aside>
+
         <section class="story-column">
           <div class="location-strip">
             <div>
@@ -56,7 +67,6 @@
             <div class="chapter-kicker" id="chapterKicker">第一幕 · 青茅山</div>
             <h2 id="sceneTitle">雨落青茅山</h2>
             <div class="scene-copy" id="sceneCopy"></div>
-            <div class="story-log" id="storyLog" aria-live="polite"></div>
             <div class="choices" id="choices"></div>
             <div class="ending-banner hidden" id="endingBanner"></div>
           </article>

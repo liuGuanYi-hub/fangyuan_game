@@ -1311,9 +1311,13 @@ function renderScene() {
 }
 
 function renderLog() {
-  $("#storyLog").innerHTML = state.sceneLog.length
+  const logElement = $("#storyLog");
+  logElement.innerHTML = state.sceneLog.length
     ? state.sceneLog.map((entry) => `<div class="log-entry ${entry.tone || ""}">${escapeHtml(entry.text)}</div>`).join("")
     : `<div class="log-entry">你的故事从这里开始。系统会记录最近的选择与后果。</div>`;
+  const countElement = $("#storyLogCount");
+  if (countElement) countElement.textContent = `${state.sceneLog.length} 条`;
+  logElement.scrollTop = logElement.scrollHeight;
 }
 
 function renderInventory() {

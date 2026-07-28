@@ -115,9 +115,13 @@ h3 { margin: 0; font-size: 1.08rem; }
 .topbar-actions { gap: 9px; }
 .save-hint { color: var(--muted); font-size: 0.76rem; margin-right: 6px; }
 
-.game-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(330px, 0.8fr); gap: 24px; padding-top: 24px; align-items: start; }
-.story-column, .side-column { min-width: 0; }
-.story-column { position: sticky; top: 18px; }
+.game-layout { display: grid; grid-template-columns: minmax(210px, 0.58fr) minmax(0, 1.65fr) minmax(330px, 0.78fr); gap: 18px; padding-top: 24px; align-items: start; }
+.story-column, .side-column, .story-log-sidebar { min-width: 0; }
+.story-column { position: static; }
+.story-log-sidebar { position: sticky; top: 18px; height: min(720px, calc(100vh - 150px)); min-height: 320px; display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(160deg, rgba(18, 31, 42, 0.96), rgba(11, 19, 27, 0.96)); box-shadow: var(--shadow); }
+.story-log-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 12px; border-bottom: 1px solid var(--line); }
+.story-log-heading strong { display: block; margin-top: 3px; color: var(--ink); font-size: 0.9rem; }
+.story-log-count { color: var(--gold); font-size: 0.68rem; white-space: nowrap; }
 .side-column { display: grid; gap: 14px; }
 
 .location-strip { justify-content: space-between; gap: 16px; padding: 12px 16px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(18, 26, 36, 0.8); }
@@ -132,6 +136,11 @@ h3 { margin: 0; font-size: 1.08rem; }
 .scene-copy .scene-emphasis { color: #f0d3a1; }
 
 .story-log { display: grid; gap: 9px; margin: 28px 0 24px; }
+.story-log-sidebar .story-log { flex: 1; min-height: 0; align-content: start; margin: 12px -4px 0 0; padding-right: 6px; overflow-y: auto; scrollbar-color: var(--gold-soft) rgba(9, 15, 22, 0.45); scrollbar-width: thin; }
+.story-log-sidebar .story-log::-webkit-scrollbar { width: 6px; }
+.story-log-sidebar .story-log::-webkit-scrollbar-track { background: rgba(9, 15, 22, 0.45); border-radius: 99px; }
+.story-log-sidebar .story-log::-webkit-scrollbar-thumb { background: var(--gold-soft); border-radius: 99px; }
+.story-log-sidebar .log-entry { margin-right: 2px; padding: 9px 10px; font-size: 0.73rem; line-height: 1.55; }
 .log-entry { padding: 11px 13px; border-left: 2px solid var(--cyan-deep); color: var(--muted); background: rgba(9, 15, 22, 0.38); font-size: 0.88rem; }
 .log-entry.good { border-color: var(--green); color: #c6ddc5; }
 .log-entry.warn { border-color: var(--gold); color: #e7c998; }
@@ -287,9 +296,17 @@ h3 { margin: 0; font-size: 1.08rem; }
 .achievement small { display: block; color: var(--muted); font-size: 0.67rem; }
 .footer-controls { justify-content: space-between; color: var(--dim); padding: 2px 2px 0; font-size: 0.68rem; }
 
+@media (max-width: 1180px) {
+  .game-layout { grid-template-columns: minmax(190px, 0.52fr) minmax(0, 1.45fr) minmax(300px, 0.75fr); gap: 14px; }
+  .story-log-sidebar { padding: 12px; }
+  .story-log-sidebar .log-entry { font-size: 0.7rem; }
+}
+
 @media (max-width: 980px) {
-  .game-layout { grid-template-columns: 1fr; }
-  .story-column { position: static; }
+  .game-layout { grid-template-columns: minmax(185px, 0.46fr) minmax(0, 1.54fr); }
+  .story-log-sidebar { position: static; grid-column: 1; grid-row: 1; height: 520px; max-height: none; }
+  .story-column { grid-column: 2; grid-row: 1; }
+  .side-column { grid-column: 1 / -1; grid-row: 2; }
   .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .system-card, .footer-controls { grid-column: 1 / -1; }
   .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -300,6 +317,9 @@ h3 { margin: 0; font-size: 1.08rem; }
   .topbar { align-items: flex-start; flex-direction: column; padding-bottom: 18px; }
   .topbar-actions { width: 100%; }
   .save-hint { margin-right: auto; }
+  .game-layout { grid-template-columns: 1fr; }
+  .story-log-sidebar, .story-column, .side-column { grid-column: auto; grid-row: auto; }
+  .story-log-sidebar { height: 280px; min-height: 0; }
   .story-card { min-height: 0; padding: 23px 18px; }
   .location-strip { align-items: flex-start; flex-direction: column; gap: 2px; }
   .choice-button { grid-template-columns: auto minmax(0, 1fr); }
