@@ -510,7 +510,8 @@ function freshState(characterId = "fangyuan", name = "") {
       fixedTravelRoute: false,
       fourTurnReady: false,
       legacySandbox: false,
-      rankBeforeReset: null
+      rankBeforeReset: null,
+      breakthroughPrepCount: 0
     },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
@@ -887,9 +888,31 @@ const NODES = {
       return `<p>南疆的雨比青茅山更重。商队在白骨山外被截断，护卫、货物和一队来不及长大的凡人挤在同一片泥地上。</p><p>${roleText || "你在商路上重新计算自己的位置。"}</p><p class="scene-emphasis">“商队出山”任务已经开启。你可以救援、交易，也可以让黑土这个名字先于你抵达商家城。</p>`;
     },
     choices: [
-      { label: "先清点伤员，再护送商队", tag: "救援", description: "牺牲一部分行程效率，换取商心慈与魏央的信任。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan"); s.flags.volume2Rescue = true; s.flags.rescuePath = true; updateRelationship(s, "shangxinci", { affinity: 10, trust: 7, relation: "商路互信", event: "商队先救伤员" }); updateRelationship(s, "weiyang", { affinity: 8, trust: 10, relation: "共同救援", event: "南疆商路救援" }); modify(s, { reputation: 10, will: 8, merit: 8 }); gainExp(s, 45); return result("你把最贵的药材先分给伤员。魏央接过护卫名单，商心慈也第一次把商队的账本交到你手里。", "good"); } },
-      { label: "以蛊材换取沿途护卫契", tag: "交易", description: "用资源购买安全路线，商路会更快，但人情不会自动增加。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan"); s.flags.volume2Trade = true; s.flags.tradePath = true; updateRelationship(s, "shangxinci", { affinity: 6, trust: 5, relation: "商路往来", event: "用蛊材换护卫" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 5, relation: "护卫与雇主", event: "签下南疆护卫契" }); s.inventory.materials = Math.max(0, s.inventory.materials - 1); s.inventory.yuan += 8; modify(s, { luck: 5, insight: 4 }); gainExp(s, 42); return result("你没有把安全寄托在一句承诺上，而是把护卫路线、货损上限和违约代价写进契纸。", "good"); } },
-      { label: "夺下货箱，先用黑土身份换路", tag: "身份", description: "获得资源与情报，但会让商队把你视作危险的竞争者。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan", 0.5); s.flags.blackSoil = true; s.flags.volume2Predator = true; updateRelationship(s, "shangxinci", { affinity: -12, trust: -6, relation: "商路敌意", event: "黑土夺取货箱" }); updateRelationship(s, "weiyang", { affinity: -5, trust: -4, relation: "危险对象", event: "黑土夺货" }); s.inventory.yuan += 16; s.inventory.materials += 3; modify(s, { demon: 5, reputation: -7, insight: 8 }); gainExp(s, 50); return result("你让一只货箱换了主人，也让“黑土”这个名字提前出现在商家城的悬赏账上。", "warn"); } }
+      { label: "先清点伤员，再护送商队", tag: "救援", description: "牺牲一部分行程效率，换取商心慈与魏央的信任。", next: "vol2WhiteBone", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan", 0.25); s.flags.volume2Rescue = true; s.flags.rescuePath = true; updateRelationship(s, "shangxinci", { affinity: 10, trust: 7, relation: "商路互信", event: "商队先救伤员" }); updateRelationship(s, "weiyang", { affinity: 8, trust: 10, relation: "共同救援", event: "南疆商路救援" }); modify(s, { reputation: 10, will: 8, merit: 8 }); gainExp(s, 45); return result("你把最贵的药材先分给伤员。魏央接过护卫名单，商心慈也第一次把商队的账本交到你手里。", "good"); } },
+      { label: "以蛊材换取沿途护卫契", tag: "交易", description: "用资源购买安全路线，商路会更快，但人情不会自动增加。", next: "vol2WhiteBone", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan", 0.25); s.flags.volume2Trade = true; s.flags.tradePath = true; updateRelationship(s, "shangxinci", { affinity: 6, trust: 5, relation: "商路往来", event: "用蛊材换护卫" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 5, relation: "护卫与雇主", event: "签下南疆护卫契" }); s.inventory.materials = Math.max(0, s.inventory.materials - 1); s.inventory.yuan += 8; modify(s, { luck: 5, insight: 4 }); gainExp(s, 42); return result("你没有把安全寄托在一句承诺上，而是把护卫路线、货损上限和违约代价写进契纸。", "good"); } },
+      { label: "夺下货箱，先用黑土身份换路", tag: "身份", description: "获得资源与情报，但会让商队把你视作危险的竞争者。", next: "vol2WhiteBone", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan", 0.25); s.flags.blackSoil = true; s.flags.volume2Predator = true; updateRelationship(s, "shangxinci", { affinity: -12, trust: -6, relation: "商路敌意", event: "黑土夺取货箱" }); updateRelationship(s, "weiyang", { affinity: -5, trust: -4, relation: "危险对象", event: "黑土夺货" }); s.inventory.yuan += 16; s.inventory.materials += 3; modify(s, { demon: 5, reputation: -7, insight: 8 }); gainExp(s, 50); return result("你让一只货箱换了主人，也让“黑土”这个名字提前出现在商家城的悬赏账上。", "warn"); } }
+    ]
+  },
+  vol2WhiteBone: {
+    chapter: "第二卷 · 白骨山",
+    location: "白骨山·白骨洞外",
+    meta: "白骨传承 · 商队过山",
+    title: "白骨山不欢迎空手来客",
+    intro: (s) => {
+      const routeText = s.flags.volume2Rescue
+        ? "你护住了伤员，商队因此没有在第一道骨兽关前散掉。"
+        : s.flags.boneInheritanceClue
+          ? "白骨洞中的回声已经记住你，传承的线索正从石缝里一点点浮出来。"
+          : s.flags.bonePass === "blackSoil"
+            ? "黑土的名号替你换来一纸通行令，但白骨山的散修仍在衡量你值不值得放行。"
+            : "商队被迫停在骨雾边缘，所有人都在等一个能让队伍继续前进的决定。";
+      return `<p>白骨山的雨水沿着灰白山壁流下，像无数道没有合拢的伤口。商队若想进入商家城，必须穿过白骨洞外的骨兽道；而洞中埋着一段足以改变后来者命数的传承。</p><p>${routeText}</p><p class="scene-emphasis">你可以救人、探传承、借黑土的名号换路，也可以和白凝冰暂时把刀锋对准同一个敌人。</p>`;
+    },
+    choices: [
+      { label: "护住伤员，绕过骨兽道", tag: "救援", description: "牺牲一部分行程效率，换取商心慈与魏央更深的信任。", next: "vol2Merchant", effect: (s) => { s.flags.whiteBoneRescue = true; s.flags.bonePass = "rescue"; advanceQuest(s, "volume2_caravan", 0.5); updateRelationship(s, "shangxinci", { affinity: 8, trust: 5, relation: "白骨山互信", event: "护送伤员过骨兽道" }); updateRelationship(s, "weiyang", { affinity: 10, trust: 8, relation: "并肩救援", event: "白骨山救援" }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 3); modify(s, { reputation: 8, will: 6, merit: 8 }); return result("你把最容易被骨兽盯上的伤员放在队伍中央，用护卫和货箱围出一条窄路。骨雾散开时，商队终于看见了通往商家城的山口。", "good"); } },
+      { label: "进入白骨洞，寻找骨肉团圆蛊线索", tag: "传承", description: "从白骨传承中寻找改变商队与自身命数的线索，代价是让同行者暴露在骨兽视线下。", next: "vol2Merchant", condition: (s) => (s.stats.insight || 0) >= 6 || s.flags.hiddenRoute || s.flags.volume2Rescue, lockedReason: "骨洞的回声太乱，你还无法从中辨认出传承线索。", effect: (s) => { s.flags.boneInheritanceClue = true; s.flags.bonePass = "inheritance"; advanceQuest(s, "volume2_caravan", 0.5); s.inventory.materials += 2; updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "白骨同行", event: "白骨洞传承线索" }); modify(s, { insight: 10, will: -8 }); return result("你没有贸然触碰骨壁上的蛊纹，而是先记下每一道回声的间隔。石缝深处浮出一缕骨肉相连的气息，足够你带着线索离开，却不足以让你现在就取走传承。", "warn"); } },
+      { label: "以黑土身份换取通行令", tag: "身份", description: "用魔道名号和一笔资源买路，商队会更快，但商心慈会记住这份危险。", next: "vol2Merchant", condition: (s) => Boolean(s.flags.blackSoil) || (s.stats.demon || 0) >= 3, lockedReason: "魔道散修不会为陌生人开路；先让黑土的名号或魔意抵达白骨山。", effect: (s) => { s.flags.blackSoil = true; s.flags.bonePass = "blackSoil"; advanceQuest(s, "volume2_caravan", 0.5); s.inventory.yuan += 10; modify(s, { demon: 4, reputation: -6, insight: 8 }); updateRelationship(s, "shangxinci", { affinity: -6, trust: -4, relation: "白骨山提防", event: "黑土换取白骨通行令" }); return result("你把黑土的名号压在通行令上，又把一袋元石推到散修面前。骨兽道让开了一线，商队也因此知道：这条路不是免费的。", "warn"); } },
+      { label: "与白凝冰暂结盟，斩断骨兽道", tag: "宿敌同盟", description: "让十绝体的锋芒替商队开路，胜负会重新定义你与白凝冰的关系。", next: "vol2Merchant", condition: (s) => s.characterId === "bainingbing" || Boolean(s.npcs?.bainingbing) && (((s.npcs?.bainingbing?.affinity || 0) >= 20) || s.flags.baiRuinAlliance || s.flags.baiTicket), lockedReason: "白凝冰还没有把你视为值得并肩的对手。", effect: (s) => { const fight = resolveBattle(s, "白骨山骨兽群", 96, { exp: 36, merit: 16, materials: 3, yuan: 5 }); s.flags.baiBoneAlliance = fight.tone === "good"; s.flags.bonePass = "alliance"; advanceQuest(s, "volume2_caravan", 0.5); updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 10 : -6, trust: fight.tone === "good" ? 5 : -3, relation: fight.tone === "good" ? "白骨临盟" : "危险竞争", event: "白骨山并肩斩兽" }); return result(`${fight.text} ${fight.tone === "good" ? "你们没有交换誓言，只交换了一次背靠背的出刀。骨兽道被斩开，商队得以继续上路。" : "骨兽退入雾中，你们之间的距离却比出发前更难测量。"}`, fight.tone); } }
     ]
   },
   vol2Merchant: {
@@ -897,11 +920,23 @@ const NODES = {
     location: "商家城·外城交易场",
     meta: "身份与信誉 · 商心慈线",
     title: "每一盏灯都有账本",
-    intro: (s) => `<p>商队终于抵达外城。这里的灯火比古月山寨明亮，却没有一盏灯白白照人：货物、血缘、护卫和名声都在暗中标价。</p><p>${s.flags.blackSoil ? "黑土的身份替你打开了一扇门，也让另一扇门提前关上。" : "你的救援或交易记录被写入商家城的信誉簿，接下来有人愿意听你谈价。"}</p><p class="scene-emphasis">商队出山的任务已经完成，三王传承的竞争者正在外城集结。</p>`,
+    intro: (s) => {
+      const boneRoute = s.flags.whiteBoneRescue
+        ? "你带着救援伤员的名声进城，商心慈愿意把一处临时铺面交给你打理。"
+        : s.flags.boneInheritanceClue
+          ? "白骨洞的线索还藏在袖中，几家蛊师已经从你的货单里闻到了传承的味道。"
+          : s.flags.bonePass === "blackSoil"
+            ? "黑土换来的通行令让你先一步入城，但商家城的眼线也先一步记下了你的行踪。"
+            : s.flags.baiBoneAlliance
+              ? "你和白凝冰并肩斩开的山口成了最醒目的谈资，演武场很快会有人来试你的刀。"
+              : "你带着白骨山的灰尘进入外城，商队的货损和护卫名册都在等待你的处置。";
+      return `<p>商队终于抵达外城。这里的灯火比古月山寨明亮，却没有一盏灯白白照人：货物、血缘、护卫和名声都在暗中标价。</p><p>${boneRoute}</p><p class="scene-emphasis">商队出山的任务已经完成，三王传承的竞争者正在外城集结。你可以先建立自己的立足处，再决定以什么身份进入传承。</p>`;
+    },
     choices: [
       { label: "替商心慈保住认亲凭据", tag: "人道", description: "帮助她在商队中站稳，换取一条稳定的传承情报线。", next: "vol2ThreeKings", effect: (s) => { advanceQuest(s, "volume2_caravan"); startQuest(s, "volume2_three_kings"); s.flags.merchantTrust = true; updateRelationship(s, "shangxinci", { affinity: 14, trust: 10, relation: "商路盟友", event: "保住认亲凭据" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 5, relation: "可信同行", event: "商家城护送" }); modify(s, { reputation: 12, will: 8, merit: 10 }); gainExp(s, 46); return result("你没有替商心慈做决定，只把被人动过的凭据放回她手中。她第一次用自己的名字，而不是货物价值，向商队发号施令。", "good"); } },
       { label: "登上演武场，以力道争筹码", tag: "演武", description: "连续挑战会留下伤势，但胜利能换来三王传承的入场令。", next: "vol2ThreeKings", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); const fight = resolveBattle(s, "商家城演武对手", 88, { exp: 58, merit: 18, materials: 3, yuan: 8 }); s.flags.arenaPath = true; advanceQuest(s, "volume2_three_kings", fight.tone === "good" ? 0.5 : 0.25); updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "演武竞争", event: "商家城演武" }); return result(`${fight.text} ${fight.tone === "good" ? "你的名字被写进传承候选名单。" : "你带伤拿到入场令，代价会在三王山继续追上来。"}`, fight.tone); } },
-      { label: "以黑土身份倒卖传承情报", tag: "魔道交易", description: "提前获取三王山路线，但商心慈与正道势力会重新评估你。", next: "vol2ThreeKings", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.transmissionTrade = true; s.flags.blackSoil = true; updateRelationship(s, "shangxinci", { affinity: -5, trust: -3, relation: "利益合作", event: "倒卖传承情报" }); updateRelationship(s, "tie_ruonan", { affinity: -3, trust: 2, relation: "追查交易", event: "商家城情报流通" }); s.inventory.yuan += 22; modify(s, { insight: 12, reputation: -4, demon: 3 }); gainExp(s, 52); return result("你把三王山的地图拆成三份卖给三拨人。每个人都以为自己买到了先手，只有你知道先手也会互相冲撞。", "warn"); } }
+      { label: "以黑土身份倒卖传承情报", tag: "魔道交易", description: "提前获取三王山路线，但商心慈与正道势力会重新评估你。", next: "vol2ThreeKings", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.transmissionTrade = true; s.flags.blackSoil = true; updateRelationship(s, "shangxinci", { affinity: -5, trust: -3, relation: "利益合作", event: "倒卖传承情报" }); updateRelationship(s, "tie_ruonan", { affinity: -3, trust: 2, relation: "追查交易", event: "商家城情报流通" }); s.inventory.yuan += 22; modify(s, { insight: 12, reputation: -4, demon: 3 }); gainExp(s, 52); return result("你把三王山的地图拆成三份卖给三拨人。每个人都以为自己买到了先手，只有你知道先手也会互相冲撞。", "warn"); } },
+      { label: "在外城摆出临时药材摊", tag: "经营", description: "把白骨山带出的材料变成商家城的第一份信用，适合商心慈路线。", next: "vol2ThreeKings", condition: (s) => Boolean(s.flags.whiteBoneRescue || s.flags.boneInheritanceClue || s.flags.bonePass === "blackSoil" || s.flags.baiBoneAlliance), lockedReason: "你还没有带着足够的白骨山资源和信誉进入外城交易场。", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_three_kings", 0.35); s.flags.merchantStall = true; s.inventory.yuan += 8; s.inventory.materials = Math.max(0, s.inventory.materials - 1); updateRelationship(s, "shangxinci", { affinity: 12, trust: 8, relation: "外城合伙", event: "外城药材摊" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 3, relation: "经营护卫", event: "外城摊位护持" }); modify(s, { reputation: 10, will: 4, insight: 6 }); return result("你没有急着把白骨山的材料卖给最高价，而是先在外城摆出一张小桌。第一批客人带走药材，也把你的名字带进了商家城的账本。", "good"); } }
     ]
   },
   vol2ThreeKings: {
@@ -1091,9 +1126,29 @@ const NODES = {
     intro: (s) => `<p>炼道台不再替你把境界推高。它只把空窍的裂纹、蛊材的重量和每一次选择的代价摆到眼前。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。第一卷最高只能走到三转巅峰，方源若想越过这道门，必须先完成两次不能回头的特殊突破。</p><p class="scene-emphasis">普通经验只能磨厚当前阶段，不能替你跳过人兽葬生蛊和石窍蛊。</p>`,
     choices: [
       { label: "合炼人兽葬生蛊，强行破入三转", tag: "魔道秘方", description: "方源专属突破：需要二转巅峰、完整秘方、蛊材和元石。", next: "ascension", condition: (s) => s.characterId === "fangyuan" && !s.progression?.humanBeastBurialUsed && s.stats.rank === 2 && s.stats.stage === 3 && s.flags.humanBeastRecipe, lockedReason: "人兽葬生蛊只为二转巅峰打开三转之门；秘方、材料或时机尚未齐全。", effect: (s) => useHumanBeastBurial(s) },
-      { label: "炼化石窍蛊，强登三转巅峰", tag: "一次性蛊", description: "完成方源的第二次特殊突破，榨干空窍潜力并留下后遗症。", next: "final", condition: (s) => s.characterId === "fangyuan" && s.progression?.humanBeastBurialUsed && !s.progression?.stoneApertureUsed && s.stats.rank === 3 && s.stats.stage === 0, lockedReason: "必须先用人兽葬生蛊进入三转初阶，才能承受石窍蛊。", effect: (s) => useStoneAperture(s) },
-      { label: "以角色专属路线稳住卷末", tag: "群像", description: "白凝冰与商心慈不强制使用方源的两只蛊，以各自关系、战斗或商路目标完成第一卷。", next: "final", condition: (s) => s.characterId !== "fangyuan", effect: (s) => { modify(s, { insight: 8, will: 12, merit: 8 }); gainExp(s, 28); return result("你没有复制方源的答案，而是用自己的关系和代价把境界稳住。", "good"); } },
+      { label: "炼化石窍蛊，强登三转巅峰", tag: "一次性蛊", description: "完成方源的第二次特殊突破，榨干空窍潜力并留下后遗症。", next: "ruinPrelude", condition: (s) => s.characterId === "fangyuan" && s.progression?.humanBeastBurialUsed && !s.progression?.stoneApertureUsed && s.stats.rank === 3 && s.stats.stage === 0, lockedReason: "必须先用人兽葬生蛊进入三转初阶，才能承受石窍蛊。", effect: (s) => useStoneAperture(s) },
+      { label: "以角色专属路线稳住卷末", tag: "群像", description: "白凝冰与商心慈不强制使用方源的两只蛊，以各自关系、战斗或商路目标完成第一卷。", next: "ruinPrelude", condition: (s) => s.characterId !== "fangyuan", effect: (s) => { modify(s, { insight: 8, will: 12, merit: 8 }); gainExp(s, 28); return result("你没有复制方源的答案，而是用自己的关系和代价把境界稳住。", "good"); } },
       { label: "暂退炼道台，筹措突破材料", tag: "准备", description: "没有必要用空手去撞一扇门。先补齐缺口，再回来。", next: "ascensionPrep", effect: (s) => result("你没有把空窍和命交给一场没有把握的强闯。先找材料，先找线索，炼道台会一直在这里。", "warn") }
+    ]
+  },
+  ruinPrelude: {
+    chapter: "终幕前 · 青茅山崩塌",
+    location: "古月山寨·血潮前线",
+    meta: "青茅山毁灭 · 最后一夜",
+    title: "血潮先淹没谁",
+    intro: (s) => {
+      const roleText = {
+        fangyuan: "你已经把两次特殊突破的代价压进空窍，血腥气却从山腹深处涌了出来。青茅山没有给你庆功的时间。",
+        bainingbing: "你在寒意里听见山寨内部传来骨头碎裂的声音。白家想让你守住门，方源的名字却从血潮另一端传来。",
+        shangxinci: "你手里的资源救不了整座山寨，只能决定哪一小群人先活下来。商路上学到的每一笔账，此刻都要用人的名字来结算。"
+      }[s.characterId] || "血潮从山腹深处涌出，所有人都知道青茅山已经没有完整的明天。";
+      return `<p>血鬼尸的腥气穿过山道，家老们终于停止争论。古月山寨的石墙正在开裂，凡人、蛊师和没有来得及收走的蛊材一起被推向同一片混乱。</p><p>${roleText}</p><p class="scene-emphasis">这不是一场可以救下所有人的战斗。你只能决定谁带着火种离开，谁会把名字留在血潮里。</p>`;
+    },
+    choices: [
+      { label: "护送凡人和古月方正撤离", tag: "人道", description: "放弃一部分资源，换取方正的信任与守望结局条件。", next: "final", effect: (s) => { s.flags.ruinEvacuation = true; s.flags.guardianPath = true; updateRelationship(s, "guyue_fangzheng", { affinity: 16, trust: 12, relation: "血潮共生", event: "血潮前护送撤离" }); if (s.quests?.fangyuan_first_advantage?.status === "active") advanceQuest(s, "fangyuan_first_advantage"); modify(s, { reputation: 12, will: -8, merit: 8 }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 4); return result("你没有去抢最后一批蛊材，而是把凡人和方正推上后山窄道。身后的火光吞掉了山寨，至少有一部分人记得是谁替他们挡过第一道血浪。", "good"); } },
+      { label: "趁血潮混乱，夺走血颅蛊残片", tag: "魔道", description: "取得卷末资源和回溯线索，但会让正道关系与山寨声望恶化。", next: "final", effect: (s) => { s.flags.bloodSkullClue = true; s.inventory.materials += 3; modify(s, { insight: 10, demon: 7, reputation: -8, will: -10 }); updateRelationship(s, "tie_ruonan", { affinity: -6, trust: -3, relation: "血潮追查", event: "夺取血颅蛊残片" }); return result("你从坍塌的祭台下剜出一块血色残片。它没有立刻认主，却把血颅蛊的气息留在你的手上，也把铁家的追查引向了你。", "warn"); } },
+      { label: "与白凝冰并肩，斩开血鬼尸封锁", tag: "宿敌同盟", description: "正面承担血鬼尸的压力，换取白凝冰关系和临时同盟线。", next: "final", condition: (s) => s.characterId === "bainingbing" || Boolean(s.npcs?.bainingbing), lockedReason: "你还没有在血潮中找到那个愿意把后背交给你的冰道蛊师。", effect: (s) => { const fight = resolveBattle(s, "血鬼尸封锁", 112, { exp: 32, merit: 12, materials: 2, yuan: 3 }); s.flags.baiRuinAlliance = fight.tone === "good"; updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 14 : -8, trust: fight.tone === "good" ? 8 : -4, relation: fight.tone === "good" ? "毁山临盟" : "血潮竞争", event: "青茅山毁灭前并肩" }); return result(`${fight.text} ${fight.tone === "good" ? "你们没有成为朋友，却在山寨毁灭前共享了一条活路。" : "血潮把你们隔开，白凝冰的目光却记住了你没有后退。"}`, fight.tone); } },
+      { label: "循着残玉回声，确认回溯退路", tag: "逆命伏笔", description: "只有方源能从残玉中辨出一条未完成的回溯脉络。", next: "final", condition: (s) => s.characterId === "fangyuan" && s.stats.insight >= 8, lockedReason: "残玉的回声还没有拼成一条能承受命数的退路。", effect: (s) => { s.flags.returnRoute = true; s.flags.fatePath = true; modify(s, { insight: 12, will: -18, demon: 2 }); updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "回溯知情", event: "残玉回声指向退路" }); return result("残玉在血雾里回应了一次。你没有看见完整的未来，只确认了一个事实：若山寨毁灭，仍有一条路能把某些东西带走。", "bad"); } }
     ]
   },
   final: {
