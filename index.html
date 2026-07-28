@@ -9,6 +9,25 @@
     <script src="app.js" defer></script>
   </head>
   <body>
+    <div class="character-select-overlay hidden" id="characterSelect">
+      <section class="character-select-dialog" role="dialog" aria-modal="true" aria-labelledby="characterSelectTitle">
+        <div class="character-select-heading">
+          <div>
+            <p class="eyebrow">群像开局 · 选择你的视角</p>
+            <h2 id="characterSelectTitle">谁来走这条路？</h2>
+            <p>方源不是唯一主角。选择一名角色，带着自己的初始状态、个人目标和关系线进入同一条世界时间轴。</p>
+          </div>
+          <span class="character-select-mark">蛊</span>
+        </div>
+        <div class="character-name-field">
+          <label for="characterNameInput">本局名号 <span>可留空，使用角色本名</span></label>
+          <input id="characterNameInput" type="text" maxlength="16" placeholder="例如：自定义行者" />
+        </div>
+        <div class="character-grid" id="characterCards"></div>
+        <p class="character-select-note">当前版本先开放三名角色的起始数据与专属开局节点；后续会继续接入各自的任务、关系和独立结局。</p>
+      </section>
+    </div>
+
     <div class="app-shell">
       <header class="topbar">
         <div>
@@ -57,11 +76,19 @@
         <aside class="side-column">
           <section class="card profile-card">
             <div class="profile-heading">
-              <div class="avatar-mark">蛊</div>
+              <div class="avatar-mark" id="characterAvatarValue">源</div>
               <div>
                 <span class="muted-label">行者名号</span>
                 <h3 id="nameValue">无名行者</h3>
               </div>
+            </div>
+            <div class="character-role-summary">
+              <div>
+                <span class="muted-label">当前角色</span>
+                <strong id="characterRoleValue">方源</strong>
+                <small id="characterTitleValue">重生的魔道蛊师 · 古月山寨·游离者</small>
+              </div>
+              <button class="button button-small button-ghost" data-action="newGame">换角色</button>
             </div>
             <div class="name-editor">
               <input id="playerName" type="text" maxlength="16" placeholder="输入名号" aria-label="输入名号" />
@@ -109,6 +136,9 @@
               <button class="tab-button" data-tab="immortal">仙蛊</button>
               <button class="tab-button" data-tab="moves">杀招</button>
               <button class="tab-button" data-tab="blessed">福地</button>
+              <button class="tab-button" data-tab="npcs">人物</button>
+              <button class="tab-button" data-tab="quests">任务</button>
+              <button class="tab-button" data-tab="volumes">六卷</button>
               <button class="tab-button" data-tab="achievements">成就</button>
             </div>
             <div id="systemPanel" class="system-panel"></div>

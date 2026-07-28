@@ -76,31 +76,389 @@ const ENDINGS = {
   demon: { id: "demon", title: "青茅魔影", subtitle: "你带走了能带走的一切，连月光都没能照见你的回头。", text: "古月山寨的山门在身后缩成一粒尘。你知道这条路会越来越冷，但冷也有冷的好处：至少没有人能用温情替你做决定。", tone: "魔道·独行" }
 };
 
-function freshState(name = "无名行者") {
+const NPC_CATALOG = {
+  fangyuan: { id: "fangyuan", name: "方源", avatar: "源", faction: "古月山寨·游离者", stance: "冷静观望", text: "永远在把别人今天的选择，换算成自己明天的筹码。" },
+  bainingbing: { id: "bainingbing", name: "白凝冰", avatar: "冰", faction: "白家山寨·战斗者", stance: "危险游离", text: "她把每一次濒死都当作确认自我的方式。" },
+  shangxinci: { id: "shangxinci", name: "商心慈", avatar: "慈", faction: "商队与商家城·经营者", stance: "善意中立", text: "她相信人心可以成为一支队伍的护城河。" },
+  guyue_fangzheng: { id: "guyue_fangzheng", name: "古月方正", avatar: "正", faction: "古月山寨·学堂", stance: "家族成长", text: "他在兄长的阴影和家族的期待之间寻找自己的名字。" },
+  tie_ruonan: { id: "tie_ruonan", name: "铁若男", avatar: "铁", faction: "正道势力·铁家", stance: "追查真相", text: "她相信证据与责任，却也必须面对正道规则的裂缝。" },
+  weiyang: { id: "weiyang", name: "魏央", avatar: "魏", faction: "商家城·护卫", stance: "可靠审慎", text: "他会先观察你如何对待弱者，再决定是否把后背交给你。" }
+};
+
+const START_RELATIONSHIPS = {
+  fangyuan: {
+    bainingbing: { affinity: 38, trust: 12, relation: "危险同盟", note: "互相欣赏，也互相准备着下杀手。" },
+    guyue_fangzheng: { affinity: -8, trust: 0, relation: "兄弟裂痕", note: "血缘还在，选择已经开始分叉。" },
+    shangxinci: { affinity: 8, trust: 4, relation: "未相识", note: "商家城的名字暂时只存在于情报里。" },
+    tie_ruonan: { affinity: -18, trust: 0, relation: "调查对象", note: "她正在追查贾金生之死。" },
+    weiyang: { affinity: 0, trust: 0, relation: "未相识", note: "尚未在商家城交汇。" }
+  },
+  bainingbing: {
+    fangyuan: { affinity: 32, trust: 6, relation: "宿敌", note: "只有他可能理解你的寒意，也只有他值得你先杀。" },
+    guyue_fangzheng: { affinity: 0, trust: 0, relation: "陌生", note: "古月山寨的另一个天才与自己无关。" },
+    shangxinci: { affinity: 2, trust: 0, relation: "未相识", note: "商路上的温柔暂时无法吸引你。" },
+    tie_ruonan: { affinity: 18, trust: 8, relation: "互相利用", note: "她想借你的力量，你也需要她的情报。" },
+    weiyang: { affinity: -4, trust: 0, relation: "观察", note: "护卫的谨慎只会让你更想试探。" }
+  },
+  shangxinci: {
+    fangyuan: { affinity: 4, trust: 0, relation: "未相识", note: "商队传闻里有一个不肯吃亏的少年。" },
+    bainingbing: { affinity: -2, trust: 0, relation: "未相识", note: "她的战斗名声还没有传到你的货车边。" },
+    guyue_fangzheng: { affinity: 4, trust: 3, relation: "远方同龄人", note: "你听过古月山寨的学堂故事。" },
+    tie_ruonan: { affinity: 10, trust: 4, relation: "正道往来", note: "她的家族信誉可以换来一条护送路线。" },
+    weiyang: { affinity: 28, trust: 16, relation: "护卫与雇主", note: "他愿意保护商队，但还在观察你如何用钱。" }
+  }
+};
+
+const QUEST_CATALOG = {
+  fangyuan_first_advantage: { id: "fangyuan_first_advantage", title: "先手的三条线", type: "主线", volume: 1, npcId: "guyue_fangzheng", availableTo: ["fangyuan"], goal: "在开窍大典前建立一条可靠的人情或情报线。", reward: "古月方正关系线提前开放", expiresAfter: 6 },
+  fangyuan_iron_trace: { id: "fangyuan_iron_trace", title: "铁家来客的视线", type: "隐藏", volume: 1, npcId: "tie_ruonan", availableTo: ["fangyuan"], goal: "在铁若男锁定你之前，决定提供假线索还是换取交易。", reward: "调查线分支", expiresAfter: 10 },
+  bai_ice_trial: { id: "bai_ice_trial", title: "冰魄试炼", type: "主线", volume: 1, npcId: "fangyuan", availableTo: ["bainingbing"], goal: "完成冰壁与寒泉试炼，决定方源是宿敌还是可利用的对手。", reward: "方源关系分支", expiresAfter: 6 },
+  bai_tie_pact: { id: "bai_tie_pact", title: "铁家借刀", type: "支线", volume: 1, npcId: "tie_ruonan", availableTo: ["bainingbing"], goal: "在铁家情报和方源动向之间做一次取舍。", reward: "正道调查线分支", expiresAfter: 12 },
+  shang_caravan_rescue: { id: "shang_caravan_rescue", title: "商队不弃人", type: "主线", volume: 1, npcId: "weiyang", availableTo: ["shangxinci"], goal: "在商队抵达商家城前完成一次救援或公开分账。", reward: "魏央信任与商家城入口", expiresAfter: 6 },
+  shang_trade_pact: { id: "shang_trade_pact", title: "一纸商路盟约", type: "支线", volume: 1, npcId: "tie_ruonan", availableTo: ["shangxinci"], goal: "用交易、救援或正道信誉换取一条安全商路。", reward: "正道与商队双重关系线", expiresAfter: 12 }
+};
+
+const VOLUME_CATALOG = [
+  { id: 1, title: "魔性不改", subtitle: "青茅山脱身", location: "青茅山、古月山寨", goal: "完成开窍、家族博弈、狼潮与离开故土的第一卷检查点。", gate: "完成当前角色的第一卷主线，并在终幕落子。" },
+  { id: 2, title: "魔子出山", subtitle: "三王山与狐仙福地", location: "白骨山、商队、商家城、三叉山", goal: "在南疆资源竞争中建立商路或传承优势，取得狐仙福地入口。", gate: "继承第一卷卷末存档，保留至少一条 NPC 关系线。" },
+  { id: 3, title: "魔头乱世", subtitle: "王庭与真阳楼", location: "狐仙福地、北原、王庭福地", goal: "以身份伪装卷入王庭之争，摧毁真阳楼并承受仙僵化。", gate: "完成狐仙福地入口与三王传承任务。" },
+  { id: 4, title: "魔君纵横", subtitle: "影宗与至尊仙体", location: "北原、东海、琅琊福地、义天山", goal: "经营仙僵资源、破解影宗布局，完成至尊仙胎蛊换身。", gate: "继承六转仙僵、智慧蛊助力和真阳楼战后状态。" },
+  { id: 5, title: "魔王雄霸", subtitle: "五域与宿命大战", location: "五域、两天、光阴长河、天庭", goal: "在天意与天庭围剿下扩张人意，推动宿命蛊毁灭。", gate: "拥有至尊仙体，并完成影宗或多域资源线。" },
+  { id: 6, title: "魔尊永生", subtitle: "尊者复活与三尊争霸", location: "五域两天、疯魔窟、三尊战场", goal: "经历气潮、疯魔窟和尊者复活，推进至原文收录的三尊战场节点。", gate: "宿命蛊毁灭，五域界壁消散，第六卷入口开启。" }
+];
+
+const VOLUME_QUESTS = {
+  volume2_caravan: { id: "volume2_caravan", title: "商队出山", type: "卷主线", volume: 2, npcId: "shangxinci", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "护送商队穿过白骨山，决定救援、交易或夺取货物。", reward: "商家城入口与商心慈关系线", unlockText: "第一卷卷末存档", expiresAfter: null },
+  volume2_three_kings: { id: "volume2_three_kings", title: "三王传承与狐仙福地", type: "卷主线", volume: 2, npcId: "bainingbing", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "完成三王传承竞争，取得狐仙福地的稳定入口。", reward: "力道路线、定仙游与福地经营", unlockText: "完成商队出山", expiresAfter: null },
+  volume3_wangting: { id: "volume3_wangting", title: "常山阴的王庭棋局", type: "卷主线", volume: 3, npcId: "weiyang", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在北原建立常山阴身份，处理部落、王庭和个人真名的冲突。", reward: "北原身份与战争声望", unlockText: "取得狐仙福地入口", expiresAfter: null },
+  volume3_true_sun: { id: "volume3_true_sun", title: "真阳楼崩解", type: "卷主线", volume: 3, npcId: "tie_ruonan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在多方争夺中摧毁八十八角真阳楼，选择公开、偷取或牺牲。", reward: "六转仙僵与智慧蛊助力", unlockText: "完成王庭棋局", expiresAfter: null },
+  volume4_shadow: { id: "volume4_shadow", title: "影宗与仙僵困局", type: "卷主线", volume: 4, npcId: "fangyuan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "处理僵盟、梦境和影宗残部的交易，找到摆脱仙僵的解法。", reward: "至尊仙胎蛊线索", unlockText: "真阳楼战后存档", expiresAfter: null },
+  volume4_immortal_body: { id: "volume4_immortal_body", title: "义天山换身", type: "卷主线", volume: 4, npcId: "bainingbing", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在义天山大战中完成至尊仙胎蛊夺取与身体置换。", reward: "至尊仙体与影宗追杀状态", unlockText: "完成影宗与仙僵困局", expiresAfter: null },
+  volume5_fate_war: { id: "volume5_fate_war", title: "宿命终战", type: "卷主线", volume: 5, npcId: "tie_ruonan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "组织五域人意，承受天意与天庭围剿，推动宿命蛊毁灭。", reward: "五域界壁消散与第六卷入口", unlockText: "拥有至尊仙体", expiresAfter: null },
+  volume5_human_will: { id: "volume5_human_will", title: "五域人意盟约", type: "支线", volume: 5, npcId: "shangxinci", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "用救援、交易和阵营信誉建立跨域人意网络。", reward: "NPC 生存率与大爱盟分支", unlockText: "宿命终战进行中", expiresAfter: null },
+  volume6_crazy_demon: { id: "volume6_crazy_demon", title: "气潮与疯魔窟", type: "卷主线", volume: 6, npcId: "weiyang", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "穿过气潮和疯魔窟，争夺尊者复活所需的战场主动权。", reward: "尊者级战场权限", unlockText: "宿命蛊毁灭", expiresAfter: null },
+  volume6_three_venerables: { id: "volume6_three_venerables", title: "三尊战场", type: "卷主线", volume: 6, npcId: "fangyuan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在三尊动态关系中推进至方源、巨阳战星宿的原文收录节点。", reward: "六卷版本检查点，不生成伪造的原文结局", unlockText: "完成气潮与疯魔窟", expiresAfter: null }
+};
+Object.assign(QUEST_CATALOG, VOLUME_QUESTS);
+
+const NPC_ENDING_CATALOG = {
+  guyue_fangzheng_guardian: {
+    id: "guyue_fangzheng_guardian", npcId: "guyue_fangzheng", title: "古月方正·火种继承者", goal: "在兄长阴影与家族存亡之间保住自己的判断。", outcome: "他没有成为任何人的复制品，而是带着山寨留下的火种走向新的家族。", conditions: [
+      { label: "建立古月人道联系", test: (s) => Boolean(s.flags.clanBond) || (s.npcs?.guyue_fangzheng?.affinity || 0) >= 20 },
+      { label: "完成第一卷人道任务", test: (s) => s.quests?.fangyuan_first_advantage?.status === "completed" || Boolean(s.flags.guardianPath) }
+    ]
+  },
+  bainingbing_free: {
+    id: "bainingbing_free", npcId: "bainingbing", title: "白凝冰·冰魄自立", goal: "不把自己的终点交给宿命、家族或方源定义。", outcome: "她在冰壁之外留下自己的路标，既没有成为谁的影子，也没有把锋芒交给任何阵营。", conditions: [
+      { label: "冰道或宿敌关系成立", test: (s) => Boolean(s.flags.icePath) || (s.npcs?.bainingbing?.affinity || 0) >= 25 },
+      { label: "完成冰魄试炼", test: (s) => s.quests?.bai_ice_trial?.status === "completed" || Boolean(s.flags.demonPath) }
+    ]
+  },
+  shangxinci_caravan: {
+    id: "shangxinci_caravan", npcId: "shangxinci", title: "商心慈·商道护城", goal: "让商队、凡人和商家城的利益不再只能靠牺牲弱者维持。", outcome: "她把一支商队变成了一座会移动的城，契约之外仍然保留着人的名字。", conditions: [
+      { label: "商路关系达到信任", test: (s) => Boolean(s.flags.merchantPath) || (s.npcs?.shangxinci?.trust || 0) >= 8 },
+      { label: "完成救援或人意任务", test: (s) => s.quests?.shang_caravan_rescue?.status === "completed" || s.quests?.volume5_human_will?.status === "completed" || Boolean(s.flags.rescuePath) }
+    ]
+  },
+  tie_ruonan_truth: {
+    id: "tie_ruonan_truth", npcId: "tie_ruonan", title: "铁若男·证据之外", goal: "在正道规则、家族责任和真实证据之间做出自己的判断。", outcome: "她没有放弃追查，却开始追问谁有权定义正道，铁家因此多了一位不肯沉默的继承者。", conditions: [
+      { label: "调查线被触发", test: (s) => Boolean(s.quests?.fangyuan_iron_trace) || Boolean(s.quests?.bai_tie_pact) },
+      { label: "信任或正道声望达标", test: (s) => (s.npcs?.tie_ruonan?.trust || 0) >= 8 || s.stats.reputation >= 12 || s.quests?.volume5_fate_war?.status === "completed" }
+    ]
+  },
+  weiyang_guard: {
+    id: "weiyang_guard", npcId: "weiyang", title: "魏央·后背有人", goal: "在商队和大势力之间守住值得保护的人。", outcome: "他不再只是商家城的一把刀，而成为许多人敢于走上商路的理由。", conditions: [
+      { label: "完成一次救援", test: (s) => Boolean(s.flags.rescuePath) || s.quests?.shang_caravan_rescue?.status === "completed" },
+      { label: "魏央信任达到可靠", test: (s) => (s.npcs?.weiyang?.trust || 0) >= 20 || (s.npcs?.weiyang?.affinity || 0) >= 40 }
+    ]
+  },
+  fangyuan_free: {
+    id: "fangyuan_free", npcId: "fangyuan", title: "方源·先手之外", goal: "在重生、天意和自己的计算之间保留一条不被利用的路。", outcome: "他仍然冷酷，却不再把所有人都视为可替换的棋子；那一丝人意成为他自己的弱点，也是自由。", conditions: [
+      { label: "完成至少一条六卷主线", test: (s) => [2, 3, 4, 5, 6].some((volume) => s.volumeState?.completed?.includes(volume)) },
+      { label: "人意或命运路线成立", test: (s) => s.stats.reputation >= 20 || Boolean(s.flags.fatePath) || s.quests?.volume5_human_will?.status === "completed" }
+    ]
+  }
+};
+
+function createVolumeState() {
+  return { current: 1, unlocked: [1], completed: [], history: [] };
+}
+
+function createNpcEndingState() {
+  return Object.fromEntries(Object.values(NPC_ENDING_CATALOG).map((ending) => [ending.id, { id: ending.id, status: "pending", conditions: [], evaluatedAt: 0 }]));
+}
+
+function relationshipTier(affinity) {
+  if (affinity >= 70) return "深度同盟";
+  if (affinity >= 40) return "信任";
+  if (affinity <= -60) return "死敌";
+  if (affinity <= -20) return "敌对";
+  return "往来";
+}
+
+function createNpcState(characterId) {
+  const starts = START_RELATIONSHIPS[characterId] || {};
+  return Object.fromEntries(Object.entries(NPC_CATALOG)
+    .filter(([id]) => id !== characterId)
+    .map(([id, npc]) => {
+      const start = starts[id] || { affinity: 0, trust: 0, relation: "陌生", note: "还没有发生足以改变关系的事件。" };
+      return [id, { affinity: start.affinity, trust: start.trust, relation: start.relation, note: start.note, status: "在场", survival: "在场", goalProgress: 0, lastEvent: "开局" }];
+    }));
+}
+
+function createQuestState(questId, startedAt = 0) {
+  const quest = QUEST_CATALOG[questId];
+  if (!quest) return null;
+  return { id: questId, status: "active", progress: 0, startedAt, expiresAfter: quest.expiresAfter || null };
+}
+
+function createInitialQuests(characterId) {
+  return Object.fromEntries(Object.values(QUEST_CATALOG)
+    .filter((quest) => quest.volume === 1 && quest.availableTo.includes(characterId) && quest.type !== "隐藏")
+    .map((quest) => [quest.id, createQuestState(quest.id, 0)]));
+}
+
+function updateRelationship(s, npcId, changes = {}) {
+  if (!s.npcs?.[npcId]) return;
+  const relationship = s.npcs[npcId];
+  if (typeof changes.affinity === "number") relationship.affinity = clamp(relationship.affinity + changes.affinity, -100, 100);
+  if (typeof changes.trust === "number") relationship.trust = clamp(relationship.trust + changes.trust, -100, 100);
+  if (changes.relation) relationship.relation = changes.relation;
+  else if (typeof changes.affinity === "number" && !relationship.relation.includes("宿敌") && !relationship.relation.includes("兄弟")) relationship.relation = relationshipTier(relationship.affinity);
+  if (changes.note) relationship.note = changes.note;
+  relationship.lastEvent = changes.event || "新的选择";
+}
+
+function startQuest(s, questId) {
+  if (!QUEST_CATALOG[questId] || s.quests?.[questId]) return;
+  s.quests[questId] = createQuestState(questId, s.history.length);
+}
+
+function advanceQuest(s, questId, amount = 1) {
+  const quest = s.quests?.[questId];
+  if (!quest || quest.status !== "active") return;
+  const definition = QUEST_CATALOG[questId];
+  quest.progress = clamp(quest.progress + amount, 0, 1);
+  if (quest.progress >= 1) {
+    quest.status = "completed";
+    s.questHistory = s.questHistory || [];
+    s.questHistory.push({ id: questId, outcome: "completed", at: s.history.length });
+    if (definition.npcId) updateRelationship(s, definition.npcId, { trust: 8, event: `完成任务：${definition.title}` });
+  }
+}
+
+function failExpiredQuests(s) {
+  Object.values(s.quests || {}).forEach((quest) => {
+    if (quest.status !== "active" || !quest.expiresAfter) return;
+    if (s.history.length - quest.startedAt > quest.expiresAfter) {
+      quest.status = "failed";
+      s.questHistory = s.questHistory || [];
+      s.questHistory.push({ id: quest.id, outcome: "failed", at: s.history.length });
+    }
+  });
+}
+
+function unlockVolume(s, volume) {
+  if (!VOLUME_CATALOG.some((item) => item.id === volume)) return;
+  s.volumeState = s.volumeState || createVolumeState();
+  if (!s.volumeState.unlocked.includes(volume)) s.volumeState.unlocked.push(volume);
+  s.volumeState.current = Math.max(s.volumeState.current, volume);
+  Object.values(QUEST_CATALOG)
+    .filter((quest) => quest.volume === volume && quest.availableTo.includes(s.characterId))
+    .forEach((quest) => startQuest(s, quest.id));
+}
+
+function completeVolume(s, volume) {
+  s.volumeState = s.volumeState || createVolumeState();
+  if (!s.volumeState.completed.includes(volume)) {
+    s.volumeState.completed.push(volume);
+    s.volumeState.history.push({ volume, at: s.history.length });
+  }
+  unlockVolume(s, volume + 1);
+}
+
+function evaluateNpcEndings(s) {
+  s.npcEndings = s.npcEndings || createNpcEndingState();
+  Object.values(NPC_ENDING_CATALOG).forEach((ending) => {
+    const npc = s.npcs?.[ending.npcId];
+    if (!npc) return;
+    const conditions = ending.conditions.map((condition) => ({ label: condition.label, met: Boolean(condition.test(s)) }));
+    const status = npc.survival === "死亡" ? "failed" : conditions.every((condition) => condition.met) ? "achieved" : "pending";
+    s.npcEndings[ending.id] = { id: ending.id, status, conditions, evaluatedAt: s.history.length };
+    npc.endingStatus = status;
+    npc.goalProgress = Math.round((conditions.filter((condition) => condition.met).length / conditions.length) * 100);
+  });
+  return s.npcEndings;
+}
+
+const CHARACTER_PROFILES = {
+  fangyuan: {
+    id: "fangyuan",
+    name: "方源",
+    title: "重生的魔道蛊师",
+    faction: "古月山寨·游离者",
+    avatar: "源",
+    summary: "用五百年记忆换取先手，在家族与命数的夹缝里为自己开路。",
+    tags: ["信息差", "炼道", "多路线"],
+    startHint: "古月山寨 · 开窍大典前夜",
+    welcome: "你选择了方源。重生不是答案，只是比别人早一步看见问题。",
+    initial: {}
+  },
+  bainingbing: {
+    id: "bainingbing",
+    name: "白凝冰",
+    title: "北冥冰魄体的天才",
+    faction: "白家山寨·战斗者",
+    avatar: "冰",
+    summary: "以战斗验证存在，在十绝体的死亡压力下寻找属于自己的破局之路。",
+    tags: ["战斗", "十绝体", "宿敌线"],
+    startHint: "白家山寨 · 冰壁试炼",
+    welcome: "你选择了白凝冰。若天地注定要你燃尽，那就先让它记住冰裂的声音。",
+    initial: {
+      stats: { rank: 2, stage: 1, exp: 18, nextExp: 136, health: 112, maxHealth: 112, primeval: 72, maxPrimeval: 82, will: 64, insight: 5, reputation: 2, demon: 1, merit: 10, luck: 2 },
+      aperture: { grade: "甲等", capacity: 72, stability: 48, essence: 72 },
+      inventory: { yuan: 24, materials: 4 },
+      equipment: { weapon: "boneKnife", armor: "windBoots", accessory: "jadeRing" },
+      ownedGear: ["boneKnife", "moonRobe", "jadeRing", "windBoots"],
+      guIds: ["ironbone", "jade"],
+      flags: { bainingbingStart: true, forcePath: true }
+    },
+    scenes: {
+      opening: {
+        chapter: "第一幕 · 白家山寨",
+        location: "白家山寨·冰壁",
+        meta: "北冥冰魄体 · 风雪将至",
+        title: "冰壁之下",
+        intro: () => `<p>白家山寨的冰壁在夜色里泛着蓝光。你站在裂痕前，听见体内的北冥冰魄体像一座正在下沉的雪山。</p><p>别人把天才当作祝福，你只知道这份资质正在一点点缩短你的时间。<span class="scene-emphasis">活下去，或者把死亡也炼成一场足够漂亮的战斗。</span></p>`,
+        choices: [
+          { label: "独自走向冰壁深处", tag: "战斗", description: "用寒气淬炼蛊虫，先把身体的崩坏压回去。", next: "awakening", effect: (s) => { s.flags.icePath = true; advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "fangyuan", { affinity: -3, event: "独自迎向冰壁" }); modify(s, { insight: 3, will: -6, merit: 5 }); gainExp(s, 18); return result("你让寒气贯入经脉。疼痛没有消失，只是暂时学会了服从。", "warn"); } },
+          { label: "接受白家长老的试探", tag: "家族", description: "换取资源和身份，却让白家更早看清你的危险。", next: "awakening", effect: (s) => { s.flags.clanBond = true; advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "tie_ruonan", { affinity: 4, trust: 2, event: "接受家族试探" }); modify(s, { reputation: 8, will: 5, luck: 2 }); gainExp(s, 16); return result("长老递来一枚冰纹令牌。你接下它，也记住了递令牌的人站在谁的一边。", "good"); } },
+          { label: "追问十绝体的最后期限", tag: "逆命", description: "提前触碰死亡真相，获得洞察但积累更多心志压力。", next: "awakening", effect: (s) => { s.flags.hiddenRoute = true; startQuest(s, "bai_tie_pact"); updateRelationship(s, "fangyuan", { affinity: 6, trust: 3, relation: "值得一战", event: "追问十绝体期限" }); modify(s, { insight: 8, will: -12, demon: 2 }); gainExp(s, 22); return result("答案比传闻更冷：你的时间不是一条河，而是一块正在融化的冰。", "bad"); } }
+        ]
+      },
+      awakening: {
+        chapter: "第二幕 · 冰魄试炼",
+        location: "白家山寨·寒泉",
+        meta: "二转高阶 · 本命蛊淬炼",
+        title: "让寒意先低头",
+        intro: () => `<p>寒泉从冰壁底部涌出，白家蛊师把一只只蛊虫投入泉眼，等待它们在极寒中筛出真正的主人。</p><p>你已经拥有比同龄人更锋利的刀，却还没有决定这把刀要为谁出鞘。</p>`,
+        choices: [
+          { label: "以战意压住寒泉", tag: "战斗", description: "提升心志与战斗经验，继续沿战斗路线推进。", next: "firstGu", effect: (s) => { s.flags.iceTrial = true; modify(s, { will: 8, merit: 8, demon: 1 }); gainExp(s, 22); return result("寒泉在你脚下结成一圈裂纹。你没有胜过它，只是让它承认你暂时不会倒下。", "good"); } },
+          { label: "记下每一名蛊师的破绽", tag: "洞察", description: "减少眼前消耗，为后续关系与背叛线留下情报。", next: "firstGu", effect: (s) => { s.flags.iceIntel = true; modify(s, { insight: 10, will: -3, luck: 2 }); gainExp(s, 20); return result("你没有急着出手。寒泉边的每一次呼吸，都变成了未来可以交易的情报。", "good"); } }
+        ]
+      },
+      firstGu: {
+        chapter: "第三幕 · 冰室蛊匣",
+        location: "白家山寨·冰室",
+        meta: "本命蛊选择 · 白家试炼",
+        title: "冰室里的锋刃",
+        intro: () => `<p>冰室中没有月光，只有三道被寒气封存的蛊影。它们不问你是否会死，只问你愿意用什么方式活到下一场战斗。</p>`,
+        choices: [
+          { label: "炼化旋风蛊，先夺身位", tag: "风道", description: "让战斗更快，也为之后的追杀和撤退留下余地。", next: "moonwell", effect: (s) => { grantGu(s, "wind"); s.flags.windPath = true; modify(s, { insight: 3 }); gainExp(s, 20); return result("旋风蛊绕着冰室转了一圈，像一枚终于找到出口的刀。", "good"); } },
+          { label: "炼化白玉蛊，承受更多反噬", tag: "防御", description: "增加容错，适合与十绝体压力和高危副本周旋。", next: "moonwell", effect: (s) => { grantGu(s, "jade"); modify(s, { will: 6, health: 8 }); gainExp(s, 20); return result("白玉蛊贴上经脉。你没有变得更自由，却暂时更难被击倒。", "good"); } }
+        ]
+      }
+    }
+  },
+  shangxinci: {
+    id: "shangxinci",
+    name: "商心慈",
+    title: "商路上的人心守护者",
+    faction: "商队与商家城·经营者",
+    avatar: "慈",
+    summary: "从一支风雨飘摇的商队开始，用信誉、交易和救援重新定义力量。",
+    tags: ["经营", "人道", "交易线"],
+    startHint: "南疆商路 · 商队遇袭前",
+    welcome: "你选择了商心慈。有人把人心当作弱点，你要让它成为一支队伍活下去的理由。",
+    initial: {
+      stats: { rank: 1, stage: 0, exp: 0, nextExp: 80, health: 92, maxHealth: 92, primeval: 40, maxPrimeval: 52, will: 78, insight: 4, reputation: 12, demon: 0, merit: 8, luck: 9 },
+      aperture: { grade: "丙等", capacity: 38, stability: 68, essence: 38 },
+      inventory: { yuan: 28, materials: 2 },
+      guIds: ["wine", "echo"],
+      flags: { merchantPath: true, merchantSeed: true, clanBond: true }
+    },
+    scenes: {
+      opening: {
+        chapter: "第一幕 · 南疆商路",
+        location: "南疆商路·雨棚",
+        meta: "商队遇袭前 · 信誉未定",
+        title: "把一盏灯递给谁",
+        intro: () => `<p>雨水沿着商队的油布往下淌。货箱里装着蛊材、药草和足够让几户人家过冬的粮食，队伍里的人却在争论遇袭时该先保哪一箱货。</p><p>你没有最强的修为，也没有一把能替所有人做决定的刀。你能拿出来的，只有一句话，以及别人愿不愿意相信这句话。</p>`,
+        choices: [
+          { label: "先清点伤员，再决定货物", tag: "救援", description: "牺牲一部分行程效率，换取队伍信任与隐藏救援线。", next: "awakening", effect: (s) => { s.flags.rescuePath = true; advanceQuest(s, "shang_caravan_rescue"); updateRelationship(s, "weiyang", { affinity: 8, trust: 10, relation: "共同救援", event: "先救伤员" }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 3); modify(s, { reputation: 10, will: 8, merit: 6 }); gainExp(s, 14); return result("你把最贵的货箱留在雨里，先让伤员喝到热水。队伍没有立刻变强，却愿意在下一次命令前等你说完。", "good"); } },
+          { label: "用货物换取沿途护卫", tag: "交易", description: "支付元石与蛊材，提前建立商路盟约。", next: "awakening", effect: (s) => { s.flags.tradePath = true; advanceQuest(s, "shang_caravan_rescue"); updateRelationship(s, "weiyang", { affinity: 5, trust: 4, relation: "护卫与雇主", event: "用货物换护卫" }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 5); s.inventory.materials += 1; modify(s, { luck: 5, insight: 4 }); gainExp(s, 16); return result("你没有讨价还价太久。护卫接过货契，也把下一处安全落脚点写进了你的账本。", "good"); } },
+          { label: "趁混乱记下每个人的私账", tag: "情报", description: "获得交易筹码，但会让一部分人开始提防你。", next: "awakening", effect: (s) => { s.flags.merchantIntel = true; startQuest(s, "shang_trade_pact"); updateRelationship(s, "weiyang", { affinity: -8, trust: -4, relation: "互相提防", event: "记录商队私账" }); modify(s, { insight: 11, reputation: -3, demon: 1 }); gainExp(s, 18); return result("你记下了谁欠谁一条命，也记下了谁愿意在背后推别人一把。商路的账从来不只用元石结算。", "warn"); } }
+        ]
+      },
+      awakening: {
+        chapter: "第二幕 · 商队立契",
+        location: "南疆商路·临时营地",
+        meta: "经营路线 · 人情与资源",
+        title: "一纸货契，几条人命",
+        intro: () => `<p>雨停后，队伍在临时营地重新分配货物。有人想把亏损压到脚夫身上，有人想用一批药材换取附近蛊师的保护。</p><p>你可以把商队经营成一架更快的车，也可以让它成为一群人在乱世里互相托底的地方。</p>`,
+        choices: [
+          { label: "公开账目，按伤势重新分配", tag: "人道", description: "提高人望，降低短期收益，开启救援和 NPC 个人任务。", next: "firstGu", effect: (s) => { s.flags.openLedger = true; modify(s, { reputation: 8, will: 6, merit: 5, yuan: -2 }); gainExp(s, 20); return result("你把账本摊在所有人面前。有人不满意，但没有人能再说自己的损失被藏起来了。", "good"); } },
+          { label: "以货换路，先把商队送到商家城", tag: "交易", description: "加快推进，积累元石，但会留下未解决的人情债。", next: "firstGu", effect: (s) => { s.flags.fastTrade = true; s.inventory.yuan += 6; modify(s, { luck: 4, insight: 5, reputation: 2 }); gainExp(s, 22); return result("货契落印，商路重新开动。有人说你太会算，也有人开始把下一笔生意交给你。", "good"); } },
+          { label: "救下被追杀的陌生蛊师", tag: "隐藏", description: "承担追杀风险，可能换来一条正道或魔道关系线。", next: "firstGu", effect: (s) => { s.flags.rescuedGusMaster = true; modify(s, { reputation: 6, will: -5, merit: 10, luck: 3 }); gainExp(s, 24); return result("你让陌生人藏进药材车。商队多了一名不能公开姓名的客人，也多了一条未来可能改变阵营的线。", "warn"); } }
+        ]
+      },
+      firstGu: {
+        chapter: "第三幕 · 商队蛊匣",
+        location: "南疆商路·货车内",
+        meta: "本命蛊选择 · 交易与护送",
+        title: "蛊匣里的三种答案",
+        intro: () => `<p>商队把几只蛊虫放进了你的货车。它们的价值可以写在账本上，但真正决定路线的，是你会先用它们保护谁。</p>`,
+        choices: [
+          { label: "留下酒虫，稳住队伍真元", tag: "食道", description: "提升续航与交易线的资源效率。", next: "moonwell", effect: (s) => { grantGu(s, "wine"); s.flags.winePath = true; modify(s, { reputation: 3, will: 4 }); gainExp(s, 20); return result("酒虫在掌心翻身。你想到的不是如何击杀敌人，而是如何让下一段路上还有人能出手。", "good"); } },
+          { label: "收下回声蛊，记录商路秘密", tag: "情报", description: "增强侦查和隐藏任务发现能力。", next: "moonwell", effect: (s) => { grantGu(s, "echo"); s.flags.echoPath = true; modify(s, { insight: 8, will: -2 }); gainExp(s, 20); return result("回声蛊把车轮、脚步和低声争吵都收进了壳里。你的账本从今天起有了听见秘密的耳朵。", "good"); } }
+        ]
+      }
+    }
+  }
+};
+
+function getCharacterProfile(characterId) {
+  return CHARACTER_PROFILES[characterId] || CHARACTER_PROFILES.fangyuan;
+}
+
+function freshState(characterId = "fangyuan", name = "") {
+  const profile = getCharacterProfile(characterId);
+  const initial = profile.initial || {};
   return {
     version: 1,
-    playerName: name,
+    playerName: name || profile.name,
+    characterId: profile.id,
+    characterName: profile.name,
+    characterTitle: profile.title,
+    faction: profile.faction,
     currentNode: "opening",
     returnNode: "opening",
-    location: "古月山寨",
+    location: profile.startHint.split(" · ")[0],
     stats: {
       rank: 1, stage: 0, exp: 0, nextExp: 80,
       health: 100, maxHealth: 100,
       primeval: 48, maxPrimeval: 60,
       will: 55, maxWill: 100,
-      insight: 0, reputation: 0, demon: 0, merit: 0, luck: 4
+      insight: 0, reputation: 0, demon: 0, merit: 0, luck: 4,
+      ...initial.stats
     },
-    aperture: { grade: "丙等", capacity: 44, stability: 58, essence: 44 },
-    inventory: { yuan: 18, materials: 3 },
-    equipment: { weapon: "boneKnife", armor: "moonRobe", accessory: "jadeRing" },
-    ownedGear: ["boneKnife", "moonRobe", "jadeRing"],
-    guIds: [],
-    immortalGu: [],
-    fusedGu: [],
-    killerMoves: ["moonSlash"],
-    activeMove: "moonSlash",
+    aperture: { grade: "丙等", capacity: 44, stability: 58, essence: 44, ...initial.aperture },
+    inventory: { yuan: 18, materials: 3, ...initial.inventory },
+    equipment: { weapon: "boneKnife", armor: "moonRobe", accessory: "jadeRing", ...initial.equipment },
+    ownedGear: [...(initial.ownedGear || ["boneKnife", "moonRobe", "jadeRing"])],
+    guIds: [...(initial.guIds || [])],
+    immortalGu: [...(initial.immortalGu || [])],
+    fusedGu: [...(initial.fusedGu || [])],
+    killerMoves: [...(initial.killerMoves || ["moonSlash"])],
+    activeMove: initial.activeMove || "moonSlash",
     selectedFusion: [],
-    flags: {},
+    flags: { characterStart: true, ...(initial.flags || {}) },
+    npcs: createNpcState(profile.id),
+    quests: createInitialQuests(profile.id),
+    volumeState: createVolumeState(),
+    npcEndings: createNpcEndingState(),
+    lastCompletedVolume: 0,
+    questHistory: [],
     dungeonClears: [],
     blessedLand: null,
     sceneLog: [],
@@ -230,17 +588,171 @@ function clearDungeon(s, id) {
 }
 
 function finishEnding(s, id) {
+  const completedVolume = s.volumeState?.current || 1;
+  completeVolume(s, completedVolume);
+  s.lastCompletedVolume = completedVolume;
+  evaluateNpcEndings(s);
   s.ending = ENDINGS[id];
   s.currentNode = "ending";
   s.location = "青茅山外";
-  return result(`结局已定：${s.ending.title}。`, "good");
+  const independent = Object.values(s.npcEndings).filter((ending) => ending.status === "achieved").length;
+  return result(`结局已定：${s.ending.title}。本局有 ${independent} 位 NPC 达成独立结局条件。`, "good");
+}
+
+function continueVolume() {
+  if (!state.ending) return;
+  const nextVolume = state.volumeState?.current;
+  if (nextVolume !== 2 || state.lastCompletedVolume !== 1) {
+    pushLog("下一卷任务已经记录，但对应剧情节点还没有在本版本开放。", "warn");
+    render();
+    return;
+  }
+  state.ending = null;
+  state.currentNode = "vol2Caravan";
+  state.returnNode = "vol2Caravan";
+  state.location = resolveNodeField(NODES.vol2Caravan, "location", state);
+  pushLog("你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。", "good");
+  saveState(false);
+  render();
 }
 
 function returnFromLand(s) {
   return s.returnNode || "dungeon";
 }
 
+function getRoleSceneField(stateValue, sceneId, field, fallback) {
+  const profile = getCharacterProfile(stateValue.characterId);
+  const scene = profile.scenes?.[sceneId];
+  const value = scene?.[field] === undefined ? fallback : scene[field];
+  return typeof value === "function" ? value(stateValue) : value;
+}
+
+function resolveNodeField(node, field, stateValue) {
+  const value = node?.[field];
+  return typeof value === "function" ? value(stateValue) : value;
+}
+
+function relationshipChoices(stateValue) {
+  if (stateValue.currentNode !== "moonwell") return [];
+  if (stateValue.characterId === "fangyuan") {
+    return [{
+      label: "给古月方正留一条撤路",
+      tag: "关系",
+      description: "需要已有同窗或人道联系，可把兄弟关系推进到可见任务线。",
+      next: "cave",
+      condition: (s) => Boolean(s.flags.clanBond) || (s.npcs?.guyue_fangzheng?.affinity || 0) >= 15,
+      lockedReason: "你与古月方正还没有建立足够的人情，先在开局选择靠近他。",
+      effect: (s) => { startQuest(s, "fangyuan_first_advantage"); advanceQuest(s, "fangyuan_first_advantage"); updateRelationship(s, "guyue_fangzheng", { affinity: 10, trust: 8, relation: "可托后背", event: "在山寨外缘留退路" }); return result("你没有把退路只留给自己。古月方正未必明白你的用意，但他记住了这条路。", "good"); }
+    }];
+  }
+  if (stateValue.characterId === "bainingbing") {
+    return [{
+      label: "向方源留下冰纹挑战书",
+      tag: "宿敌",
+      description: "把方源从模糊的传闻变成一条必须回应的关系线。",
+      next: "cave",
+      condition: (s) => Boolean(s.flags.icePath) || (s.npcs?.fangyuan?.affinity || 0) >= 20,
+      lockedReason: "你还没有给方源留下足够清晰的信号。",
+      effect: (s) => { startQuest(s, "bai_ice_trial"); advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "fangyuan", { affinity: -4, trust: 5, relation: "宿敌·待决", event: "留下冰纹挑战书" }); return result("冰纹刻进石壁。你没有邀请方源结盟，也没有宣告杀意，只让他知道：这场战斗迟早会发生。", "warn"); }
+    }];
+  }
+  if (stateValue.characterId === "shangxinci") {
+    return [{
+      label: "把护卫名单交给魏央",
+      tag: "信任",
+      description: "完成商队救援后，正式把魏央推进可靠护卫关系。",
+      next: "cave",
+      condition: (s) => Boolean(s.flags.rescuePath || s.flags.tradePath) || (s.npcs?.weiyang?.trust || 0) >= 8,
+      lockedReason: "魏央还没有看到你如何处理商队的损失，暂时不会接过这份名单。",
+      effect: (s) => { startQuest(s, "shang_caravan_rescue"); advanceQuest(s, "shang_caravan_rescue"); updateRelationship(s, "weiyang", { affinity: 10, trust: 12, relation: "可靠护卫", event: "交付护卫名单" }); startQuest(s, "shang_trade_pact"); return result("魏央接过名单，没有先看报酬，而是先看你有没有把伤员的名字写在第一行。", "good"); }
+    }];
+  }
+  return [];
+}
+
+function nodeChoices(node, stateValue) {
+  const choices = resolveNodeField(node, "choices", stateValue) || [];
+  return stateValue.currentNode === "moonwell" ? [...choices, ...relationshipChoices(stateValue)] : choices;
+}
+
+function finishVolumeCheckpoint(s, volume, ending) {
+  completeVolume(s, volume);
+  s.lastCompletedVolume = volume;
+  evaluateNpcEndings(s);
+  s.ending = ending;
+  s.currentNode = "ending";
+  s.location = ending.location || VOLUME_CATALOG.find((item) => item.id === volume)?.location || s.location;
+  return result(`第${volume}卷卷末存档已写入：${ending.title}。第${volume + 1}卷任务包已开放。`, "good");
+}
+
 const NODES = {
+  vol2Caravan: {
+    chapter: "第二卷 · 南疆出山",
+    location: (s) => s.characterId === "shangxinci" ? "南疆商路·商队营地" : "南疆·白骨山外",
+    meta: "卷二开局 · 商队遇袭",
+    title: "商队从雨线里来",
+    intro: (s) => {
+      const roleText = {
+        fangyuan: "你把青茅山留在身后，换了一个更适合在商路上活下去的名字。南疆的每一块元石都带着别人的血价，商队正好需要一个不怕算账的人。",
+        bainingbing: "你没有把冰壁的寒意留在故乡。商队的油布被风撕开，白家与方源的传闻在货箱之间流动，你决定先用自己的刀验证谁值得靠近。",
+        shangxinci: "你从商队中央醒来，周围是伤员、货箱和等待你开口的人。商路不会因为善意停下，但你仍然可以决定它先碾过谁。"
+      }[s.characterId];
+      return `<p>南疆的雨比青茅山更重。商队在白骨山外被截断，护卫、货物和一队来不及长大的凡人挤在同一片泥地上。</p><p>${roleText || "你在商路上重新计算自己的位置。"}</p><p class="scene-emphasis">“商队出山”任务已经开启。你可以救援、交易，也可以让黑土这个名字先于你抵达商家城。</p>`;
+    },
+    choices: [
+      { label: "先清点伤员，再护送商队", tag: "救援", description: "牺牲一部分行程效率，换取商心慈与魏央的信任。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan"); s.flags.volume2Rescue = true; s.flags.rescuePath = true; updateRelationship(s, "shangxinci", { affinity: 10, trust: 7, relation: "商路互信", event: "商队先救伤员" }); updateRelationship(s, "weiyang", { affinity: 8, trust: 10, relation: "共同救援", event: "南疆商路救援" }); modify(s, { reputation: 10, will: 8, merit: 8 }); gainExp(s, 45); return result("你把最贵的药材先分给伤员。魏央接过护卫名单，商心慈也第一次把商队的账本交到你手里。", "good"); } },
+      { label: "以蛊材换取沿途护卫契", tag: "交易", description: "用资源购买安全路线，商路会更快，但人情不会自动增加。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan"); s.flags.volume2Trade = true; s.flags.tradePath = true; updateRelationship(s, "shangxinci", { affinity: 6, trust: 5, relation: "商路往来", event: "用蛊材换护卫" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 5, relation: "护卫与雇主", event: "签下南疆护卫契" }); s.inventory.materials = Math.max(0, s.inventory.materials - 1); s.inventory.yuan += 8; modify(s, { luck: 5, insight: 4 }); gainExp(s, 42); return result("你没有把安全寄托在一句承诺上，而是把护卫路线、货损上限和违约代价写进契纸。", "good"); } },
+      { label: "夺下货箱，先用黑土身份换路", tag: "身份", description: "获得资源与情报，但会让商队把你视作危险的竞争者。", next: "vol2Merchant", effect: (s) => { startQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_caravan", 0.5); s.flags.blackSoil = true; s.flags.volume2Predator = true; updateRelationship(s, "shangxinci", { affinity: -12, trust: -6, relation: "商路敌意", event: "黑土夺取货箱" }); updateRelationship(s, "weiyang", { affinity: -5, trust: -4, relation: "危险对象", event: "黑土夺货" }); s.inventory.yuan += 16; s.inventory.materials += 3; modify(s, { demon: 5, reputation: -7, insight: 8 }); gainExp(s, 50); return result("你让一只货箱换了主人，也让“黑土”这个名字提前出现在商家城的悬赏账上。", "warn"); } }
+    ]
+  },
+  vol2Merchant: {
+    chapter: "第二卷 · 商家城",
+    location: "商家城·外城交易场",
+    meta: "身份与信誉 · 商心慈线",
+    title: "每一盏灯都有账本",
+    intro: (s) => `<p>商队终于抵达外城。这里的灯火比古月山寨明亮，却没有一盏灯白白照人：货物、血缘、护卫和名声都在暗中标价。</p><p>${s.flags.blackSoil ? "黑土的身份替你打开了一扇门，也让另一扇门提前关上。" : "你的救援或交易记录被写入商家城的信誉簿，接下来有人愿意听你谈价。"}</p><p class="scene-emphasis">商队出山的任务已经完成，三王传承的竞争者正在外城集结。</p>`,
+    choices: [
+      { label: "替商心慈保住认亲凭据", tag: "人道", description: "帮助她在商队中站稳，换取一条稳定的传承情报线。", next: "vol2ThreeKings", effect: (s) => { advanceQuest(s, "volume2_caravan"); startQuest(s, "volume2_three_kings"); s.flags.merchantTrust = true; updateRelationship(s, "shangxinci", { affinity: 14, trust: 10, relation: "商路盟友", event: "保住认亲凭据" }); updateRelationship(s, "weiyang", { affinity: 5, trust: 5, relation: "可信同行", event: "商家城护送" }); modify(s, { reputation: 12, will: 8, merit: 10 }); gainExp(s, 46); return result("你没有替商心慈做决定，只把被人动过的凭据放回她手中。她第一次用自己的名字，而不是货物价值，向商队发号施令。", "good"); } },
+      { label: "登上演武场，以力道争筹码", tag: "演武", description: "连续挑战会留下伤势，但胜利能换来三王传承的入场令。", next: "vol2ThreeKings", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); const fight = resolveBattle(s, "商家城演武对手", 88, { exp: 58, merit: 18, materials: 3, yuan: 8 }); s.flags.arenaPath = true; advanceQuest(s, "volume2_three_kings", fight.tone === "good" ? 0.5 : 0.25); updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "演武竞争", event: "商家城演武" }); return result(`${fight.text} ${fight.tone === "good" ? "你的名字被写进传承候选名单。" : "你带伤拿到入场令，代价会在三王山继续追上来。"}`, fight.tone); } },
+      { label: "以黑土身份倒卖传承情报", tag: "魔道交易", description: "提前获取三王山路线，但商心慈与正道势力会重新评估你。", next: "vol2ThreeKings", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_caravan"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.transmissionTrade = true; s.flags.blackSoil = true; updateRelationship(s, "shangxinci", { affinity: -5, trust: -3, relation: "利益合作", event: "倒卖传承情报" }); updateRelationship(s, "tie_ruonan", { affinity: -3, trust: 2, relation: "追查交易", event: "商家城情报流通" }); s.inventory.yuan += 22; modify(s, { insight: 12, reputation: -4, demon: 3 }); gainExp(s, 52); return result("你把三王山的地图拆成三份卖给三拨人。每个人都以为自己买到了先手，只有你知道先手也会互相冲撞。", "warn"); } }
+    ]
+  },
+  vol2ThreeKings: {
+    chapter: "第二卷 · 三叉山",
+    location: "三叉山·三王传承入口",
+    meta: "传承竞争 · 三条道痕",
+    title: "三王山不收旁观者",
+    intro: (s) => `<p>三叉山的山势像三只互相撕咬的手。犬王、信王、爆王留下的传承彼此排斥，竞争者却都想把三条路的钥匙攥在掌心。</p><p>${s.flags.arenaPath ? "演武场的伤还没有结痂，你已经被认作可以争夺传承的对手。" : s.flags.transmissionTrade ? "你卖出的地图正在山中交错，下一次相遇很可能不是交易。" : "商队的灯火在山脚缩成一点，传承中的声音开始要求你下注。"}</p>`,
+    choices: [
+      { label: "犬王传承：先救出被困蛊师", tag: "救援", description: "牺牲一段探索时间，换取兽群线和更多可靠盟友。", next: "vol2Inheritance", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.kingPath = "dog"; s.flags.dogKing = true; updateRelationship(s, "weiyang", { affinity: 8, trust: 6, relation: "传承同行", event: "犬王传承救援" }); modify(s, { merit: 14, will: 8, insight: 5 }); gainExp(s, 58); return result("犬群散开时，被困的蛊师把一枚传承骨牌塞给你。它不值元石，却能让一条路在关键时刻为你亮起。", "good"); } },
+      { label: "信王传承：解开信念石阵", tag: "智取", description: "以洞察和信誉换取地灵线索，适合经营与人道路线。", next: "vol2Inheritance", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.kingPath = "belief"; s.flags.beliefKing = true; updateRelationship(s, "tie_ruonan", { affinity: 7, trust: 6, relation: "证据盟友", event: "信王石阵取证" }); modify(s, { insight: 16, will: 6, reputation: 5 }); gainExp(s, 62); return result("石阵没有问你强不强，只问你愿意为哪一句承诺付出代价。你用一段真实的商路记录换来了地灵的回应。", "good"); } },
+      { label: "爆王传承：强夺传承钥匙", tag: "高危", description: "以战斗抢下最快入口，失败会积累魔意并降低 NPC 信任。", next: "vol2Inheritance", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.kingPath = "blast"; s.flags.blastKing = true; const fight = resolveBattle(s, "爆王传承守门兽", 118, { exp: 80, merit: 22, materials: 5, yuan: 10 }); updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 10 : -6, trust: fight.tone === "good" ? 4 : -3, relation: fight.tone === "good" ? "强者互认" : "危险竞争", event: "爆王传承争夺" }); modify(s, { demon: fight.tone === "good" ? 2 : 5 }); return result(`${fight.text} ${fight.tone === "good" ? "钥匙在你手中发热，三王山的地灵开始重新计算你的资格。" : "钥匙没有落袋，但传承已经记住了你的杀意。"}`, fight.tone); } }
+    ]
+  },
+  vol2Inheritance: {
+    chapter: "第二卷 · 三王传承",
+    location: "三叉山·传承腹地",
+    meta: "第二空窍 · 地灵选择",
+    title: "传承尽头不是宝箱",
+    intro: (s) => `<p>三王留下的真正考验不在最后一只蛊虫，而在你愿意让谁替你承担传承的代价。石壁后有第二空窍蛊的残影，另一侧则传来狐仙福地衰弱的呼吸。</p><p>当前传承路线：${s.flags.kingPath === "dog" ? "犬王·救援" : s.flags.kingPath === "belief" ? "信王·取证" : "爆王·强夺"}。无论选择哪一条，狐仙福地都不会再等第二次。</p>`,
+    choices: [
+      { label: "修补地灵裂隙，换取福地坐标", tag: "经营", description: "优先获得狐仙福地入口，保留后续经营和商路关系。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.landRepair = true; s.blessedLand = { name: "狐仙福地·外域", stability: 52, spirit: 38, resources: 18, contract: false }; grantImmortal(s, "residualMoon"); grantGear(s, "landBell"); modify(s, { insight: 10, reputation: 8, will: -6 }); gainExp(s, 78); return result("你没有先伸手拿蛊，而是用传承骨牌补上福地裂隙。地灵把一枚月华坐标推到你脚边，像在确认你是否懂得先让天地活下去。", "good"); } },
+      { label: "以第二空窍蛊换取传承全图", tag: "力量", description: "获得第二空窍的雏形与更高容量，但会降低地灵亲和。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.secondAperture = true; s.blessedLand = { name: "狐仙福地·未认主", stability: 34, spirit: 22, resources: 20, contract: false }; s.aperture.capacity = clamp(s.aperture.capacity + 12, 20, 100); s.aperture.essence = clamp(s.aperture.essence + 8, 0, s.aperture.capacity); grantImmortal(s, "cicadaRemnant"); modify(s, { insight: 6, demon: 2, will: -12 }); gainExp(s, 90); return result("第二空窍的光膜只存在了一瞬，却足够让你的空窍拓宽。地灵没有阻拦，只把福地坐标藏进了一道更深的门。", "warn"); } },
+      { label: "把传承坐标卖给竞争者", tag: "交易", description: "用传承换资源和商路保护，狐仙福地的初始稳定度会下降。", next: "vol2FoxLand", effect: (s) => { startQuest(s, "volume2_three_kings"); advanceQuest(s, "volume2_three_kings", 0.5); s.flags.foxLandEntrance = true; s.flags.transmissionTrade = true; s.blessedLand = { name: "狐仙福地·被标价", stability: 26, spirit: 18, resources: 26, contract: false }; s.inventory.yuan += 36; updateRelationship(s, "shangxinci", { affinity: 8, trust: 4, relation: "传承交易", event: "出售狐仙福地坐标" }); updateRelationship(s, "tie_ruonan", { affinity: -8, trust: -4, relation: "重大嫌疑", event: "传承坐标外泄" }); modify(s, { reputation: -6, insight: 8, demon: 4 }); gainExp(s, 84); return result("地图换成元石，元石又换成更大的地图。只是当狐仙福地的坐标被三方同时记住时，你知道这笔交易迟早会回来收账。", "warn"); } }
+    ]
+  },
+  vol2FoxLand: {
+    chapter: "第二卷 · 狐仙福地",
+    location: "狐仙福地·外域",
+    meta: "仙凡门槛 · 卷末检查点",
+    title: "地灵把一方天地递给谁",
+    intro: (s) => `<p>狐仙福地并不是一座藏满宝物的仓库。月华从破碎的天空落下，石人、异兽和地灵的残念都在等待一个新的秩序。</p><p>福地稳定度 ${s.blessedLand?.stability || 0}% · 地灵亲和 ${s.blessedLand?.spirit || 0}% · 资源 ${s.blessedLand?.resources || 0}。三王传承的任务已经完成，真正的卷末选择现在才开始。</p>`,
+    choices: [
+      { label: "与地灵立约，保住资源潮汐", tag: "福地", description: "将福地经营作为下一卷的资源根基，商路和人道关系更容易延续。", condition: (s) => Boolean(s.blessedLand) && s.blessedLand.stability >= 40, lockedReason: "福地稳定度太低，地灵不会把契约交给一个只会取用的人。", effect: (s) => { s.blessedLand.contract = true; s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 18, 0, 100); s.flags.foxLandContract = true; updateRelationship(s, "shangxinci", { affinity: 8, trust: 6, relation: "福地盟友", event: "以福地契约守住商路" }); modify(s, { reputation: 12, insight: 8, will: 12 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_blessed", title: "狐仙福地·暂得其主", subtitle: "你以契约换来一块能继续成长的天地。", text: "三王山的传承沉入福地边缘，商队的灯火则在远处变成一条可被重新组织的路。你还没有真正拥有仙道，却已经拥有了让仙道开始运转的地方。", tone: "经营·仙道", location: "狐仙福地" }); } },
+      { label: "先取走仙蛊线索，承受福地反噬", tag: "夺取", description: "获得残月仙蛊与定仙游线索，但福地稳定度下降，NPC 会记住你的取舍。", condition: (s) => Boolean(s.blessedLand), effect: (s) => { grantImmortal(s, "residualMoon"); s.flags.fixedTravel = true; s.blessedLand.stability = clamp(s.blessedLand.stability - 14, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit - 8, 0, 100); updateRelationship(s, "shangxinci", { affinity: -4, trust: -3, relation: "谨慎合作", event: "取走仙蛊线索" }); modify(s, { insight: 14, demon: 3, will: -10 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_taken", title: "狐仙福地·带伤入局", subtitle: "你没有等福地完全稳定，就先拿走了能够改变未来的钥匙。", text: "地灵的声音在身后变得遥远。你知道定仙游还只是线索，狐仙福地也还没有真正认主，但这条路的危险已经足够让商家城和三王山同时记住你。", tone: "夺取·高危", location: "狐仙福地" }); } },
+      { label: "让白凝冰决定谁拿福地门票", tag: "宿敌", description: "把选择交给最危险的同路人，可能换来临时同盟，也可能提前引爆背叛。", condition: (s) => Boolean(s.npcs?.bainingbing) || s.characterId === "bainingbing", effect: (s) => { s.flags.baiTicket = true; updateRelationship(s, "bainingbing", { affinity: 12, trust: 8, relation: "福地临盟", event: "共享狐仙福地门票" }); updateRelationship(s, "fangyuan", { affinity: 8, trust: 5, relation: "临时同盟", event: "狐仙福地共同落子" }); if (s.blessedLand) { s.blessedLand.contract = true; s.blessedLand.spirit = clamp(s.blessedLand.spirit + 6, 0, 100); } modify(s, { reputation: 5, will: 6, insight: 10 }); return finishVolumeCheckpoint(s, 2, { id: "volume2_alliance", title: "狐仙福地·方白临盟", subtitle: "宿敌没有消失，只是在仙窍门前暂时把刀收回鞘中。", text: "福地的门没有问你们谁更正确，只记录了谁愿意在资源最少的时候留下一个位置。第二卷结束时，方白关系已成为第三卷最危险也最有价值的伏笔。", tone: "临盟·宿敌", location: "狐仙福地" }); } }
+    ]
+  },
   opening: {
     chapter: "第一幕 · 青茅山",
     location: "古月山寨",
@@ -248,9 +760,9 @@ const NODES = {
     title: "雨落青茅山",
     intro: (s) => `<p>雨线沿着古月山寨的飞檐落下。你站在窗边，听见山风穿过矛竹，像有人在黑暗里翻动一册没有写完的命书。</p><p>明日便是开窍大典。对别人而言，这是入门；对你而言，却像一扇只开一次的门。<span class="scene-emphasis">名号、资质、第一只蛊虫，都会让未来拐向不同的山脊。</span></p><p>你的手边只有一枚残玉指环。它在雨声最密的时候，轻轻震了一下。</p>`,
     choices: [
-      { label: "留在屋中观雨，默记山寨布局", tag: "洞察", description: "稳住心志，先把古月山寨当作一座可供研究的牢笼。", next: "awakening", effect: (s) => { s.flags.opened = true; modify(s, { insight: 3, will: 6 }); gainExp(s, 12); return result("你没有急着证明自己。雨声替你记下了三处巡逻空隙，也让心志变得更稳。", "good"); } },
-      { label: "趁雨潜入祭台，查看残玉的共鸣", tag: "险招", description: "可能提前触碰山寨旧痕，也可能让某些人开始留意你。", next: "awakening", effect: (s) => { s.flags.opened = true; s.flags.hiddenRoute = true; modify(s, { insight: 5, will: -5, demon: 2, luck: 2, stability: -5 }); gainExp(s, 18); return result("祭台下藏着一缕未散的月华。你没有取走它，只在残玉上留下了自己的气息。", "warn"); } },
-      { label: "敲响隔壁的门，与同批少年结盟", tag: "人道", description: "先拿到一份人情，也许日后会有人愿意替你守住后背。", next: "awakening", effect: (s) => { s.flags.opened = true; s.flags.clanBond = true; modify(s, { reputation: 5, will: 12, luck: 1 }); gainExp(s, 15); return result("你把一盏热茶分成三杯。少年们记住了你的名字，至少在明日之前，你不再是独自一人。", "good"); } }
+      { label: "留在屋中观雨，默记山寨布局", tag: "洞察", description: "稳住心志，先把古月山寨当作一座可供研究的牢笼。", next: "awakening", effect: (s) => { s.flags.opened = true; advanceQuest(s, "fangyuan_first_advantage"); modify(s, { insight: 3, will: 6 }); gainExp(s, 12); return result("你没有急着证明自己。雨声替你记下了三处巡逻空隙，也让心志变得更稳。", "good"); } },
+      { label: "趁雨潜入祭台，查看残玉的共鸣", tag: "险招", description: "可能提前触碰山寨旧痕，也可能让某些人开始留意你。", next: "awakening", effect: (s) => { s.flags.opened = true; startQuest(s, "fangyuan_iron_trace"); updateRelationship(s, "tie_ruonan", { affinity: -5, event: "祭台留下残玉气息" }); s.flags.hiddenRoute = true; modify(s, { insight: 5, will: -5, demon: 2, luck: 2, stability: -5 }); gainExp(s, 18); return result("祭台下藏着一缕未散的月华。你没有取走它，只在残玉上留下了自己的气息。", "warn"); } },
+      { label: "敲响隔壁的门，与同批少年结盟", tag: "人道", description: "先拿到一份人情，也许日后会有人愿意替你守住后背。", next: "awakening", effect: (s) => { s.flags.opened = true; advanceQuest(s, "fangyuan_first_advantage"); updateRelationship(s, "guyue_fangzheng", { affinity: 12, trust: 9, relation: "同窗", event: "雨夜结盟" }); s.flags.clanBond = true; modify(s, { reputation: 5, will: 12, luck: 1 }); gainExp(s, 15); return result("你把一盏热茶分成三杯。少年们记住了你的名字，至少在明日之前，你不再是独自一人。", "good"); } }
     ]
   },
   awakening: {
@@ -402,7 +914,23 @@ const NODES = {
   }
 };
 
-let state = loadState() || freshState();
+const ROLE_NODE_IDS = ["opening", "awakening", "firstGu"];
+ROLE_NODE_IDS.forEach((nodeId) => {
+  const baseNode = NODES[nodeId];
+  NODES[nodeId] = {
+    ...baseNode,
+    chapter: (s) => getRoleSceneField(s, nodeId, "chapter", baseNode.chapter),
+    location: (s) => getRoleSceneField(s, nodeId, "location", baseNode.location),
+    meta: (s) => getRoleSceneField(s, nodeId, "meta", baseNode.meta),
+    title: (s) => getRoleSceneField(s, nodeId, "title", baseNode.title),
+    intro: (s) => getRoleSceneField(s, nodeId, "intro", baseNode.intro),
+    choices: (s) => getRoleSceneField(s, nodeId, "choices", baseNode.choices)
+  };
+});
+
+const savedState = loadState();
+let state = savedState || freshState("fangyuan");
+let characterSelectionOpen = !savedState;
 let activeTab = "inventory";
 
 function loadState() {
@@ -411,6 +939,25 @@ function loadState() {
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (!saved || saved.version !== 1 || !saved.stats || !saved.currentNode) return null;
+    saved.characterId = saved.characterId || "fangyuan";
+    const profile = getCharacterProfile(saved.characterId);
+    saved.characterName = saved.characterName || profile.name;
+    saved.characterTitle = saved.characterTitle || profile.title;
+    saved.faction = saved.faction || profile.faction;
+    saved.npcs = saved.npcs || createNpcState(saved.characterId);
+    Object.values(saved.npcs).forEach((npc) => {
+      npc.survival = npc.survival || npc.status || "在场";
+      npc.goalProgress = typeof npc.goalProgress === "number" ? npc.goalProgress : 0;
+      npc.endingStatus = npc.endingStatus || "pending";
+    });
+    saved.quests = saved.quests || createInitialQuests(saved.characterId);
+    saved.volumeState = saved.volumeState || createVolumeState();
+    saved.volumeState.unlocked = saved.volumeState.unlocked || [1];
+    saved.volumeState.completed = saved.volumeState.completed || [];
+    saved.volumeState.history = saved.volumeState.history || [];
+    saved.npcEndings = { ...createNpcEndingState(), ...(saved.npcEndings || {}) };
+    saved.lastCompletedVolume = saved.lastCompletedVolume || 0;
+    saved.questHistory = saved.questHistory || [];
     saved.selectedFusion = saved.selectedFusion || [];
     saved.buffs = saved.buffs || { nextPower: 0 };
     saved.ownedGear = saved.ownedGear || ["boneKnife", "moonRobe", "jadeRing"];
@@ -421,7 +968,12 @@ function loadState() {
 }
 
 function saveState(showMessage = true) {
+  if (characterSelectionOpen) {
+    updateSaveHint("请先选择角色开始新局");
+    return;
+  }
   try {
+    evaluateNpcEndings(state);
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     if (showMessage) updateSaveHint("已保存 · " + new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }));
   } catch (error) {
@@ -466,7 +1018,8 @@ function choiceReason(choice) {
 function handleChoice(index) {
   if (state.ending) return;
   const node = currentNode();
-  const choice = node.choices[index];
+  const choices = nodeChoices(node, state);
+  const choice = choices[index];
   if (!choice) return;
   if (!isChoiceAvailable(choice)) {
     pushLog(`选项受阻：${choiceReason(choice)}`, "warn");
@@ -480,7 +1033,10 @@ function handleChoice(index) {
   state.history.push({ node: state.currentNode, choice: choice.label });
   const next = typeof choice.next === "function" ? choice.next(state) : choice.next;
   if (!state.ending && next) state.currentNode = next;
-  if (!state.ending && node.location !== NODES[state.currentNode]?.location) state.location = NODES[state.currentNode]?.location || state.location;
+  const previousLocation = resolveNodeField(node, "location", state);
+  const nextLocation = resolveNodeField(NODES[state.currentNode], "location", state);
+  if (!state.ending && previousLocation !== nextLocation) state.location = nextLocation || state.location;
+  failExpiredQuests(state);
   checkAchievements();
   saveState(false);
   render();
@@ -615,10 +1171,23 @@ function landAction(action) {
   render();
 }
 
-function newGame() {
-  const name = $("#playerName")?.value.trim() || "无名行者";
-  state = freshState(name);
-  updateSaveHint("新局已开始 · 旧存档仍保留");
+function openCharacterSelect() {
+  characterSelectionOpen = true;
+  const input = $("#characterNameInput");
+  if (input) input.value = "";
+  updateSaveHint("请选择角色开始新局");
+  render();
+}
+
+function startCharacterGame(characterId) {
+  const profile = getCharacterProfile(characterId);
+  const name = $("#characterNameInput")?.value.trim().slice(0, 16) || profile.name;
+  state = freshState(profile.id, name);
+  characterSelectionOpen = false;
+  activeTab = "inventory";
+  pushLog(profile.welcome, "good");
+  updateSaveHint("新局已开始 · 角色档案已建立");
+  saveState(false);
   render();
 }
 
@@ -636,18 +1205,45 @@ function loadSavedGame() {
   const saved = loadState();
   if (!saved) {
     pushLog("没有找到可读取的本地存档。", "warn");
+    characterSelectionOpen = true;
     render();
     return;
   }
   state = saved;
+  characterSelectionOpen = false;
   updateSaveHint("已读取本地存档");
   render();
 }
 
+function renderCharacterSelect() {
+  const overlay = $("#characterSelect");
+  const cards = $("#characterCards");
+  if (!overlay || !cards) return;
+  overlay.classList.toggle("hidden", !characterSelectionOpen);
+  if (!characterSelectionOpen) return;
+  cards.innerHTML = Object.values(CHARACTER_PROFILES).map((profile) => {
+    const initial = profile.initial || {};
+    const stats = initial.stats || {};
+    const aperture = initial.aperture || {};
+    const rank = stats.rank || 1;
+    return `<button class="character-card" data-character="${escapeHtml(profile.id)}">
+      <span class="character-card-top"><span class="character-avatar">${escapeHtml(profile.avatar)}</span><span><strong>${escapeHtml(profile.name)}</strong><small>${escapeHtml(profile.title)}</small></span><span class="character-rank">${escapeHtml(RANK_NAMES[rank])}</span></span>
+      <span class="character-summary">${escapeHtml(profile.summary)}</span>
+      <span class="character-tags">${profile.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</span>
+      <span class="character-meta"><span>${escapeHtml(profile.startHint)}</span><span>${escapeHtml(aperture.grade || "丙等")} · 好感起点 ${stats.reputation || 0}</span></span>
+      <span class="character-select-cta">选择此角色 <b>→</b></span>
+    </button>`;
+  }).join("");
+}
+
 function renderStats() {
   const s = state.stats;
+  const profile = getCharacterProfile(state.characterId);
   $("#nameValue").textContent = state.playerName;
   $("#playerName").value = state.playerName;
+  $("#characterRoleValue").textContent = profile.name;
+  $("#characterTitleValue").textContent = `${profile.title} · ${profile.faction}`;
+  $("#characterAvatarValue").textContent = profile.avatar;
   $("#rankValue").textContent = `${RANK_NAMES[s.rank]}·${STAGE_NAMES[s.stage]}`;
   $("#rankOrb").textContent = RANK_ORBS[s.rank];
   $("#progressValue").textContent = `${s.exp} / ${s.nextExp}`;
@@ -670,27 +1266,40 @@ function renderStats() {
 
 function renderScene() {
   if (state.ending) {
+    evaluateNpcEndings(state);
+    const independentEndings = Object.values(state.npcEndings || {}).filter((ending) => ending.status === "achieved").length;
+    const nextVolume = state.volumeState?.current;
+    const nextVolumeInfo = VOLUME_CATALOG.find((volume) => volume.id === nextVolume);
+    const continuation = nextVolume === 2 && state.lastCompletedVolume === 1
+      ? `<button class="choice-button" data-action="continueVolume"><span class="choice-number">→</span><span class="choice-content"><strong>进入第二卷 · ${escapeHtml(nextVolumeInfo?.subtitle || "南疆路线")}</strong><small>继承本局的角色、资源、关系和第一卷卷末状态。</small></span><span class="choice-tag">续卷</span></button>`
+      : "";
     $("#locationValue").textContent = state.location;
     $("#locationMeta").textContent = "本轮旅程 · 结局已落子";
     $("#chapterKicker").textContent = "终局 · 多分支结局";
     $("#sceneTitle").textContent = state.ending.title;
-    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p>`;
-    $("#choices").innerHTML = `<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
+    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p><p class="scene-emphasis">六卷进度：已完成第 ${state.lastCompletedVolume || 1} 卷，当前开放第 ${state.volumeState?.current || 1} 卷。NPC 独立结局达成：${independentEndings} 个。</p>`;
+    $("#choices").innerHTML = `${continuation}<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
     const banner = $("#endingBanner");
     banner.classList.remove("hidden");
-    banner.innerHTML = `<h3>${escapeHtml(state.ending.title)}</h3><p>${escapeHtml(state.ending.subtitle)}</p><span class="ending-meta">${escapeHtml(state.ending.tone)} · 已解锁成就 ${state.achievements.length} / ${ACHIEVEMENTS.length}</span>`;
+    banner.innerHTML = `<h3>${escapeHtml(state.ending.title)}</h3><p>${escapeHtml(state.ending.subtitle)}</p><span class="ending-meta">${escapeHtml(state.ending.tone)} · NPC 独立结局 ${independentEndings} 个 · 已解锁成就 ${state.achievements.length} / ${ACHIEVEMENTS.length}</span>`;
     renderLog();
     return;
   }
   const node = currentNode();
-  state.location = node.location;
-  $("#locationValue").textContent = node.location;
-  $("#locationMeta").textContent = node.meta;
-  $("#chapterKicker").textContent = node.chapter;
-  $("#sceneTitle").textContent = node.title;
-  $("#sceneCopy").innerHTML = node.intro(state);
+  const location = resolveNodeField(node, "location", state);
+  const meta = resolveNodeField(node, "meta", state);
+  const chapter = resolveNodeField(node, "chapter", state);
+  const title = resolveNodeField(node, "title", state);
+  const intro = resolveNodeField(node, "intro", state);
+  const choices = nodeChoices(node, state);
+  state.location = location;
+  $("#locationValue").textContent = location;
+  $("#locationMeta").textContent = meta;
+  $("#chapterKicker").textContent = chapter;
+  $("#sceneTitle").textContent = title;
+  $("#sceneCopy").innerHTML = intro;
   $("#endingBanner").classList.add("hidden");
-  $("#choices").innerHTML = node.choices.map((choice, index) => {
+  $("#choices").innerHTML = choices.map((choice, index) => {
     const available = isChoiceAvailable(choice);
     return `<button class="choice-button${available ? "" : " is-locked"}" data-choice="${index}">
       <span class="choice-number">${index + 1}</span>
@@ -752,6 +1361,58 @@ function renderBlessed() {
   $("#systemPanel").innerHTML = `<div class="panel-title"><strong>${escapeHtml(land.name)}</strong><span>${land.contract ? "已认主" : "未认主"}</span></div><div class="stat-line"><span>稳定度</span><strong>${land.stability}%</strong></div><div class="mini-track"><span style="width:${land.stability}%"></span></div><div class="stat-line"><span>地灵亲和</span><strong>${land.spirit}%</strong></div><div class="mini-track will"><span style="width:${land.spirit}%"></span></div><div class="stat-line"><span>资源潮汐</span><strong>${land.resources}</strong></div><div class="quick-actions" style="margin-top:12px"><button class="button button-small button-soft" data-land-action="stabilize">修补</button><button class="button button-small button-soft" data-land-action="trade">采集</button><button class="button button-small" data-land-action="contract">认主</button></div><p class="panel-note" style="margin-top:10px">福地不是无限仓库。资源采集会降低稳定度，先经营再取用，才能让仙窍活下去。</p>`;
 }
 
+function renderNPCs() {
+  evaluateNpcEndings(state);
+  const endingStatusText = { achieved: "可达成", pending: "条件未齐", failed: "已失效" };
+  const rows = Object.entries(state.npcs || {}).map(([id, relationship]) => {
+    const npc = NPC_CATALOG[id];
+    if (!npc) return "";
+    const ending = Object.values(NPC_ENDING_CATALOG).find((item) => item.npcId === id);
+    const endingState = ending ? state.npcEndings?.[ending.id] : null;
+    const endingConditions = ending ? ending.conditions.map((condition, index) => {
+      const met = endingState?.conditions?.[index]?.met ?? Boolean(condition.test(state));
+      return `<span class="npc-condition ${met ? "met" : ""}">${met ? "✓" : "○"} ${escapeHtml(condition.label)}</span>`;
+    }).join("") : "";
+    const affinity = clamp(relationship.affinity, -100, 100);
+    const affinityWidth = clamp((affinity + 100) / 2, 0, 100);
+    const affinityTone = affinity < 0 ? "negative" : "positive";
+    return `<div class="npc-row"><span class="npc-avatar">${escapeHtml(npc.avatar)}</span><div class="npc-main"><div class="npc-top"><strong>${escapeHtml(npc.name)}</strong><span class="pill">${escapeHtml(relationship.relation)}</span></div><small>${escapeHtml(npc.faction)} · ${escapeHtml(npc.stance)}</small><p>${escapeHtml(relationship.note)}</p><span class="npc-event">最近：${escapeHtml(relationship.lastEvent || "开局")} · 生存：${escapeHtml(relationship.survival || "在场")}</span><div class="npc-ending"><div><strong>独立结局：${escapeHtml(ending?.title || "待建立")}</strong><span class="npc-ending-status ${endingState?.status || "pending"}">${endingStatusText[endingState?.status] || "待建立"}</span></div><small>${escapeHtml(ending?.goal || "该人物暂未建立独立结局条件。")}</small><div class="npc-conditions">${endingConditions}</div></div></div><div class="npc-side"><strong>${relationship.affinity > 0 ? "+" : ""}${relationship.affinity}</strong><small>好感 · 信任 ${relationship.trust > 0 ? "+" : ""}${relationship.trust}</small><div class="affinity-track ${affinityTone}"><span style="width:${affinityWidth}%"></span></div><em>${escapeHtml(relationshipTier(affinity))} · 目标 ${relationship.goalProgress || 0}%</em></div></div>`;
+  }).join("");
+  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>人物关系谱</strong><span>${Object.keys(state.npcs || {}).length} 位关键人物</span></div><p class="panel-note">关系不会只由好感决定。信任影响救援与交易，立场会在师徒、同盟、背叛和正道调查之间留下分叉。</p><div class="npc-list">${rows || '<div class="empty-panel">暂时没有可追踪的人物。</div>'}</div>`;
+}
+
+function renderQuests() {
+  const quests = Object.values(QUEST_CATALOG).filter((quest) => quest.availableTo.includes(state.characterId));
+  const volumeState = state.volumeState || createVolumeState();
+  const statusText = { active: "进行中", completed: "已完成", failed: "已失败", undiscovered: "未触发", locked: "未开放" };
+  const rows = quests.map((definition) => {
+    const quest = state.quests?.[definition.id];
+    const isLocked = definition.volume > 1 && !volumeState.unlocked.includes(definition.volume);
+    const status = quest?.status || (isLocked ? "locked" : "undiscovered");
+    const progress = quest ? Math.round(quest.progress * 100) : 0;
+    const npc = NPC_CATALOG[definition.npcId];
+    const volume = VOLUME_CATALOG.find((item) => item.id === definition.volume);
+    const deadline = status === "active" && quest.expiresAfter ? `限时 · ${Math.max(0, quest.expiresAfter - (state.history.length - quest.startedAt))}幕` : "";
+    const stateHint = status === "locked" ? `解锁条件：${definition.unlockText || volume?.gate || "完成上一卷"}` : deadline || (status === "completed" ? "分支已落子" : status === "failed" ? "错过窗口" : status === "undiscovered" ? "等待触发" : "已接取");
+    return `<div class="quest-row ${status}"><div class="quest-top"><strong>${escapeHtml(definition.title)}</strong><span class="quest-volume">卷${definition.volume} · ${escapeHtml(volume?.subtitle || "")}</span><span class="quest-type">${escapeHtml(definition.type)}</span><span class="quest-status">${statusText[status]}</span></div><p>${escapeHtml(definition.goal)}</p><div class="quest-meta"><span>关联：${escapeHtml(npc?.name || "未知人物")}</span><span>奖励：${escapeHtml(definition.reward)}</span><span>${escapeHtml(stateHint)}</span></div><div class="quest-progress"><span style="width:${progress}%"></span></div></div>`;
+  }).join("");
+  const completed = quests.filter((quest) => state.quests?.[quest.id]?.status === "completed").length;
+  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>六卷任务链</strong><span>当前第 ${volumeState.current} 卷 · ${completed} / ${quests.length} 已完成</span></div><p class="panel-note">主线推动六卷剧情，支线改变阵营往来，隐藏任务则会把 NPC 的独立结局条件提前写入本局。灰色任务会在上一卷卷末存档后解锁。</p><div class="quest-list">${rows || '<div class="empty-panel">当前角色暂无任务。</div>'}</div>`;
+}
+
+function renderVolumes() {
+  const volumeState = state.volumeState || createVolumeState();
+  const rows = VOLUME_CATALOG.map((volume) => {
+    const quests = Object.values(QUEST_CATALOG).filter((quest) => quest.volume === volume.id && quest.availableTo.includes(state.characterId));
+    const completed = quests.filter((quest) => state.quests?.[quest.id]?.status === "completed").length;
+    const unlocked = volumeState.unlocked.includes(volume.id);
+    const complete = volumeState.completed.includes(volume.id);
+    const status = complete ? "已完成" : unlocked ? (volumeState.current === volume.id ? "当前卷" : "已开放") : "未开放";
+    return `<div class="volume-row ${complete ? "completed" : unlocked ? "active" : "locked"}"><div class="volume-top"><span class="volume-number">${volume.id}</span><div><strong>第${volume.id}卷 · ${escapeHtml(volume.title)}</strong><small>${escapeHtml(volume.subtitle)} · ${escapeHtml(volume.location)}</small></div><span class="volume-status">${status}</span></div><p>${escapeHtml(volume.goal)}</p><div class="volume-meta"><span>任务 ${completed} / ${quests.length} 完成</span><span>${escapeHtml(unlocked ? volume.gate : `前置：${volume.gate}`)}</span></div><div class="volume-progress"><span style="width:${quests.length ? (completed / quests.length) * 100 : 0}%"></span></div></div>`;
+  }).join("");
+  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>六卷路线图</strong><span>当前第 ${volumeState.current} 卷</span></div><p class="panel-note">卷末存档会解锁下一卷任务包。第六卷只推进至原文收录的“三尊战星宿”检查点，不生成未经资料确认的后续结局。</p><div class="volume-list">${rows}</div>`;
+}
+
 function renderAchievements() {
   const rows = ACHIEVEMENTS.map((achievement) => {
     const unlocked = state.achievements.includes(achievement.id);
@@ -766,16 +1427,26 @@ function renderPanel() {
   if (activeTab === "immortal") renderImmortal();
   if (activeTab === "moves") renderMoves();
   if (activeTab === "blessed") renderBlessed();
+  if (activeTab === "npcs") renderNPCs();
+  if (activeTab === "quests") renderQuests();
+  if (activeTab === "volumes") renderVolumes();
   if (activeTab === "achievements") renderAchievements();
 }
 
 function render() {
+  evaluateNpcEndings(state);
+  renderCharacterSelect();
   renderStats();
   renderScene();
   renderPanel();
 }
 
 document.addEventListener("click", (event) => {
+  const character = event.target.closest("[data-character]");
+  if (character) {
+    startCharacterGame(character.dataset.character);
+    return;
+  }
   const choice = event.target.closest("[data-choice]");
   if (choice) {
     handleChoice(Number(choice.dataset.choice));
@@ -807,7 +1478,8 @@ document.addEventListener("click", (event) => {
   const name = action.dataset.action;
   if (name === "save") saveState();
   if (name === "load") loadSavedGame();
-  if (name === "newGame") newGame();
+  if (name === "newGame") openCharacterSelect();
+  if (name === "continueVolume") continueVolume();
   if (name === "applyName") applyName();
   if (name === "rest") rest();
   if (name === "cultivate") cultivate();
