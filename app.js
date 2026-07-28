@@ -41,9 +41,11 @@ function ensureProgression(s) {
     fourTurnReady: false,
     legacySandbox: false,
     rankBeforeReset: null,
+    breakthroughPrepCount: 0,
     ...(s.progression || {})
   };
   s.progression.milestones = s.progression.milestones || [];
+  s.progression.breakthroughPrepCount = s.progression.breakthroughPrepCount || 0;
   return s.progression;
 }
 
@@ -374,7 +376,7 @@ const CHARACTER_PROFILES = {
         title: "冰壁之下",
         intro: () => `<p>白家山寨的冰壁在夜色里泛着蓝光。你站在裂痕前，听见体内的北冥冰魄体像一座正在下沉的雪山。</p><p>别人把天才当作祝福，你只知道这份资质正在一点点缩短你的时间。<span class="scene-emphasis">活下去，或者把死亡也炼成一场足够漂亮的战斗。</span></p>`,
         choices: [
-          { label: "独自走向冰壁深处", tag: "战斗", description: "用寒气淬炼蛊虫，先把身体的崩坏压回去。", next: "awakening", effect: (s) => { s.flags.icePath = true; advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "fangyuan", { affinity: -3, event: "独自迎向冰壁" }); modify(s, { insight: 3, will: -6, merit: 5 }); gainExp(s, 18); return result("你让寒气贯入经脉。疼痛没有消失，只是暂时学会了服从。", "warn"); } },
+          { label: "独自走向冰壁深处", tag: "战斗", description: "用寒气淬炼蛊虫，先把身体的崩坏压回去。", next: "awakening", effect: (s) => { s.flags.icePath = true; advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "fangyuan", { affinity: -3, event: "独自迎向冰壁" }); modify(s, { insight: 3, will: -6, merit: 5 }); gainExp(s, 18, "cultivation"); return result("你让寒气贯入经脉。疼痛没有消失，只是暂时学会了服从。", "warn"); } },
           { label: "接受白家长老的试探", tag: "家族", description: "换取资源和身份，却让白家更早看清你的危险。", next: "awakening", effect: (s) => { s.flags.clanBond = true; advanceQuest(s, "bai_ice_trial"); updateRelationship(s, "tie_ruonan", { affinity: 4, trust: 2, event: "接受家族试探" }); modify(s, { reputation: 8, will: 5, luck: 2 }); gainExp(s, 16); return result("长老递来一枚冰纹令牌。你接下它，也记住了递令牌的人站在谁的一边。", "good"); } },
           { label: "追问十绝体的最后期限", tag: "逆命", description: "提前触碰死亡真相，获得洞察但积累更多心志压力。", next: "awakening", effect: (s) => { s.flags.hiddenRoute = true; startQuest(s, "bai_tie_pact"); updateRelationship(s, "fangyuan", { affinity: 6, trust: 3, relation: "值得一战", event: "追问十绝体期限" }); modify(s, { insight: 8, will: -12, demon: 2 }); gainExp(s, 22); return result("答案比传闻更冷：你的时间不是一条河，而是一块正在融化的冰。", "bad"); } }
         ]
@@ -386,7 +388,7 @@ const CHARACTER_PROFILES = {
         title: "让寒意先低头",
         intro: () => `<p>寒泉从冰壁底部涌出，白家蛊师把一只只蛊虫投入泉眼，等待它们在极寒中筛出真正的主人。</p><p>你已经拥有比同龄人更锋利的刀，却还没有决定这把刀要为谁出鞘。</p>`,
         choices: [
-          { label: "以战意压住寒泉", tag: "战斗", description: "提升心志与战斗经验，继续沿战斗路线推进。", next: "firstGu", effect: (s) => { s.flags.iceTrial = true; modify(s, { will: 8, merit: 8, demon: 1 }); gainExp(s, 22); return result("寒泉在你脚下结成一圈裂纹。你没有胜过它，只是让它承认你暂时不会倒下。", "good"); } },
+          { label: "以战意压住寒泉", tag: "战斗", description: "提升心志与战斗经验，继续沿战斗路线推进。", next: "firstGu", effect: (s) => { s.flags.iceTrial = true; modify(s, { will: 8, merit: 8, demon: 1 }); gainExp(s, 22, "cultivation"); return result("寒泉在你脚下结成一圈裂纹。你没有胜过它，只是让它承认你暂时不会倒下。", "good"); } },
           { label: "记下每一名蛊师的破绽", tag: "洞察", description: "减少眼前消耗，为后续关系与背叛线留下情报。", next: "firstGu", effect: (s) => { s.flags.iceIntel = true; modify(s, { insight: 10, will: -3, luck: 2 }); gainExp(s, 20); return result("你没有急着出手。寒泉边的每一次呼吸，都变成了未来可以交易的情报。", "good"); } }
         ]
       },
@@ -576,8 +578,12 @@ function canAutoAdvanceRank(s, nextRank) {
   return true;
 }
 
-function gainExp(s, amount) {
+function gainExp(s, amount, source = "story") {
   ensureProgression(s);
+  if (!["cultivation", "combat", "fusion"].includes(source)) {
+    s.stats.insight += Math.max(1, Math.floor(amount / 12));
+    return;
+  }
   const rule = progressionRule(s);
   const scaledAmount = Math.max(1, Math.round(amount * (rule.expScale || 1)));
   s.stats.exp += scaledAmount;
@@ -694,7 +700,7 @@ function resolveBattle(s, enemyName, enemyPower, reward) {
   s.buffs.nextPower = 0;
   if (won) {
     modify(s, { health: -Math.max(4, Math.floor(enemyPower / 9)), will: -4, merit: reward.merit || 0 });
-    gainExp(s, reward.exp || 20);
+    gainExp(s, reward.exp || 20, "combat");
     if (reward.yuan) s.inventory.yuan += reward.yuan;
     if (reward.materials) s.inventory.materials += reward.materials;
     return result(`你以 ${power + roll} 的战力压过${enemyName}（本阶段所需 ${requiredPower}），代价不小，但战利品已经落入手中。`, "good");
@@ -719,7 +725,7 @@ function performFusion(s, first, second) {
   grantGu(s, recipe.output);
   if (!s.fusedGu.includes(recipe.output)) s.fusedGu.push(recipe.output);
   s.selectedFusion = [];
-  gainExp(s, 35);
+  gainExp(s, 35, "fusion");
   return result(`炼道火候稳住了。${getGu(first).name}与${getGu(second).name}化作${recipe.name}，你的空窍也因此多了一道新的回响。`, "good");
 }
 
@@ -953,7 +959,7 @@ const NODES = {
     title: "开窍大典",
     intro: () => `<p>地下溶洞比传闻更深。灵泉在黑暗中泛着冷蓝的光，河岸的月兰花像一片没有星星的夜空。</p><p>负责主持大典的家老只说了一句：“向前走，直到你的空窍回答你。”</p><p>希望蛊化作光点，围在每个人身边。真正的差别不在光有多少，而在你是否愿意让它进入自己的命里。</p>`,
     choices: [
-      { label: "向灵泉深处再走三步", tag: "乙等", description: "主动承受元气压力，扩大空窍容量。", next: "firstGu", effect: (s) => { s.flags.awakened = true; s.aperture.grade = "乙等"; s.aperture.capacity = 58; s.aperture.essence = 58; s.stats.maxPrimeval = 72; s.stats.primeval = 64; modify(s, { insight: 2, will: -7 }); gainExp(s, 26); return result("灵泉的压力像山一样压来。你咬住牙，空窍光膜向外撑开，最终停在了乙等的边缘。", "good"); } },
+      { label: "向灵泉深处再走三步", tag: "乙等", description: "主动承受元气压力，扩大空窍容量。", next: "firstGu", effect: (s) => { s.flags.awakened = true; s.aperture.grade = "乙等"; s.aperture.capacity = 58; s.aperture.essence = 58; s.stats.maxPrimeval = 72; s.stats.primeval = 64; modify(s, { insight: 2, will: -7 }); gainExp(s, 26, "cultivation"); return result("灵泉的压力像山一样压来。你咬住牙，空窍光膜向外撑开，最终停在了乙等的边缘。", "good"); } },
       { label: "守住呼吸，以丙等之姿收束希望蛊", tag: "稳妥", description: "容量不算惊人，却能换来更高的稳定与运势。", next: "firstGu", effect: (s) => { s.flags.awakened = true; s.aperture.grade = "丙等"; s.aperture.capacity = 46; s.aperture.essence = 46; modify(s, { luck: 4, will: 8, stability: 10 }); gainExp(s, 22); return result("你没有与灵泉硬争。空窍平稳落成，丙等并非终点，只是提醒你以后要用更多谋算换路。", "good"); } },
       { label: "伸手护住一名失足的少年", tag: "人道", description: "分出一部分希望蛊，让别人的空窍先稳下来。", next: "firstGu", effect: (s) => { s.flags.awakened = true; s.flags.clanBond = true; s.aperture.grade = "丙等"; s.aperture.capacity = 44; s.aperture.essence = 44; modify(s, { reputation: 8, will: 16, stability: 5 }); gainExp(s, 20); return result("你伸手接住了他。自己的空窍因此少了一分膨胀，却多了一笔日后可能兑现的人情。", "good"); } }
     ]
@@ -1055,6 +1061,28 @@ const NODES = {
       { label: "斩断门影，拒绝它替你决定", tag: "自我", description: "损失一部分资源，却能大幅提高心志与洞察。", next: "ascension", effect: (s) => { s.inventory.materials = Math.max(0, s.inventory.materials - 3); modify(s, { insight: 15, will: 20, demon: -5, reputation: 3 }); gainExp(s, 68); return result("你用自己的意志斩断了门影。它没有消失，只是从此不再能用你的名字开门。", "good"); } }
     ]
   },
+  ascensionPrep: {
+    chapter: "第九幕 · 炼道关",
+    location: "残月福地·炼道台外",
+    meta: "突破准备 · 缺口与代价",
+    title: "先把缺口一一补上",
+    intro: (s) => {
+      const missing = [];
+      if (s.characterId === "fangyuan") {
+        if (s.stats.rank !== 2 || s.stats.stage !== 3) missing.push("二转巅峰");
+        if (!s.flags.humanBeastRecipe) missing.push("完整秘方");
+        if (s.inventory.materials < 5) missing.push(`蛊材 ${5 - s.inventory.materials}份`);
+        if (s.inventory.yuan < 12) missing.push(`元石 ${12 - s.inventory.yuan}块`);
+      }
+      return `<p>炼道台没有催你硬闯。你把石盘上的缺口一项项记下，准备从族库、商路或自身气血中找回代价。</p><p class="scene-emphasis">当前缺口：${missing.length ? missing.join("、") : "已经齐备"}。</p>`;
+    },
+    choices: [
+      { label: "向族库递交功绩，换取蛊材与残方", tag: "筹措", description: "用功绩换取蛊材，并补全人兽葬生蛊的线索。", next: "ascension", condition: (s) => s.stats.merit >= 8, lockedReason: "族库不会赊账：至少拿出八点功绩。", effect: (s) => { modify(s, { merit: -8, reputation: -2, insight: 2 }); s.inventory.materials += 3; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; ensureProgression(s).breakthroughPrepCount += 1; return result("你用功绩换来三份蛊材和一页被火燎过的残方。缺口还在，但已经有了可以拼合的方向。", "warn"); } },
+      { label: "以元石向商队买下冷门蛊材", tag: "交易", description: "直接购买蛊材与残方，不欠族库人情。", next: "ascension", condition: (s) => s.inventory.yuan >= 8, lockedReason: "商队只认现钱：至少需要八块元石。", effect: (s) => { s.inventory.yuan -= 8; s.inventory.materials += 4; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; modify(s, { insight: 3, reputation: -1 }); ensureProgression(s).breakthroughPrepCount += 1; return result("商队从车底取出几只封蜡匣。你付出的不是一笔便宜价钱，却终于把秘方缺的那一角补上。", "good"); } },
+      { label: "以气血换取炼道台的残识", tag: "代价", description: "受一次反噬，换来蛊材和秘方线索。", next: "ascension", condition: (s) => s.stats.health >= 28, lockedReason: "你的伤势已经不适合再承受一次炼道台反噬。", effect: (s) => { modify(s, { health: -18, will: -10, insight: 4 }); s.inventory.materials += 5; if (s.characterId === "fangyuan") s.flags.humanBeastRecipe = true; ensureProgression(s).breakthroughPrepCount += 1; return result("炼道台从你的气血里剥下一缕热意，石盘上随即浮出完整的残方轮廓。代价已经先落在身上。", "bad"); } },
+      { label: "绕去山外商路，再回来", tag: "周转", description: "暂不硬闯炼道台，先从交易和护送中筹足突破所需。", next: "merchantRoad", effect: (s) => { modify(s, { will: 4, insight: 2 }); return result("你把石盘上的缺口记在心里，转身走向山外商路。等资源和路都谈妥，再回来面对这道门。", "good"); } }
+    ]
+  },
   ascension: {
     chapter: "第九幕 · 炼道关",
     location: "残月福地·炼道台",
@@ -1064,7 +1092,8 @@ const NODES = {
     choices: [
       { label: "合炼人兽葬生蛊，强行破入三转", tag: "魔道秘方", description: "方源专属突破：需要二转巅峰、完整秘方、蛊材和元石。", next: "ascension", condition: (s) => s.characterId === "fangyuan" && !s.progression?.humanBeastBurialUsed && s.stats.rank === 2 && s.stats.stage === 3 && s.flags.humanBeastRecipe, lockedReason: "人兽葬生蛊只为二转巅峰打开三转之门；秘方、材料或时机尚未齐全。", effect: (s) => useHumanBeastBurial(s) },
       { label: "炼化石窍蛊，强登三转巅峰", tag: "一次性蛊", description: "完成方源的第二次特殊突破，榨干空窍潜力并留下后遗症。", next: "final", condition: (s) => s.characterId === "fangyuan" && s.progression?.humanBeastBurialUsed && !s.progression?.stoneApertureUsed && s.stats.rank === 3 && s.stats.stage === 0, lockedReason: "必须先用人兽葬生蛊进入三转初阶，才能承受石窍蛊。", effect: (s) => useStoneAperture(s) },
-      { label: "以角色专属路线稳住卷末", tag: "群像", description: "白凝冰与商心慈不强制使用方源的两只蛊，以各自关系、战斗或商路目标完成第一卷。", next: "final", condition: (s) => s.characterId !== "fangyuan", effect: (s) => { modify(s, { insight: 8, will: 12, merit: 8 }); gainExp(s, 28); return result("你没有复制方源的答案，而是用自己的关系和代价把境界稳住。", "good"); } }
+      { label: "以角色专属路线稳住卷末", tag: "群像", description: "白凝冰与商心慈不强制使用方源的两只蛊，以各自关系、战斗或商路目标完成第一卷。", next: "final", condition: (s) => s.characterId !== "fangyuan", effect: (s) => { modify(s, { insight: 8, will: 12, merit: 8 }); gainExp(s, 28); return result("你没有复制方源的答案，而是用自己的关系和代价把境界稳住。", "good"); } },
+      { label: "暂退炼道台，筹措突破材料", tag: "准备", description: "没有必要用空手去撞一扇门。先补齐缺口，再回来。", next: "ascensionPrep", effect: (s) => result("你没有把空窍和命交给一场没有把握的强闯。先找材料，先找线索，炼道台会一直在这里。", "warn") }
     ]
   },
   final: {
@@ -1076,7 +1105,7 @@ const NODES = {
     choices: [
       { label: "回望山寨，留下守住众人的火", tag: "守望", description: "需要声望、人道积累和第一卷关键突破，通向古月守望结局。", condition: (s) => canCloseFirstVolume(s) && s.stats.reputation >= 10 && s.stats.demon <= 8, lockedReason: "第一卷仍缺少关键突破，或你还没有积累足够的人道声望。", effect: (s) => finishEnding(s, "guardian") },
       { label: "与地灵立约，经营一方残月天地", tag: "大爱", description: "拥有福地且完成当前卷突破后才可选择。", condition: (s) => canCloseFirstVolume(s) && Boolean(s.blessedLand), lockedReason: "当前卷的修为与命数还没有走到福地契约可以承受的位置。", effect: (s) => { if (s.blessedLand) s.blessedLand.contract = true; return finishEnding(s, "blessed"); } },
-      { label: "把所有失败重新投入炼道", tag: "九转", description: "第三卷以后才开放，第一卷不会提前进入九转炼道。", condition: (s) => s.volumeState?.current >= 3 && s.stats.rank >= 6 && s.stats.insight >= 10, lockedReason: "九转炼道属于后续卷目，第一、二卷尚未开放。", effect: (s) => { while (s.stats.rank < 9) gainExp(s, s.stats.nextExp); return finishEnding(s, "refine"); } },
+      { label: "把所有失败重新投入炼道", tag: "九转", description: "第三卷以后才开放，第一卷不会提前进入九转炼道。", condition: (s) => s.volumeState?.current >= 3 && s.stats.rank >= 6 && s.stats.insight >= 10, lockedReason: "九转炼道属于后续卷目，第一、二卷尚未开放。", effect: (s) => { while (s.stats.rank < 9) gainExp(s, s.stats.nextExp, "cultivation"); return finishEnding(s, "refine"); } },
       { label: "让春秋蝉替你改写一次落点", tag: "逆命", description: "需要当前卷突破完成并持有春秋蝉残蜕。", condition: (s) => canCloseFirstVolume(s) && s.immortalGu.includes("cicadaRemnant") && s.volumeState?.current >= 2, lockedReason: "春秋蝉残蜕与逆命结局要等到第二卷以后才能成立。", effect: (s) => finishEnding(s, "fate") },
       { label: "不回头，带走所有能带走的东西", tag: "魔道", description: "完成当前卷的关键突破后才能离开。", condition: (s) => canCloseFirstVolume(s), lockedReason: "你还没有完成当前卷的关键突破。", effect: (s) => finishEnding(s, "demon") }
     ]
@@ -1317,7 +1346,7 @@ function cultivate() {
   }
   state.inventory.yuan -= 4;
   modify(state, { primeval: 10, will: 5, insight: 1 });
-  gainExp(state, 10);
+  gainExp(state, 10, "cultivation");
   pushLog("你闭关一轮，元海重新变得平滑，只推进当前阶段的积累，不能绕过卷内突破条件。", "good");
   checkAchievements();
   saveState(false);
