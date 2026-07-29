@@ -18,7 +18,7 @@ const PROGRESSION_RULES = {
   3: { maxRank: 6, maxStage: 3, expScale: 0.8 },
   4: { maxRank: 7, maxStage: 3, expScale: 0.9 },
   5: { maxRank: 8, maxStage: 3, expScale: 1 },
-  6: { maxRank: 9, maxStage: 3, expScale: 1 }
+  6: { maxRank: 9, maxStage: 3, expScale: 0.55 }
 };
 
 function progressionRule(s) {
@@ -94,10 +94,58 @@ function ensureProgression(s) {
      fateGuDestroyed: false,
      fiveRegionBarrierBroken: false,
      fifthVolumeComplete: false,
+     sixthVolumeStarted: false,
+     qiTideStage: 0,
+     qiTideRoute: null,
+     qiGongFruitCount: 0,
+     qiTideDamage: 0,
+     crazyDemonStage: 0,
+     crazyDemonRoute: null,
+     crazyDemonMap: false,
+     venerableRevivalStage: 0,
+     venerableRevivalRoute: null,
+     venerableRevivalSupport: [],
+     threeVenerablesStage: 0,
+     threeVenerablesRoute: null,
+     starConstellationPressure: 0,
+     giantSunPressure: 0,
+     limitlessEcho: false,
+     paradiseHumanity: false,
+     sixthVolumeCheckpoint: false,
+     originalEndpointReached: false,
+     continuationPackStarted: false,
+     continuationStage: 0,
+     continuationRoute: null,
+     continuationFaction: null,
+     continuationPact: false,
+     continuationSeed: false,
+     continuationGateOpened: false,
+     continuationConflictStage: 0,
+     continuationOutcome: null,
+     continuationEndpoint: false,
+     continuationPack2Started: false,
+     continuationPack2Stage: 0,
+     continuationPack2Route: null,
+     continuationPack2Faction: null,
+     continuationPack2TrialCount: 0,
+     continuationPack2Contract: false,
+     continuationPack2Outcome: null,
+     continuationPack2Endpoint: false,
+     sixthBattleFailureCount: 0,
+     ninthTurnRefinementStarted: false,
+     ninthTurnRefinementStage: 0,
+     ninthTurnRefinementRoute: null,
+     ninthTurnRefinementHeat: 0,
+     ninthTurnRefinementFailureCount: 0,
+     ninthTurnRefinementReady: false,
+     ninthTurnRefinementComplete: false,
+     ninthTurnRefinementOutcome: null,
+     ninthTurnRefinementReturnEnding: null,
      ...(s.progression || {})
   };
   s.progression.milestones = s.progression.milestones || [];
   s.progression.breakthroughPrepCount = s.progression.breakthroughPrepCount || 0;
+  s.progression.venerableRevivalSupport = s.progression.venerableRevivalSupport || [];
   return s.progression;
 }
 
@@ -186,7 +234,11 @@ const NPC_CATALOG = {
   wushuai: { id: "wushuai", name: "吴帅", avatar: "帅", faction: "东海·龙宫", stance: "梦道谋局", text: "他把龙宫当作一场等待醒来的梦，也把异人和人族的未来拆成可以重新组合的分身。" },
   qihai_ancestor: { id: "qihai_ancestor", name: "气海老祖", avatar: "气", faction: "东海·气海洞天", stance: "异人共主", text: "他以气海为名聚拢异人，却不愿让任何人看清自己究竟代表哪一方天地。" },
   longgong: { id: "longgong", name: "龙公", avatar: "龙", faction: "天庭·龙公", stance: "宿命守门", text: "他相信宿命应当归位，也相信自己可以替天地承担所有不容失败的命令。" },
-  fengjiuge: { id: "fengjiuge", name: "凤九歌", avatar: "凤", faction: "中洲·凤九歌", stance: "歌道观世", text: "他的歌声能替天庭压住一场战局，也能在某个无人注意的音节里留下自己的判断。" }
+  fengjiuge: { id: "fengjiuge", name: "凤九歌", avatar: "凤", faction: "中洲·凤九歌", stance: "歌道观世", text: "他的歌声能替天庭压住一场战局，也能在某个无人注意的音节里留下自己的判断。" },
+  juyang_immortal: { id: "juyang_immortal", name: "巨阳仙尊", avatar: "阳", faction: "长生天·气运道", stance: "气运霸道", text: "他把北原和气运都视作可以下注的筹码，却不会轻易放弃任何一张底牌。" },
+  star_constellation: { id: "star_constellation", name: "星宿仙尊", avatar: "星", faction: "天庭·智道", stance: "秩序推演", text: "她把天庭的每一次补救都写进更大的推演，也必须面对宿命崩毁后的未知。" },
+  limitless_demon: { id: "limitless_demon", name: "无极魔尊", avatar: "极", faction: "疯魔窟·求真残响", stance: "推演求真", text: "他的遗留推演不承诺安全，只承诺把天地尚未回答的问题继续推到尽头。" },
+  paradise_earth: { id: "paradise_earth", name: "乐土仙尊", avatar: "乐", faction: "人道·异人遗志", stance: "众生救赎", text: "他的遗志不替众生决定方向，只想让异人和凡人都保留选择方向的机会。" }
 };
 
 const START_RELATIONSHIPS = {
@@ -231,6 +283,20 @@ const VOLUME_CATALOG = [
   { id: 6, title: "魔尊永生", subtitle: "尊者复活与三尊争霸", location: "五域两天、疯魔窟、三尊战场", goal: "经历气潮、疯魔窟和尊者复活，推进至原文收录的三尊战场节点。", gate: "宿命蛊毁灭，五域界壁消散，第六卷入口开启。" }
 ];
 
+const CONTINUATION_PACKAGE = {
+  id: "independent_continuation_v1",
+  title: "独立续写包·界外新局",
+  label: "原创内容，不属于原文收录主线",
+  description: "从三尊战场之后继续推演五域新秩序，路线、阵营和结算均为本项目独立创作。"
+};
+
+const CONTINUATION_PACKAGE_2 = {
+  id: "independent_continuation_v2",
+  title: "独立续写包·边界回响",
+  label: "原创内容，不属于原文收录主线",
+  description: "承接第一包的五域新秩序，继续处理界外潮汐、第二道标与新阵营契约。"
+};
+
 const VOLUME_QUESTS = {
   volume2_caravan: { id: "volume2_caravan", title: "商队出山", type: "卷主线", volume: 2, npcId: "shangxinci", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "护送商队穿过白骨山，决定救援、交易或夺取货物。", reward: "商家城入口与商心慈关系线", unlockText: "第一卷卷末存档", expiresAfter: null },
   volume2_three_kings: { id: "volume2_three_kings", title: "三王传承与狐仙福地", type: "卷主线", volume: 2, npcId: "bainingbing", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "完成三王传承竞争，取得狐仙福地的稳定入口。", reward: "力道路线、定仙游与福地经营", unlockText: "完成商队出山", expiresAfter: null },
@@ -249,8 +315,8 @@ const VOLUME_QUESTS = {
   volume5_dragon_palace: { id: "volume5_dragon_palace", title: "龙宫与吴帅梦种", type: "卷主线", volume: 5, npcId: "wushuai", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "进入东海龙宫，处理吴帅分身、梦道遗产和异人未来的取舍。", reward: "龙宫梦道遗产与吴帅独立结局条件", unlockText: "完成完整超级梦境", expiresAfter: null },
   volume5_qihai: { id: "volume5_qihai", title: "气海老祖与异人盟约", type: "卷主线", volume: 5, npcId: "qihai_ancestor", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "查清气海老祖的真身与布局，决定与异人结盟、揭破或交易。", reward: "气海盟约、真身情报与宿命战场支援", unlockText: "龙宫路线或五域人意线成立", expiresAfter: null },
   volume5_fate_war_final: { id: "volume5_fate_war_final", title: "中洲宿命大战", type: "卷主线", volume: 5, npcId: "longgong", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "经过炼蛊大会、凤九歌歌道和红莲后手，让众生人意冲击宿命蛊。", reward: "宿命蛊毁灭、五域界壁消散与第六卷入口", unlockText: "完成超级梦境、龙宫和气海线索", expiresAfter: null },
-  volume6_crazy_demon: { id: "volume6_crazy_demon", title: "气潮与疯魔窟", type: "卷主线", volume: 6, npcId: "weiyang", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "穿过气潮和疯魔窟，争夺尊者复活所需的战场主动权。", reward: "尊者级战场权限", unlockText: "宿命蛊毁灭", expiresAfter: null },
-  volume6_three_venerables: { id: "volume6_three_venerables", title: "三尊战场", type: "卷主线", volume: 6, npcId: "fangyuan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在三尊动态关系中推进至方源、巨阳战星宿的原文收录节点。", reward: "六卷版本检查点，不生成伪造的原文结局", unlockText: "完成气潮与疯魔窟", expiresAfter: null }
+  volume6_crazy_demon: { id: "volume6_crazy_demon", title: "气潮与疯魔窟", type: "卷主线", volume: 6, npcId: "limitless_demon", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "穿过气潮和疯魔窟，争夺尊者复活所需的战场主动权。", reward: "疯魔窟深层坐标与尊者战场权限", unlockText: "宿命蛊毁灭", expiresAfter: null },
+  volume6_three_venerables: { id: "volume6_three_venerables", title: "三尊战场", type: "卷主线", volume: 6, npcId: "juyang_immortal", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在三尊动态关系中推进至方源、巨阳战星宿的原文收录节点。", reward: "六卷版本检查点，不生成伪造的原文结局", unlockText: "完成气潮与疯魔窟", expiresAfter: null }
 };
 Object.assign(QUEST_CATALOG, VOLUME_QUESTS);
 
@@ -337,6 +403,30 @@ const NPC_ENDING_CATALOG = {
     id: "fengjiuge_song", npcId: "fengjiuge", title: "凤九歌·歌中留缝", goal: "在天庭的歌声与个人判断之间保住一处不被命令抹去的音节。", outcome: "凤九歌的歌声仍然响彻中洲，却在最关键的转调处替众生留下一条不被宿命写死的缝隙。", conditions: [
       { label: "在宿命大战中与凤九歌交锋", test: (s) => Boolean(s.flags.fengJiGeSong || (s.progression?.fateWarStage || 0) >= 2) },
       { label: "保留人意或个人判断", test: (s) => Boolean(s.progression?.humanWillNetwork || s.flags.fengJiGePersonalChoice || s.progression?.fateWarRoute === "humanWill") }
+    ]
+  },
+  juyang_immortal_luck: {
+    id: "juyang_immortal_luck", npcId: "juyang_immortal", title: "巨阳仙尊·气运下注", goal: "让巨阳的气运不只服务于胜负，也面对五域众生的代价。", outcome: "巨阳仍然把气运握在手里，却承认北原之外也有不能被一笔勾销的选择。", conditions: [
+      { label: "穿过气潮并接入长生天气运", test: (s) => Boolean((s.progression?.qiTideStage || 0) >= 1 && ((s.progression?.giantSunPressure || 0) > 0 || s.progression?.venerableRevivalRoute === "giantSun")) },
+      { label: "在三尊战场留下下注", test: (s) => s.progression?.threeVenerablesRoute === "giantSun" || s.progression?.originalEndpointReached === true }
+    ]
+  },
+  star_constellation_order: {
+    id: "star_constellation_order", npcId: "star_constellation", title: "星宿仙尊·秩序之外", goal: "让星宿的推演承认宿命崩毁后仍有无法提前计算的人意。", outcome: "星宿没有放下天庭，却把一处未知写进了推演边缘：未来不能只由旧秩序替众生决定。", conditions: [
+      { label: "进入尊者复活战场", test: (s) => (s.progression?.venerableRevivalStage || 0) >= 1 },
+      { label: "三尊战场改变推演", test: (s) => Boolean((s.progression?.starConstellationPressure || 0) > 0 || s.progression?.threeVenerablesRoute === "humanWill" || s.progression?.originalEndpointReached) }
+    ]
+  },
+  limitless_demon_truth: {
+    id: "limitless_demon_truth", npcId: "limitless_demon", title: "无极魔尊·推演未尽", goal: "让疯魔窟的推演继续逼问天地，而不是被某一尊者提前封死。", outcome: "疯魔窟没有给出终极答案，却把一条仍在增长的推演裂缝留给后来者。", conditions: [
+      { label: "取得疯魔窟深层坐标", test: (s) => Boolean(s.progression?.crazyDemonMap || s.progression?.limitlessEcho) },
+      { label: "保留无极推演裂缝", test: (s) => Boolean(s.progression?.limitlessEcho || s.progression?.threeVenerablesRoute === "limitless" || s.progression?.originalEndpointReached) }
+    ]
+  },
+  paradise_earth_humanity: {
+    id: "paradise_earth_humanity", npcId: "paradise_earth", title: "乐土仙尊·众生留路", goal: "让异人与凡人在气潮和尊者战场中保留活路。", outcome: "乐土的遗志没有替众生选定未来，却让更多名字穿过气潮，进入宿命崩毁后的新天地。", conditions: [
+      { label: "在气潮中护住众生", test: (s) => Boolean(s.progression?.paradiseHumanity || s.progression?.humanWillNetwork) },
+      { label: "把人道带入三尊战场", test: (s) => s.progression?.threeVenerablesRoute === "humanWill" || Boolean(s.progression?.originalEndpointReached && s.progression?.humanWillNetwork) }
     ]
   }
 };
@@ -680,7 +770,54 @@ function freshState(characterId = "fangyuan", name = "") {
        redLotusEcho: false,
        fateGuDestroyed: false,
        fiveRegionBarrierBroken: false,
-       fifthVolumeComplete: false
+       fifthVolumeComplete: false,
+       sixthVolumeStarted: false,
+       qiTideStage: 0,
+       qiTideRoute: null,
+       qiGongFruitCount: 0,
+       qiTideDamage: 0,
+       crazyDemonStage: 0,
+       crazyDemonRoute: null,
+       crazyDemonMap: false,
+       venerableRevivalStage: 0,
+       venerableRevivalRoute: null,
+       venerableRevivalSupport: [],
+       threeVenerablesStage: 0,
+       threeVenerablesRoute: null,
+       starConstellationPressure: 0,
+       giantSunPressure: 0,
+       limitlessEcho: false,
+       paradiseHumanity: false,
+       sixthVolumeCheckpoint: false,
+       originalEndpointReached: false,
+       continuationPackStarted: false,
+       continuationStage: 0,
+       continuationRoute: null,
+       continuationFaction: null,
+       continuationPact: false,
+       continuationSeed: false,
+       continuationGateOpened: false,
+       continuationConflictStage: 0,
+       continuationOutcome: null,
+       continuationEndpoint: false,
+       continuationPack2Started: false,
+       continuationPack2Stage: 0,
+       continuationPack2Route: null,
+       continuationPack2Faction: null,
+       continuationPack2TrialCount: 0,
+       continuationPack2Contract: false,
+       continuationPack2Outcome: null,
+       continuationPack2Endpoint: false,
+       sixthBattleFailureCount: 0,
+       ninthTurnRefinementStarted: false,
+       ninthTurnRefinementStage: 0,
+       ninthTurnRefinementRoute: null,
+       ninthTurnRefinementHeat: 0,
+       ninthTurnRefinementFailureCount: 0,
+       ninthTurnRefinementReady: false,
+       ninthTurnRefinementComplete: false,
+       ninthTurnRefinementOutcome: null,
+       ninthTurnRefinementReturnEnding: null
      },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
@@ -745,11 +882,12 @@ function canAutoAdvanceRank(s, nextRank) {
   const progression = ensureProgression(s);
   if (volume === 1 && s.characterId === "fangyuan" && nextRank === 3) return progression.humanBeastBurialUsed;
   if (volume === 2 && nextRank === 4) return progression.fourTurnReady;
+  if (volume === 6 && nextRank === 9) return false;
   return true;
 }
 
 function gainExp(s, amount, source = "story") {
-  ensureProgression(s);
+  const progression = ensureProgression(s);
   if (!["cultivation", "combat", "fusion"].includes(source)) {
     s.stats.insight += Math.max(1, Math.floor(amount / 12));
     return;
@@ -878,9 +1016,12 @@ function resolveBattle(s, enemyName, enemyPower, reward) {
   const power = battlePower(s);
   const roll = Math.floor(Math.random() * 9);
   const volume = s.volumeState?.current || 1;
+  const progression = ensureProgression(s);
   const stagePressure = volume === 1
     ? (s.stats.rank === 1 ? 6 : s.stats.rank === 2 ? 10 : 14)
-    : volume === 2 ? 10 : 0;
+    : volume === 2 ? 10 : volume === 6
+      ? 18 + Math.floor((progression.qiTideDamage || 0) * 0.35) + (progression.sixthBattleFailureCount || 0) * 8
+      : 0;
   const requiredPower = enemyPower + stagePressure;
   const won = power + roll >= requiredPower;
   s.buffs.nextPower = 0;
@@ -893,6 +1034,7 @@ function resolveBattle(s, enemyName, enemyPower, reward) {
   }
   modify(s, { health: -Math.max(18, Math.floor(enemyPower / 2)), will: -13 });
   s.stats.demon += 1;
+  if (volume === 6) progression.sixthBattleFailureCount = (progression.sixthBattleFailureCount || 0) + 1;
   if (s.stats.health <= 0) {
     s.stats.health = Math.ceil(s.stats.maxHealth * 0.35);
     s.inventory.yuan = Math.max(0, s.inventory.yuan - 3);
@@ -965,7 +1107,9 @@ function continueVolume() {
         ? "vol4ZombieAlliance"
         : nextVolume === 5 && state.lastCompletedVolume === 4
           ? "vol5FateWar"
-      : null;
+          : nextVolume === 6 && state.lastCompletedVolume === 5
+            ? "vol6QiTide"
+            : null;
   if (!nextNode) {
     pushLog("下一卷任务已经记录，但对应剧情节点还没有在本版本开放。", "warn");
     render();
@@ -978,14 +1122,38 @@ function continueVolume() {
     ensureProgression(state).fifthVolumeEntry = true;
     state.flags.fifthVolumeEntry = true;
   }
+  if (nextVolume === 6) startSixthVolume(state);
   state.location = resolveNodeField(NODES[nextNode], "location", state);
   const volumeMessage = {
     2: "你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。",
     3: "你沿着狐仙福地的资源潮汐进入第三卷：北原的风正在等待一个新的身份。",
     4: "你带着六转仙僵、智慧蛊助力和战后资源账进入第四卷：北原的影子已经先一步抵达。",
-    5: "你带着至尊仙体和义天山的卷末账册进入第五卷：五域的天意追杀已经开始。"
+    5: "你带着至尊仙体和义天山的卷末账册进入第五卷：五域的天意追杀已经开始。",
+    6: "你带着宿命蛊毁灭后的新世界进入第六卷：气潮已经越过五域界壁。"
   }[nextVolume] || "你沿着上一卷留下的路进入新的旅程。";
   pushLog(volumeMessage, "good");
+  saveState(false);
+  render();
+}
+
+function startContinuationPackage() {
+  const progression = ensureProgression(state);
+  if (state.volumeState?.current !== 6 || !progression.originalEndpointReached) {
+    pushLog("独立续写包只能从第六卷原文收录终点进入。", "warn");
+    render();
+    return;
+  }
+  if (progression.continuationEndpoint) {
+    pushLog("独立续写包已经完成，后续内容等待新的原创内容包。", "warn");
+    render();
+    return;
+  }
+  startContinuationState(state);
+  state.ending = null;
+  state.currentNode = "continuationDawn";
+  state.returnNode = "continuationDawn";
+  state.location = resolveNodeField(NODES.continuationDawn, "location", state);
+  pushLog(`${CONTINUATION_PACKAGE.title}已开启：${CONTINUATION_PACKAGE.label}。`, "good");
   saveState(false);
   render();
 }
@@ -1056,7 +1224,10 @@ function finishVolumeCheckpoint(s, volume, ending) {
   s.ending = ending;
   s.currentNode = "ending";
   s.location = ending.location || VOLUME_CATALOG.find((item) => item.id === volume)?.location || s.location;
-  return result(`第${volume}卷卷末存档已写入：${ending.title}。第${volume + 1}卷任务包已开放。`, "good");
+  const message = volume === 6
+    ? `第六卷原文收录节点已写入：${ending.title}。未完结部分等待后续内容包。`
+    : `第${volume}卷卷末存档已写入：${ending.title}。第${volume + 1}卷任务包已开放。`;
+  return result(message, "good");
 }
 
 function finishSecondVolumeRoute(s, route, ending, prepared = false) {
@@ -1308,6 +1479,287 @@ function resolveFateWar(s, route, enemyName, enemyPower, victoryText) {
   updateRelationship(s, "longgong", { affinity: -12, trust: 5, relation: "宿命战场对手", event: `宿命大战·${route}` });
   advanceQuest(s, "volume5_fate_war_final", 1);
   return finishFifthVolume(s, route) || result(`${fight.text} ${victoryText}`, "good");
+}
+
+function startSixthVolume(s) {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.fifthVolumeComplete || !progression.fateGuDestroyed) return false;
+  progression.sixthVolumeStarted = true;
+  s.flags.sixthVolumeStarted = true;
+  startQuest(s, "volume6_crazy_demon");
+  startQuest(s, "volume6_three_venerables");
+  return true;
+}
+
+function addVenerableSupport(s, npcId) {
+  const progression = ensureProgression(s);
+  if (!progression.venerableRevivalSupport.includes(npcId)) progression.venerableRevivalSupport.push(npcId);
+}
+
+function finishSixthVolume(s, route = "balanced") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || progression.crazyDemonStage < 2 || progression.venerableRevivalStage < 2 || progression.threeVenerablesStage < 1) {
+    return result("气潮、疯魔窟和尊者复活的条件还没有汇入三尊战场，不能提前写下收录节点。", "warn");
+  }
+  if (progression.sixthVolumeCheckpoint) return result("第六卷的原文收录节点已经记录，后续胜负仍等待新的内容包。", "warn");
+  progression.threeVenerablesRoute = route;
+  progression.threeVenerablesStage = 2;
+  progression.sixthVolumeCheckpoint = true;
+  progression.originalEndpointReached = true;
+  progression.milestones.push(`第六卷原文收录节点·方源巨阳战星宿·${route}`);
+  s.flags.sixthVolumeCheckpoint = true;
+  s.flags.originalEndpointReached = true;
+  if (route === "humanWill") progression.paradiseHumanity = true;
+  if (route === "giantSun") progression.giantSunPressure += 1;
+  if (route === "limitless") progression.limitlessEcho = true;
+  advanceQuest(s, "volume6_crazy_demon");
+  advanceQuest(s, "volume6_three_venerables");
+  updateRelationship(s, "juyang_immortal", { affinity: route === "giantSun" ? 12 : 3, trust: 6, relation: "三尊战场下注", event: "三尊战场收录节点" });
+  updateRelationship(s, "star_constellation", { affinity: route === "humanWill" ? -5 : 2, trust: 5, relation: "推演之外的对手", event: "三尊战场收录节点" });
+  updateRelationship(s, "limitless_demon", { affinity: route === "limitless" ? 10 : 4, trust: 7, relation: "疯魔窟推演继承", event: "三尊战场收录节点" });
+  updateRelationship(s, "paradise_earth", { affinity: route === "humanWill" ? 12 : 5, trust: 7, relation: "人道遗志同行", event: "三尊战场收录节点" });
+  return finishVolumeCheckpoint(s, 6, {
+    id: `volume6_${route}`,
+    title: "第六卷原文收录节点·方源、巨阳战星宿",
+    subtitle: "三尊战场已经展开，原文收录到此为止。",
+    text: "气潮冲开五域旧有的边界，疯魔窟的推演把尊者遗留重新拖回世间。你没有替后续胜负写下答案，只在方源、巨阳仙尊与星宿仙尊的战场上留下了一次选择：让气运、人意、秩序或求真成为下一段故事的先手。这里是当前原文收录终点，未完结部分将由后续内容包继续承接。",
+    tone: "原文收录检查点·未完结",
+    location: "疯魔窟外·三尊战场"
+  });
+}
+
+function startContinuationState(s) {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.originalEndpointReached) return false;
+  progression.continuationPackStarted = true;
+  s.flags.continuationPackStarted = true;
+  return true;
+}
+
+function advanceContinuation(s, route, stage, faction, text, tone = "good") {
+  if (!startContinuationState(s)) return result("独立续写包只能从第六卷原文收录终点进入。", "warn");
+  const progression = ensureProgression(s);
+  progression.continuationStage = Math.max(progression.continuationStage || 0, stage);
+  progression.continuationRoute = route;
+  progression.continuationFaction = faction;
+  progression.continuationPact = progression.continuationPact || stage >= 1;
+  progression.continuationSeed = progression.continuationSeed || stage >= 2;
+  progression.continuationGateOpened = progression.continuationGateOpened || stage >= 3;
+  progression.continuationConflictStage = Math.max(progression.continuationConflictStage || 0, Math.max(0, stage - 1));
+  s.flags.continuationRoute = route;
+  s.flags.continuationStage = progression.continuationStage;
+  if (stage >= 2) s.flags.continuationSeed = true;
+  const npcByRoute = {
+    humanity: "paradise_earth",
+    qihai: "qihai_ancestor",
+    limitless: "limitless_demon",
+    giantSun: "juyang_immortal",
+    personal: "fangyuan"
+  };
+  const npcId = npcByRoute[route];
+  if (npcId && s.npcs?.[npcId]) updateRelationship(s, npcId, { affinity: stage >= 3 ? 12 : 6, trust: stage >= 3 ? 8 : 4, relation: `${faction}·续写分支`, event: `独立续写包第${stage}阶段` });
+  return result(text, tone);
+}
+
+function finishContinuationPackage(s, route = "personal") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.originalEndpointReached || progression.continuationStage < 3) {
+    return result("你还没有走完独立续写包的三段推演，新的五域秩序不能在这里定型。", "warn");
+  }
+  if (progression.continuationEndpoint) return result("独立续写包已经完成结算，后续内容等待新的原创内容包。", "warn");
+  const endings = {
+    humanity: { title: "独立续写·五域新盟约", subtitle: "众生先于尊者，成为新秩序的第一条边界。", text: "你没有让旧时代的尊者替五域重新命名。大爱盟把气潮撤离线、异人洞天和凡人城池写进一份不完整的盟约，盟约不能保证和平，却让更多人拥有拒绝被代表的资格。", tone: "原创续写·人道", location: "五域交界·新盟约城" },
+    qihai: { title: "独立续写·异人共生洞天", subtitle: "气海不再只是藏身处，而成为异人与人族共同试错的天地。", text: "你把界外道标交给气海老祖，却没有让异人再次成为某一位强者的军队。新洞天向五域开放，第一批进入者带着不同的愿望和同样的风险，开始试着把共生写成可被追问的制度。", tone: "原创续写·异人", location: "东海·新生气海洞天" },
+    limitless: { title: "独立续写·界外推演裂缝", subtitle: "疯魔窟的答案没有出现，问题却终于走出了洞窟。", text: "你把界外道标嵌进无极留下的推演裂缝。没有人因此获得终极真理，只有一条不断增长的未知穿过五域上空，提醒所有尊者：宿命崩毁之后，天地仍然可以提出新的问题。", tone: "原创续写·求真", location: "五域之外·无名裂缝" },
+    giantSun: { title: "独立续写·气运边界", subtitle: "巨阳的气运第一次被写进一份必须共同承担的契约。", text: "你没有夺走巨阳的气运，也没有让长生天独占界外潮汐。新的气运边界把胜负、资源和代价同时公开，任何一方都可以下注，但再也不能假装自己没有看见被下注者的名字。", tone: "原创续写·气运", location: "北原·长生天新界" },
+    personal: { title: "独立续写·无名先手", subtitle: "你没有替新天地选择主人，只留下了几个可以打开的出口。", text: "你拒绝把界外道标交给单一阵营。五域新局因此没有明确的旗帜，却保留了更多出路：气海、疯魔窟、大爱盟和长生天都只能从自己的边界出发，重新争取下一次被相信的机会。", tone: "原创续写·独行", location: "五域交界·无名道标" }
+  }[route] || endings.personal;
+  progression.continuationOutcome = route;
+  progression.continuationEndpoint = true;
+  progression.milestones.push(`${CONTINUATION_PACKAGE.title}·${endings.title}`);
+  s.flags.continuationEndpoint = true;
+  evaluateNpcEndings(s);
+  s.ending = { id: `continuation_${route}`, ...endings };
+  s.currentNode = "ending";
+  s.location = endings.location;
+  return result(`独立续写包已结算：${endings.title}。第六卷原文收录终点保持不变，后续内容仍属于本项目原创分支。`, "good");
+}
+
+function startContinuationPackage2State(s) {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.originalEndpointReached || !progression.continuationEndpoint) return false;
+  progression.continuationPack2Started = true;
+  s.flags.continuationPack2Started = true;
+  return true;
+}
+
+function startContinuationPackage2() {
+  const progression = ensureProgression(state);
+  if (state.volumeState?.current !== 6 || !progression.originalEndpointReached || !progression.continuationEndpoint) {
+    pushLog("独立续写包第二包需要先完成第一包，并从第六卷原文收录终点继续。", "warn");
+    render();
+    return;
+  }
+  if (progression.continuationPack2Endpoint) {
+    pushLog("独立续写包第二包已经完成，后续内容等待新的原创内容包。", "warn");
+    render();
+    return;
+  }
+  startContinuationPackage2State(state);
+  state.ending = null;
+  state.currentNode = "continuation2Dawn";
+  state.returnNode = "continuation2Dawn";
+  state.location = resolveNodeField(NODES.continuation2Dawn, "location", state);
+  pushLog(`${CONTINUATION_PACKAGE_2.title}已开启：${CONTINUATION_PACKAGE_2.label}。`, "good");
+  saveState(false);
+  render();
+}
+
+function advanceContinuationPackage2(s, route, stage, faction, text, tone = "good") {
+  if (!startContinuationPackage2State(s)) return result("独立续写包第二包需要先完成第一包。", "warn");
+  const progression = ensureProgression(s);
+  progression.continuationPack2Stage = Math.max(progression.continuationPack2Stage || 0, stage);
+  progression.continuationPack2Route = route;
+  progression.continuationPack2Faction = faction;
+  progression.continuationPack2Contract = progression.continuationPack2Contract || stage >= 1;
+  progression.continuationPack2TrialCount += stage >= 2 ? 1 : 0;
+  s.flags.continuationPack2Route = route;
+  s.flags.continuationPack2Stage = progression.continuationPack2Stage;
+  const npcByRoute = {
+    humanity: "paradise_earth",
+    qihai: "qihai_ancestor",
+    limitless: "limitless_demon",
+    giantSun: "juyang_immortal",
+    personal: "fangyuan"
+  };
+  const npcId = npcByRoute[route];
+  if (npcId && s.npcs?.[npcId]) updateRelationship(s, npcId, { affinity: stage >= 3 ? 14 : 7, trust: stage >= 3 ? 10 : 5, relation: `${faction}·第二包分支`, event: `独立续写包第二包第${stage}阶段` });
+  return result(text, tone);
+}
+
+function finishContinuationPackage2(s, route = "personal") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.originalEndpointReached || !progression.continuationEndpoint || progression.continuationPack2Stage < 3) {
+    return result("第二包的三段边界试炼还没有完成，新的契约不能在这里落地。", "warn");
+  }
+  if (progression.continuationPack2Endpoint) return result("独立续写包第二包已经完成结算，后续内容等待新的原创内容包。", "warn");
+  const endings = {
+    humanity: { title: "独立续写二包·五域共治边界", subtitle: "新生城不再只是被保护的对象，也开始参与决定保护规则。", text: "你把第一包留下的迁徙盟约改成公开议席。凡人、异人和蛊师都能提出边界修订，但每次修订都必须先回答谁会承担代价。新秩序没有因此变得温柔，却终于有了被追问的入口。", tone: "原创续写二包·人道", location: "五域交界·共治边界" },
+    qihai: { title: "独立续写二包·气海回声", subtitle: "洞天的门向外打开，也让外面的冲突进入了洞天。", text: "你让气海洞天接住第二道标，却拒绝把它变成封闭的避难所。异人与人族第一次共同维护一条会把危险带进来的通道，共生因此不再是口号，而是一份每天都可能失败的账。", tone: "原创续写二包·异人", location: "东海·气海回声洞天" },
+    limitless: { title: "独立续写二包·第二道标裂变", subtitle: "无极的推演没有终点，只有越来越难以撤回的问题。", text: "第二道标在疯魔窟边缘裂成三枚不同的答案。你没有替后来者封死其中任何一枚，代价是五域从此必须同时面对三种可能的界外来客。未知被保存，也被放大。", tone: "原创续写二包·求真", location: "五域之外·第二道标裂缝" },
+    giantSun: { title: "独立续写二包·气运新税契", subtitle: "气运仍然可以下注，但下注者必须先公开账本。", text: "你与长生天重新拟定边界税契：所有气运收益都要留下可查的受益者和受损者。巨阳没有交出气运，却第一次接受气运不应只由赢家解释。", tone: "原创续写二包·气运", location: "北原·长生天边界账" },
+    personal: { title: "独立续写二包·无名回声", subtitle: "你没有建立新的王座，只让多个出口彼此听见。", text: "第二道标没有被任何阵营夺走。你把气海、疯魔窟、大爱盟和长生天的回声接到同一条线上，谁都无法独占答案，也谁都不能假装没有听见下一次危机。", tone: "原创续写二包·独行", location: "五域交界·无名回声" }
+  }[route] || endings.personal;
+  progression.continuationPack2Outcome = route;
+  progression.continuationPack2Endpoint = true;
+  progression.milestones.push(`${CONTINUATION_PACKAGE_2.title}·${endings.title}`);
+  s.flags.continuationPack2Endpoint = true;
+  evaluateNpcEndings(s);
+  s.ending = { id: `continuation2_${route}`, ...endings };
+  s.currentNode = "ending";
+  s.location = endings.location;
+  return result(`独立续写包第二包已结算：${endings.title}。第六卷原文收录终点与第一包结算均保持不变。`, "good");
+}
+
+function restoreNinthTurnRefinementEnding(s) {
+  const progression = ensureProgression(s);
+  s.ending = progression.ninthTurnRefinementReturnEnding || {
+    id: `volume6_${progression.threeVenerablesRoute || "balanced"}`,
+    title: "第六卷原文收录节点·方源、巨阳战星宿",
+    subtitle: "三尊战场已经展开，原文收录到此为止。",
+    text: "你没有替后续胜负写下答案，只把当前战场条件保存下来。",
+    tone: "原文收录检查点·未完结",
+    location: "疯魔窟外·三尊战场"
+  };
+  s.currentNode = "ending";
+  s.returnNode = "ending";
+  s.location = s.ending.location;
+  progression.ninthTurnRefinementReturnEnding = null;
+}
+
+function startNinthTurnRefinement() {
+  const progression = ensureProgression(state);
+  if (state.volumeState?.current !== 6 || !progression.originalEndpointReached || state.stats.rank < 8) {
+    pushLog("九转炼道试场需要第六卷原文收录终点，以及至少八转巅峰的底蕴。", "warn");
+    render();
+    return;
+  }
+  if (progression.ninthTurnRefinementComplete) {
+    pushLog("九转炼道已经完成，炉心不再接受重复开火。", "warn");
+    render();
+    return;
+  }
+  progression.ninthTurnRefinementStarted = true;
+  progression.ninthTurnRefinementReturnEnding = state.ending ? JSON.parse(JSON.stringify(state.ending)) : progression.ninthTurnRefinementReturnEnding;
+  state.ending = null;
+  state.currentNode = "ninthRefinementDawn";
+  state.returnNode = "ninthRefinementDawn";
+  state.location = resolveNodeField(NODES.ninthRefinementDawn, "location", state);
+  pushLog("九转炼道试场已开启：这是原文收录终点之后的原创玩法，不改写三尊战场结局。", "warn");
+  saveState(false);
+  render();
+}
+
+function beginNinthTurnRefinement(s, route, faction, cost, text, tone = "warn") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 6 || !progression.originalEndpointReached || s.stats.rank < 8 || s.stats.stage < 3) return result("只有八转巅峰，才有资格把九转炼道当作一次真正的开火。", "warn");
+  if (s.inventory.yuan < cost.yuan || s.inventory.materials < cost.materials) return result("九转炼道的仙材和元石还不够，不能用普通蛊材填补炉心。", "warn");
+  s.inventory.yuan -= cost.yuan;
+  s.inventory.materials -= cost.materials;
+  progression.ninthTurnRefinementStarted = true;
+  progression.ninthTurnRefinementStage = 1;
+  progression.ninthTurnRefinementRoute = route;
+  progression.ninthTurnRefinementHeat += cost.heat;
+  progression.ninthTurnRefinementReady = false;
+  progression.ninthTurnRefinementFailureCount = progression.ninthTurnRefinementFailureCount || 0;
+  updateRelationship(s, faction === "humanity" ? "paradise_earth" : faction === "limitless" ? "limitless_demon" : faction === "giantSun" ? "juyang_immortal" : "fangyuan", { affinity: 8, trust: 5, relation: "九转炼道见证者", event: "进入九转炼道试场" });
+  modify(s, cost.effect || {});
+  return result(text, tone);
+}
+
+function forgeNinthTurnEmbryo(s) {
+  const progression = ensureProgression(s);
+  if (progression.ninthTurnRefinementStage !== 1) return result("炉心还没有完成第一轮开火。", "warn");
+  if (s.stats.insight < 110 || s.inventory.yuan < 24 || s.inventory.materials < 10 || s.aperture.stability < 30 || progression.ninthTurnRefinementHeat < 20) {
+    return result("九转雏形尚未稳定：需要洞察、仙材、元石、空窍稳定和足够炉温共同达标。", "warn");
+  }
+  s.inventory.yuan -= 24;
+  s.inventory.materials -= 10;
+  progression.ninthTurnRefinementStage = 2;
+  progression.ninthTurnRefinementReady = true;
+  progression.ninthTurnRefinementHeat += 40;
+  progression.milestones.push("原创九转炼道·雏形成炉");
+  modify(s, { health: -12, will: -20, insight: 14, stability: -16 });
+  return result("三尊战场之外，九转炉心第一次有了完整轮廓。它没有替你赢下任何一场战斗，却把八转巅峰之后唯一可控的火候留在了手里。", "bad");
+}
+
+function finishNinthTurnRefinement(s, route = "personal") {
+  const progression = ensureProgression(s);
+  if (progression.ninthTurnRefinementStage !== 2 || !progression.ninthTurnRefinementReady) return result("九转雏形还没有成炉，不能承受最后一次反噬。", "warn");
+  if (s.stats.rank !== 8 || s.stats.stage !== 3) return result("九转炼道的最后一步必须从八转巅峰开始。", "warn");
+  if (s.stats.insight < 120 || s.inventory.yuan < 36 || s.inventory.materials < 8 || s.aperture.stability < 20) return result("最后一炉还缺少洞察、仙材、元石或空窍稳定，贸然开火只会毁掉九转雏形。", "warn");
+  s.inventory.yuan -= 36;
+  s.inventory.materials -= 8;
+  progression.ninthTurnRefinementComplete = true;
+  progression.ninthTurnRefinementReady = false;
+  progression.ninthTurnRefinementStage = 3;
+  progression.ninthTurnRefinementOutcome = route;
+  progression.milestones.push(`原创九转炼道·${route}`);
+  promoteRank(s, 9, 0);
+  modify(s, { health: -20, will: -24, stability: -22, insight: 20 });
+  restoreNinthTurnRefinementEnding(s);
+  evaluateNpcEndings(s);
+  return result("九转炉心轰然闭合。你没有改写三尊战场的胜负，却在原文收录终点之后，以一炉不属于旧时代的炼道成果踏入九转。", "bad");
+}
+
+function sealNinthTurnEmbryo(s) {
+  const progression = ensureProgression(s);
+  if (progression.ninthTurnRefinementStage !== 2 || !progression.ninthTurnRefinementReady) return result("还没有可以封存的九转雏形。", "warn");
+  progression.ninthTurnRefinementOutcome = "sealed";
+  progression.ninthTurnRefinementFailureCount += 1;
+  modify(s, { insight: 18, will: 8, stability: 8 });
+  restoreNinthTurnRefinementEnding(s);
+  return result("你把九转雏形封进备用炉窍，没有急着用一场反噬换取境界。它仍然可能成为下一包的火种。", "good");
 }
 
 const NODES = {
@@ -1821,6 +2273,92 @@ const NODES = {
       { label: "最终冲击：让气海老祖以异人真身下注", tag: "气海下注", description: "以气海真身判断和异人盟约为筹码，让气海老祖承担一次无法撤回的公开选择。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 3 && s.progression?.superDreamComplete && (s.progression?.qihaiTruth || s.progression?.qihaiAlliance)), lockedReason: "气海线还没有形成真身判断或异人盟约，无法让气海老祖公开下注。", effect: (s) => resolveFateWar(s, "qihaiAlliance", "宿命核心·气海异人真身", 398, "气海老祖把所有异人的愿望同时放回战场，让宿命蛊第一次面对不愿被统一解释的众生。") }
     ]
   },
+  vol6QiTide: {
+    chapter: "第六卷·气潮初起",
+    location: "五域两天·气潮前线",
+    meta: "卷六入口 · 宿命崩毁后的第一口气",
+    title: "旧界壁碎了，先涌进来的是气潮",
+    intro: (s) => {
+      startSixthVolume(s);
+      const progression = ensureProgression(s);
+      const routeText = { humanWill: "护住众生", qiFruit: "采气炼果", supremeAperture: "以仙窍承潮", qihai: "异人引潮" }[progression.qiTideRoute] || "尚未选择";
+      return `<p>宿命蛊毁灭后，五域没有立刻迎来自由。界壁消散的缺口先被两天元气灌满，气潮像一场没有潮汐规律的天灾，卷走洞天、城池和来不及改名的凡人。</p><p>气潮路线：${routeText} · 气功果：${progression.qiGongFruitCount} 枚 · 承受代价：${progression.qiTideDamage}。</p><p class="scene-emphasis">第六卷的第一步不是提高修为，而是决定谁有资格穿过这场气潮，谁会把气潮变成下一场尊者战争的燃料。</p>`;
+    },
+    choices: [
+      { label: "迎着气潮护住五域凡人", tag: "人道", description: "牺牲一部分仙窍稳定，换取乐土遗志与人意网络的延续。", next: "vol6CrazyDemon", condition: (s) => s.progression?.qiTideStage === 0, effect: (s) => { startSixthVolume(s); const progression = ensureProgression(s); progression.qiTideStage = 1; progression.qiTideRoute = "humanWill"; progression.qiTideDamage += 18; progression.paradiseHumanity = true; s.flags.paradiseHumanity = true; advanceQuest(s, "volume6_crazy_demon", 0.28); updateRelationship(s, "paradise_earth", { affinity: 12, trust: 8, relation: "气潮中的人道同行", event: "护住气潮中的凡人" }); modify(s, { health: -16, will: 14, reputation: 12, stability: -16 }); return result("你没有把气潮当作可以绕开的地图障碍。仙窍承受第一轮冲击时，数座凡人城池沿着你留下的气口活了下来。乐土遗志没有现身，只把一条更宽的人道缝隙留给后来者。", "good"); } },
+      { label: "摘取气功果，记录气潮的脉络", tag: "气道", description: "用洞察和气血换取一枚气功果，之后可用它试探疯魔窟外层。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.qiTideStage === 0 && (s.stats.insight >= 60 || s.stats.rank >= 7)), effect: (s) => { startSixthVolume(s); const progression = ensureProgression(s); progression.qiTideStage = 1; progression.qiTideRoute = "qiFruit"; progression.qiGongFruitCount += 1; progression.qiTideDamage += 10; progression.milestones.push("第六卷入口·气功果入手"); s.inventory.materials += 2; advanceQuest(s, "volume6_crazy_demon", 0.28); updateRelationship(s, "limitless_demon", { affinity: 6, trust: 5, relation: "气潮推演线索", event: "摘取气功果" }); modify(s, { health: -10, will: -12, insight: 16, stability: -8 }); return result("你没有让气潮替自己命名。你从两道乱流交汇处摘下一枚气功果，果核里记录着一条通往疯魔窟外层的短暂脉络。", "warn"); } },
+      { label: "以至尊仙窍承受第一轮气潮", tag: "至尊仙窍", description: "把界壁崩毁的压力引入仙窍，获得一条直达疯魔窟的安全窗口。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.qiTideStage === 0 && s.progression?.supremeImmortalBody), effect: (s) => { startSixthVolume(s); const progression = ensureProgression(s); progression.qiTideStage = 1; progression.qiTideRoute = "supremeAperture"; progression.qiTideDamage += 24; advanceQuest(s, "volume6_crazy_demon", 0.32); updateRelationship(s, "star_constellation", { affinity: -4, trust: 3, relation: "天庭观测对象", event: "以至尊仙窍承受气潮" }); modify(s, { health: -20, will: -8, insight: 12, stability: -22 }); return result("至尊仙窍像一张被强行撑开的网。气潮从你的仙窍边缘擦过，留下无法立刻修补的裂纹，却也让你看见了疯魔窟在天地尽头的影子。", "bad"); } },
+      { label: "让气海异人牵引气潮，先救洞天", tag: "异人", description: "用气海盟约换取异人洞天的撤离路线，让异人不必成为气潮的第一批祭品。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.qiTideStage === 0 && (s.progression?.qihaiAlliance || s.progression?.humanWillNetwork)), effect: (s) => { startSixthVolume(s); const progression = ensureProgression(s); progression.qiTideStage = 1; progression.qiTideRoute = "qihai"; progression.qiTideDamage += 12; progression.paradiseHumanity = true; s.flags.paradiseHumanity = true; advanceQuest(s, "volume6_crazy_demon", 0.3); updateRelationship(s, "paradise_earth", { affinity: 8, trust: 9, relation: "异人撤离同盟", event: "以气海盟约牵引气潮" }); updateRelationship(s, "qihai_ancestor", { affinity: 6, trust: 5, relation: "气潮撤离同盟", event: "异人洞天撤离气潮" }); modify(s, { health: -12, will: 10, reputation: 8, insight: 8, stability: -12 }); return result("气海洞天先吐出一口气，把异人从气潮的正面推开。你没有因此获得更多力量，只获得了一张写着撤离路线的薄纸，以及异人愿意再次回头的理由。", "good"); } }
+    ]
+  },
+  vol6CrazyDemon: {
+    chapter: "第六卷·疯魔窟",
+    location: "疯魔窟·外层裂谷",
+    meta: "气潮之后 · 深层坐标争夺",
+    title: "疯魔窟不欢迎答案",
+    intro: (s) => {
+      startSixthVolume(s);
+      const progression = ensureProgression(s);
+      const stageText = ["尚未穿过外层", "已取得外层坐标", "已取得深层坐标"][progression.crazyDemonStage] || "尚未穿过外层";
+      return `<p>疯魔窟没有门，只有被无数次推演撞出来的裂谷。每一道裂谷都像一个没有完成的答案，气潮从缝隙中灌入，又把闯入者的记忆推回更早的选择。</p><p>当前进度：${stageText} · 路线：${progression.crazyDemonRoute || "未定"} · 气功果：${progression.qiGongFruitCount} 枚。</p><p class="scene-emphasis">这里的代价不是修为变少，而是你必须决定：尊者留下的推演由谁继续，谁来承担它逼近真相时的反噬。</p>`;
+    },
+    choices: [
+      { label: "用气功果撞开疯魔窟外层", tag: "气道试探", description: "消耗一枚气功果，承受推演反噬，取得进入深层的第一张坐标。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.crazyDemonStage === 0 && s.progression?.qiGongFruitCount > 0), effect: (s) => { const progression = ensureProgression(s); progression.qiGongFruitCount -= 1; const fight = resolveBattle(s, "疯魔窟外层推演", 438, { exp: 88, merit: 24, materials: 3, yuan: 10 }); if (fight.tone === "good") { progression.crazyDemonStage = 1; progression.crazyDemonRoute = "qiFruit"; advanceQuest(s, "volume6_crazy_demon", 0.35); updateRelationship(s, "limitless_demon", { affinity: 8, trust: 7, relation: "疯魔窟外层试探", event: "用气功果撞开外层" }); } return result(`${fight.text} ${fight.tone === "good" ? "气功果在裂谷中碎开，果核映出一张只存在三息的坐标图。" : "果核被推演吞掉，裂谷没有因此变得更浅。"}`, fight.tone); } },
+      { label: "救出被疯魔意困住的异人", tag: "救援", description: "把气潮中保留下来的撤离路线带入裂谷，先让名字而不是推演通过。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.crazyDemonStage === 0 && (s.progression?.paradiseHumanity || s.progression?.humanWillNetwork)), effect: (s) => { const progression = ensureProgression(s); const fight = resolveBattle(s, "疯魔意·异人囚笼", 426, { exp: 82, merit: 28, materials: 2, yuan: 8 }); if (fight.tone === "good") { progression.crazyDemonStage = 1; progression.crazyDemonRoute = "humanity"; progression.paradiseHumanity = true; advanceQuest(s, "volume6_crazy_demon", 0.36); updateRelationship(s, "paradise_earth", { affinity: 10, trust: 8, relation: "疯魔窟救援同路", event: "救出疯魔意中的异人" }); } return result(`${fight.text} ${fight.tone === "good" ? "异人的名字没有被疯魔意抹平，裂谷深处因此亮起一条不属于任何尊者的路。" : "救援路线被推演截断，仍有名字困在裂谷另一端。"}`, fight.tone); } },
+      { label: "以长生天气运换取疯魔窟坐标", tag: "气运交易", description: "让巨阳的气运替你压住第一层疯魔意，换取一枚不完整的深层坐标。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.crazyDemonStage === 0 && (s.stats.reputation >= 15 || s.progression?.qiTideRoute === "supremeAperture")), effect: (s) => { const progression = ensureProgression(s); progression.crazyDemonStage = 1; progression.crazyDemonRoute = "giantSun"; progression.giantSunPressure += 1; advanceQuest(s, "volume6_crazy_demon", 0.35); updateRelationship(s, "juyang_immortal", { affinity: 8, trust: 6, relation: "长生天气运交易", event: "以气运交换疯魔窟坐标" }); modify(s, { will: -14, reputation: 5, insight: 8, stability: -10 }); return result("长生天的气运像一只压住裂谷的手。它没有替你走进疯魔窟，只把坐标的第一半交给你，另一半藏在巨阳仙尊没有说出口的条件里。", "warn"); } },
+      { label: "用元石和蛊材买下残缺坐标", tag: "交易", description: "不替任何尊者下注，直接用资源把进入外层的机会买下来。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.crazyDemonStage === 0 && s.inventory.yuan >= 12 && s.inventory.materials >= 2), effect: (s) => { const progression = ensureProgression(s); s.inventory.yuan -= 12; s.inventory.materials -= 2; progression.crazyDemonStage = 1; progression.crazyDemonRoute = "trade"; advanceQuest(s, "volume6_crazy_demon", 0.32); modify(s, { insight: 8, reputation: -3, will: 4 }); return result("你从一名不肯留下姓名的仙人手里买到残缺坐标。它不保证安全，却至少没有把你的下一步交给某位尊者的好恶。", "good"); } },
+      { label: "退回气潮边缘，补齐一枚残缺气功果", tag: "补给", description: "消耗元石换取气潮样本，为下一次进入疯魔窟准备代价。", next: "vol6CrazyDemon", condition: (s) => Boolean(s.progression?.crazyDemonStage === 0 && s.inventory.yuan >= 8), effect: (s) => { const progression = ensureProgression(s); s.inventory.yuan -= 8; progression.qiGongFruitCount += 1; modify(s, { health: -6, insight: 5, will: -4 }); return result("你退回气潮边缘，没有得到新的答案，却从一片被风压碎的果壳中收集到一枚残缺气功果。疯魔窟仍在原地等你。", "warn"); } },
+      { label: "以无极推演打开疯魔窟深层坐标", tag: "无极残响", description: "需要先取得外层坐标，再以足够洞察承受无极推演的反噬。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.crazyDemonStage === 1 && s.stats.insight >= 80), effect: (s) => { const progression = ensureProgression(s); progression.crazyDemonStage = 2; progression.crazyDemonRoute = "limitless"; progression.crazyDemonMap = true; progression.limitlessEcho = true; addVenerableSupport(s, "limitless_demon"); advanceQuest(s, "volume6_crazy_demon", 0.65); updateRelationship(s, "limitless_demon", { affinity: 12, trust: 10, relation: "无极推演继承者", event: "打开疯魔窟深层坐标" }); modify(s, { insight: 22, will: -18, stability: -16 }); return result("你沿着外层坐标把自己的推演嵌进疯魔窟。无极的残响没有告诉你答案，只把深层坐标推到眼前，并允许你带着一道未闭合的裂缝离开。", "bad"); } },
+      { label: "以气功果压住深层疯魔意", tag: "深层强闯", description: "消耗一枚气功果，正面冲过深层入口，失败会留下持续反噬。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.crazyDemonStage === 1 && s.progression?.qiGongFruitCount > 0), effect: (s) => { const progression = ensureProgression(s); progression.qiGongFruitCount -= 1; const fight = resolveBattle(s, "疯魔窟深层疯魔意", 486, { exp: 102, merit: 32, materials: 4, yuan: 14 }); if (fight.tone === "good") { progression.crazyDemonStage = 2; progression.crazyDemonRoute = "qiFruit"; progression.crazyDemonMap = true; addVenerableSupport(s, "limitless_demon"); advanceQuest(s, "volume6_crazy_demon", 0.68); updateRelationship(s, "limitless_demon", { affinity: 8, trust: 8, relation: "疯魔窟深层闯入者", event: "强闯疯魔窟深层" }); } return result(`${fight.text} ${fight.tone === "good" ? "深层的坐标被你带出一角，尊者复活的旧阵眼也因此暴露在气潮里。" : "气功果被深层疯魔意咬碎，你只能从外层裂谷重新整理坐标。"}`, fight.tone); } },
+      { label: "用长生天条件换取深层坐标", tag: "北原气运", description: "已经和长生天建立联系后，可把一部分疯魔窟风险转交给巨阳的气运。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.crazyDemonStage === 1 && ((s.progression?.giantSunPressure || 0) > 0 || s.progression?.crazyDemonRoute === "giantSun")), effect: (s) => { const progression = ensureProgression(s); progression.crazyDemonStage = 2; progression.crazyDemonRoute = "giantSun"; progression.crazyDemonMap = true; addVenerableSupport(s, "juyang_immortal"); advanceQuest(s, "volume6_crazy_demon", 0.65); updateRelationship(s, "juyang_immortal", { affinity: 10, trust: 8, relation: "疯魔窟坐标共谋", event: "以长生天气运取得深层坐标" }); modify(s, { will: -20, reputation: 6, insight: 10, stability: -12 }); return result("巨阳仙尊没有替你承担疯魔窟，只让长生天的气运把最危险的一段推演挪开。深层坐标落入手中时，你知道这笔账迟早要在三尊战场上结算。", "warn"); } },
+      { label: "用资源买下深层坐标，拒绝替尊者下注", tag: "独行交易", description: "消耗更多元石和蛊材，保留自己的战场主动权。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.crazyDemonStage === 1 && s.inventory.yuan >= 18 && s.inventory.materials >= 2), effect: (s) => { const progression = ensureProgression(s); s.inventory.yuan -= 18; s.inventory.materials -= 2; progression.crazyDemonStage = 2; progression.crazyDemonRoute = "trade"; progression.crazyDemonMap = true; advanceQuest(s, "volume6_crazy_demon", 0.62); modify(s, { insight: 12, reputation: -6, will: 8, stability: -8 }); return result("你用资源买下深层坐标，没有把自己的名字写进任何尊者的遗产账。疯魔窟的代价仍在身上，但下一步至少属于你自己。", "good"); } }
+    ]
+  },
+  vol6VenerableRevival: {
+    chapter: "第六卷·尊者复活",
+    location: "疯魔窟·尊者旧阵眼",
+    meta: "复活条件 · 三尊底牌",
+    title: "尊者留下的不是遗产，而是必须有人承担的条件",
+    intro: (s) => {
+      startSixthVolume(s);
+      const progression = ensureProgression(s);
+      const stageText = ["尚未下注", "已有一位尊者得到支援", "复活条件已经汇入三尊战场"][progression.venerableRevivalStage] || "尚未下注";
+      const supports = progression.venerableRevivalSupport.length ? progression.venerableRevivalSupport.map((id) => NPC_CATALOG[id]?.name || id).join("、") : "暂无";
+      return `<p>疯魔窟深层不是一座陵墓。旧阵眼正在气潮里重新运转，星宿的推演、巨阳的气运、无极的求真和乐土的人道遗志都在这里留下了互相冲突的复活条件。</p><p>复活进度：${stageText} · 已接入：${supports}。</p><p class="scene-emphasis">你不能让所有尊者同时复活，也不能替他们直接决定未来。你只能选择先把哪一种条件送进三尊战场。</p>`;
+    },
+    choices: [
+      { label: "护住无极推演的最后阵眼", tag: "求真", description: "以疯魔窟深层坐标为凭，保住无极留下的未完成推演。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 0 && s.progression?.crazyDemonMap && (s.progression?.limitlessEcho || s.stats.insight >= 90)), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 1; progression.venerableRevivalRoute = "limitless"; progression.limitlessEcho = true; addVenerableSupport(s, "limitless_demon"); advanceQuest(s, "volume6_three_venerables", 0.18); updateRelationship(s, "limitless_demon", { affinity: 12, trust: 8, relation: "复活阵眼守护", event: "护住无极推演阵眼" }); modify(s, { insight: 16, will: -12, stability: -14 }); return result("你没有把无极的阵眼交给任何一位尊者。推演裂缝在气潮中继续增长，疯魔窟因此暂时没有被谁封成一条唯一的答案。", "bad"); } },
+      { label: "让星宿的天庭推演先行复苏", tag: "天庭秩序", description: "用天庭情报或正道声望换取一处可控的复活窗口。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 0 && (s.progression?.heavenCourtPursuit || s.stats.reputation >= 32)), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 1; progression.venerableRevivalRoute = "starConstellation"; progression.starConstellationPressure += 1; addVenerableSupport(s, "star_constellation"); advanceQuest(s, "volume6_three_venerables", 0.18); updateRelationship(s, "star_constellation", { affinity: 8, trust: 7, relation: "天庭复活窗口", event: "让星宿推演先行复苏" }); modify(s, { insight: 14, reputation: 8, will: -10, stability: -8 }); return result("你把天庭的推演送进旧阵眼。星光没有立刻照亮五域，只在气潮最混乱的地方划出一条秩序边界，提醒所有人：星宿已经重新看见了战场。", "warn"); } },
+      { label: "与巨阳交换北原气运的复活窗口", tag: "气运", description: "把疯魔窟的一部分风险交给长生天，换取巨阳的气运下注。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 0 && ((s.progression?.giantSunPressure || 0) > 0 || s.progression?.crazyDemonRoute === "giantSun")), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 1; progression.venerableRevivalRoute = "giantSun"; progression.giantSunPressure += 1; addVenerableSupport(s, "juyang_immortal"); advanceQuest(s, "volume6_three_venerables", 0.18); updateRelationship(s, "juyang_immortal", { affinity: 10, trust: 8, relation: "复活窗口交易", event: "交换北原气运复活窗口" }); modify(s, { will: -16, reputation: 6, insight: 8, stability: -10 }); return result("北原气运涌入旧阵眼，像一轮不肯坠落的太阳。巨阳的复活条件因此获得位置，而你也看见他把下一场下注的筹码藏在了人群之外。", "warn"); } },
+      { label: "让乐土遗志照看气潮中的异人", tag: "人道遗志", description: "以救援和异人盟约守住复活阵眼旁的凡人、异人和小型洞天。", next: "vol6VenerableRevival", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 0 && (s.progression?.paradiseHumanity || s.progression?.humanWillNetwork)), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 1; progression.venerableRevivalRoute = "paradiseEarth"; progression.paradiseHumanity = true; addVenerableSupport(s, "paradise_earth"); advanceQuest(s, "volume6_three_venerables", 0.18); updateRelationship(s, "paradise_earth", { affinity: 12, trust: 9, relation: "复活阵眼人道护持", event: "让乐土遗志照看异人" }); modify(s, { will: 16, reputation: 10, insight: 6, stability: -12 }); return result("乐土遗志没有让任何尊者提前醒来。它先让阵眼旁的异人和凡人活下来，旧阵因此多了一种不以尊者为中心的呼吸。", "good"); } },
+      { label: "把三尊的复活条件摊开，带入下一场战局", tag: "暂不站队", description: "先不替任何一尊完成复活，把彼此冲突的条件保留到三尊战场。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 1), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 2; progression.threeVenerablesStage = 0; advanceQuest(s, "volume6_three_venerables", 0.42); modify(s, { insight: 10, will: 6 }); return result("你把复活条件一一摊开，没有替任何一尊盖下印章。三尊的名字因此同时出现在同一张战场地图上，下一步将不再只是遗产争夺。", "good"); } },
+      { label: "把人道盟约压进复活阵眼", tag: "大爱盟", description: "让异人和凡人的存续成为三尊都必须回应的条件。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 1 && (s.progression?.humanWillNetwork || s.progression?.paradiseHumanity)), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 2; progression.threeVenerablesStage = 0; progression.paradiseHumanity = true; advanceQuest(s, "volume6_three_venerables", 0.48); updateRelationship(s, "paradise_earth", { affinity: 10, trust: 8, relation: "三尊战场人道筹码", event: "把人道盟约压入复活阵眼" }); modify(s, { will: 12, reputation: 10, insight: 6, stability: -10 }); return result("你没有替尊者选择盟友，而是把众生的存续本身放进复活条件。三尊都可以忽略一名敌人，却不能轻易忽略一片正在呼吸的人。", "good"); } },
+      { label: "拒绝替任何尊者承担复活代价", tag: "独立判断", description: "带着条件和疑问离开阵眼，把主动权留给三尊战场。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.venerableRevivalStage === 1), effect: (s) => { const progression = ensureProgression(s); progression.venerableRevivalStage = 2; progression.threeVenerablesStage = 0; progression.venerableRevivalRoute = "uncommitted"; advanceQuest(s, "volume6_three_venerables", 0.4); modify(s, { will: 18, insight: 8, reputation: -4 }); return result("你从旧阵眼里带走了全部条件，却没有替任何一尊点燃复活的最后一寸火。疯魔窟没有挽留，仿佛它知道真正的战场还在外面。", "warn"); } }
+    ]
+  },
+  vol6ThreeVenerables: {
+    chapter: "第六卷·三尊战场",
+    location: "五域交界·三尊战场",
+    meta: "原文收录终点前 · 三尊动态关系",
+    title: "方源、巨阳与星宿，谁先把未知写成自己的名字",
+    intro: (s) => {
+      startSixthVolume(s);
+      const progression = ensureProgression(s);
+      const stageText = ["三尊尚在试探", "战场主动权已交锋", "原文收录节点已记录"][progression.threeVenerablesStage] || "三尊尚在试探";
+      const supportText = progression.venerableRevivalSupport.length ? progression.venerableRevivalSupport.map((id) => NPC_CATALOG[id]?.name || id).join("、") : "暂无";
+      return `<p>五域交界处，气潮把战场切成数层。星宿的推演试图恢复天庭秩序，巨阳的气运从北原压来，而方源没有替任何一方把未知变成承诺。疯魔窟深处的无极残响和乐土遗志，也在等待一次不属于旧尊者的落子。</p><p>战场进度：${stageText} · 尊者支援：${supportText} · 当前倾向：${progression.threeVenerablesRoute || "未定"}。</p><p class="scene-emphasis">这里不会生成“谁赢了”的伪结局。你要做的是把选择保存成当前原文收录终点的战场条件。</p>`;
+    },
+    choices: [
+      { label: "先让星宿与巨阳互相试探", tag: "战场平衡", description: "不急着替任何一方决战，观察两种旧秩序如何争夺气潮。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 0), effect: (s) => { const progression = ensureProgression(s); progression.threeVenerablesStage = 1; progression.threeVenerablesRoute = "balance"; updateRelationship(s, "star_constellation", { affinity: -3, trust: 4, relation: "三尊战场试探", event: "观察星宿与巨阳交锋" }); updateRelationship(s, "juyang_immortal", { affinity: 4, trust: 4, relation: "三尊战场试探", event: "观察星宿与巨阳交锋" }); modify(s, { insight: 14, will: -8, reputation: 4 }); return result("星光与气运在五域上空第一次正面相撞。你没有抢先出手，却看清了两位尊者都在寻找同一个缺口：方源留下的未知。", "warn"); } },
+      { label: "把大爱盟推入三尊战场", tag: "人意先手", description: "让凡人、异人和不愿被旧秩序代言的人先占住战场边缘。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 0 && (s.progression?.humanWillNetwork || s.progression?.paradiseHumanity)), effect: (s) => { const progression = ensureProgression(s); progression.threeVenerablesStage = 1; progression.threeVenerablesRoute = "humanWill"; progression.paradiseHumanity = true; updateRelationship(s, "paradise_earth", { affinity: 12, trust: 10, relation: "三尊战场人意先手", event: "大爱盟进入三尊战场" }); updateRelationship(s, "star_constellation", { affinity: -6, trust: 3, relation: "人意变量", event: "大爱盟进入三尊战场" }); modify(s, { will: 18, reputation: 12, insight: 8, health: -10 }); return result("大爱盟没有冲向尊者本体，而是先占住每一条气潮撤离线。三尊交锋时，战场上第一次出现不属于任何一尊者的共同利益。", "good"); } },
+      { label: "用疯魔窟推演换取三息主动权", tag: "无极裂缝", description: "把无极的未完成推演推到战场中心，迫使三尊同时回应未知。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 0 && (s.progression?.limitlessEcho || s.progression?.crazyDemonMap)), effect: (s) => { const progression = ensureProgression(s); progression.threeVenerablesStage = 1; progression.threeVenerablesRoute = "limitless"; progression.limitlessEcho = true; updateRelationship(s, "limitless_demon", { affinity: 12, trust: 10, relation: "三尊战场推演裂缝", event: "以无极推演换主动权" }); modify(s, { insight: 20, will: -16, stability: -18 }); return result("疯魔窟的裂缝落在三尊之间。它没有帮助你击败任何人，却让星宿的推演、巨阳的气运和方源的计算同时出现了一个无法提前填平的空白。", "bad"); } },
+      { label: "让方源保留最后一手", tag: "方源路线", description: "暂不替三尊宣布胜负，把当前局面作为原文收录终点保存下来。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 0), effect: (s) => { const progression = ensureProgression(s); progression.threeVenerablesStage = 1; progression.threeVenerablesRoute = "personal"; modify(s, { insight: 12, will: 10, reputation: 2 }); return result("你把最后一手藏在没有人能完全看懂的地方。三尊战场继续运转，而方源、巨阳与星宿的下一次正面交锋被保留为未完结的悬念。", "warn"); } },
+      { label: "以五域人意牵制星宿，逼巨阳先出手", tag: "原文节点·人意", description: "保存一条人意先手路线，让星宿的推演和巨阳的气运同时失去绝对主动权。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 1 && (s.progression?.humanWillNetwork || s.progression?.paradiseHumanity)), effect: (s) => finishSixthVolume(s, "humanWill") },
+      { label: "让巨阳以气运压住星宿的第一轮推演", tag: "原文节点·气运", description: "把长生天的下注记录为三尊战场条件，不替巨阳写下最终胜负。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 1 && ((s.progression?.giantSunPressure || 0) > 0 || s.progression?.threeVenerablesRoute === "giantSun")), effect: (s) => finishSixthVolume(s, "giantSun") },
+      { label: "让无极裂缝继续逼问三尊", tag: "原文节点·求真", description: "保留疯魔窟的未知，让三尊战场进入无法提前收束的状态。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 1 && (s.progression?.limitlessEcho || s.progression?.threeVenerablesRoute === "limitless")), effect: (s) => finishSixthVolume(s, "limitless") },
+      { label: "记录三尊战场，不替后续胜负落笔", tag: "原文收录终点", description: "以当前局势写入第六卷版本检查点，后续内容等待新的剧情包。", next: "vol6ThreeVenerables", condition: (s) => Boolean(s.progression?.threeVenerablesStage === 1), effect: (s) => finishSixthVolume(s, "balanced") }
+    ]
+  },
   opening: {
     chapter: "第一幕 · 青茅山",
     location: "古月山寨",
@@ -2006,7 +2544,7 @@ const NODES = {
     choices: [
       { label: "回望山寨，留下守住众人的火", tag: "守望", description: "需要声望、人道积累和第一卷关键突破，通向古月守望结局。", condition: (s) => canCloseFirstVolume(s) && s.stats.reputation >= 10 && s.stats.demon <= 8, lockedReason: "第一卷仍缺少关键突破，或你还没有积累足够的人道声望。", effect: (s) => finishEnding(s, "guardian") },
       { label: "与地灵立约，经营一方残月天地", tag: "大爱", description: "拥有福地且完成当前卷突破后才可选择。", condition: (s) => canCloseFirstVolume(s) && Boolean(s.blessedLand), lockedReason: "当前卷的修为与命数还没有走到福地契约可以承受的位置。", effect: (s) => { if (s.blessedLand) s.blessedLand.contract = true; return finishEnding(s, "blessed"); } },
-      { label: "把所有失败重新投入炼道", tag: "九转", description: "第三卷以后才开放，第一卷不会提前进入九转炼道。", condition: (s) => s.volumeState?.current >= 3 && s.stats.rank >= 6 && s.stats.insight >= 10, lockedReason: "九转炼道属于后续卷目，第一、二卷尚未开放。", effect: (s) => { while (s.stats.rank < 9) gainExp(s, s.stats.nextExp, "cultivation"); return finishEnding(s, "refine"); } },
+      { label: "进入原文终点后的九转炼道试场", tag: "九转", description: "只能从第六卷原文收录终点之后进入，九转不再由经验直接灌满。", condition: (s) => Boolean(s.volumeState?.current === 6 && s.progression?.originalEndpointReached && s.stats.rank >= 8), lockedReason: "九转炼道试场需要第六卷原文收录终点，以及八转巅峰底蕴。", effect: (s) => { startNinthTurnRefinement(); return result("你把炼道台从结局边缘重新拖回眼前。九转不会凭空出现，先从炉心的第一道裂纹开始。", "warn"); } },
       { label: "让春秋蝉替你改写一次落点", tag: "逆命", description: "需要当前卷突破完成并持有春秋蝉残蜕。", condition: (s) => canCloseFirstVolume(s) && s.immortalGu.includes("cicadaRemnant") && s.volumeState?.current >= 2, lockedReason: "春秋蝉残蜕与逆命结局要等到第二卷以后才能成立。", effect: (s) => finishEnding(s, "fate") },
       { label: "不回头，带走所有能带走的东西", tag: "魔道", description: "完成当前卷的关键突破后才能离开。", condition: (s) => canCloseFirstVolume(s), lockedReason: "你还没有完成当前卷的关键突破。", effect: (s) => finishEnding(s, "demon") }
     ]
@@ -2024,6 +2562,195 @@ const NODES = {
     ]
   }
 };
+
+const CONTINUATION_NODES = {
+  continuationDawn: {
+    chapter: "独立续写包·界外新局",
+    location: "五域交界·三尊战场余波",
+    meta: "原创续写包 · 第一阶段",
+    title: "三尊战场之后，谁来替新天地命名",
+    intro: (s) => {
+      startContinuationState(s);
+      const progression = ensureProgression(s);
+      return `<p><strong>${CONTINUATION_PACKAGE.title}</strong>：${CONTINUATION_PACKAGE.description}</p><p>三尊的战场没有结束，只是从五域中心移开。气潮沿着界壁消散后的空隙继续流动，新的道标从界外落下，像一枚没有任何尊者签名的种子。</p><p class="scene-emphasis">以下内容是本项目原创续写，不属于原文收录主线。你可以选择阵营，也可以保留无名先手。</p><p>当前状态：${progression.continuationPackStarted ? "续写包已开启" : "等待开启"} · 既有路线：${progression.threeVenerablesRoute || "未定"}。</p>`;
+    },
+    choices: [
+      { label: "让大爱盟接管气潮迁徙线", tag: "原创·人道", description: "把凡人、异人和新生城的撤离线连成第一份新盟约。", next: "continuationFrontier", condition: (s) => Boolean(s.progression?.continuationStage === 0 && (s.progression?.humanWillNetwork || s.progression?.paradiseHumanity)), effect: (s) => advanceContinuation(s, "humanity", 1, "大爱盟", "你没有先问谁有资格统治，只先把气潮迁徙线上每一座还亮着灯的城标出来。新盟约从撤离路线开始，而不是从尊者的印章开始。", "good") },
+      { label: "向气海异人开放新洞天坐标", tag: "原创·异人", description: "让气海老祖和异人洞天接住界外道标，建立共生试验场。", next: "continuationFrontier", condition: (s) => Boolean(s.progression?.continuationStage === 0 && (s.progression?.qihaiAlliance || s.progression?.qihaiTruth)), effect: (s) => advanceContinuation(s, "qihai", 1, "气海异人盟约", "你把界外道标的第一层坐标交给气海老祖，却把最后一层留在公开账册里。异人可以进入新洞天，但任何人都不能独占这条路。", "good") },
+      { label: "以疯魔窟推演追查界外裂缝", tag: "原创·求真", description: "让无极残响继续追问界外道标的来源，接受未知扩大后的风险。", next: "continuationFrontier", condition: (s) => Boolean(s.progression?.continuationStage === 0 && (s.progression?.limitlessEcho || s.progression?.crazyDemonMap)), effect: (s) => advanceContinuation(s, "limitless", 1, "无极推演裂缝", "你没有把道标交给任何一面旗帜，而是把它嵌进疯魔窟的推演裂缝。裂缝没有回答来源，只把更远处的黑暗推到了五域边缘。", "warn") },
+      { label: "以长生天气运购买边界时间", tag: "原创·气运", description: "用巨阳留下的气运筹码换取一段不被界外潮汐吞没的窗口。", next: "continuationFrontier", condition: (s) => Boolean(s.progression?.continuationStage === 0 && ((s.progression?.giantSunPressure || 0) > 0 || s.progression?.venerableRevivalRoute === "giantSun")), effect: (s) => advanceContinuation(s, "giantSun", 1, "长生天气运契约", "你没有把界外道标当成无主之物。长生天以气运买下一段边界时间，代价是所有进入这段时间的人都必须公开自己的下注。", "warn") },
+      { label: "保留无名先手，亲自建立临时阵眼", tag: "原创·独行", description: "不把新天地交给单一阵营，先把几个出口同时保留下来。", next: "continuationFrontier", condition: (s) => s.progression?.continuationStage === 0, effect: (s) => advanceContinuation(s, "personal", 1, "无名先手", "你没有替新天地挑选主人。临时阵眼同时接通气海、疯魔窟、大爱盟和长生天，谁都能来，但谁也不能先把出口封死。", "warn") }
+    ]
+  },
+  continuationFrontier: {
+    chapter: "独立续写包·界外新局",
+    location: "五域边界·界外道标",
+    meta: "原创续写包 · 第二阶段",
+    title: "道标落地，第一批代价也跟着落地",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = { humanity: "大爱盟迁徙线", qihai: "气海共生线", limitless: "无极推演线", giantSun: "长生天气运线", personal: "无名多出口" }[progression.continuationRoute] || "未定";
+      return `<p>界外道标落地后，五域边界出现一片没有旧地图承认的新地带。它可以成为新生城，也可以成为异人洞天、推演裂缝或气运关隘。每种命名都会让另一种可能变得更窄。</p><p>当前路线：${routeText} · 盟约：${progression.continuationPact ? "已建立" : "未建立"} · 道标种子：${progression.continuationSeed ? "已激活" : "未激活"}。</p><p class="scene-emphasis">第二阶段不会直接给予修为。你需要用资源、关系和阵营信誉，决定新地带先保护谁。</p>`;
+    },
+    choices: [
+      { label: "让新生城先活下来", tag: "人道护持", description: "把界外道标变成可迁徙、可救援的新生城。", next: "continuationConvergence", condition: (s) => Boolean(s.progression?.continuationStage === 1 && (s.progression?.continuationRoute === "humanity" || s.progression?.paradiseHumanity)), effect: (s) => { s.inventory.yuan = Math.max(0, s.inventory.yuan - 14); return advanceContinuation(s, "humanity", 2, "新生城盟约", "你先修的不是城墙，而是撤离名单。元石被换成道路和粮仓，界外道标因此有了第一批不会立刻消失的名字。", "good"); } },
+      { label: "接纳异人梦种，打开共生洞天", tag: "异人共生", description: "把道标的一半交给气海异人，换取洞天的共同维护。", next: "continuationConvergence", condition: (s) => Boolean(s.progression?.continuationStage === 1 && (s.progression?.continuationRoute === "qihai" || s.progression?.qihaiAlliance)), effect: (s) => { s.inventory.materials = Math.max(0, s.inventory.materials - 4); return advanceContinuation(s, "qihai", 2, "共生洞天", "梦种在界外道标里生根，气海洞天第一次与五域新地带共享一条呼吸。异人没有获得免死承诺，却获得了共同维护出口的资格。", "good"); } },
+      { label: "把道标嵌入无极推演", tag: "未知扩张", description: "让推演继续向界外延伸，接受新的裂缝可能反过来吞噬五域。", next: "continuationConvergence", condition: (s) => Boolean(s.progression?.continuationStage === 1 && (s.progression?.continuationRoute === "limitless" || s.progression?.limitlessEcho)), effect: (s) => { modify(s, { will: -18, insight: 20, stability: -12 }); return advanceContinuation(s, "limitless", 2, "界外推演", "你把道标推进无极裂缝。裂缝因此变宽，五域也因此看见了更远的天幕；没有人能保证那片天幕下没有新的敌人。", "bad"); } },
+      { label: "公开气运账，换取边界停战", tag: "气运契约", description: "让长生天、天庭和大爱盟共同看见界外道标的收益与代价。", next: "continuationConvergence", condition: (s) => Boolean(s.progression?.continuationStage === 1 && (s.progression?.continuationRoute === "giantSun" || s.progression?.giantSunPressure)), effect: (s) => { modify(s, { reputation: 12, will: -10, insight: 8 }); return advanceContinuation(s, "giantSun", 2, "公开气运账", "你把道标的收益和代价同时写进账册。气运仍然可以下注，但任何阵营都不能再假装看不见被下注者的名字。", "warn"); } },
+      { label: "亲自夺取第一枚界外道标", tag: "无名夺标", description: "不替阵营做决定，先把新地带的主动权握在自己手里。", next: "continuationConvergence", condition: (s) => s.progression?.continuationStage === 1, effect: (s) => { const fight = resolveBattle(s, "界外道标守卫", 468, { exp: 64, merit: 18, materials: 3, yuan: 12 }); if (fight.tone !== "good") return fight; return advanceContinuation(s, "personal", 2, "无名夺标", `${fight.text} 你夺下第一枚道标，却没有立刻出售它。新地带的主动权暂时落在一个没有阵营旗号的人手里。`, "warn"); } }
+    ]
+  },
+  continuationConvergence: {
+    chapter: "独立续写包·界外新局",
+    location: "界外新地带·四方汇流处",
+    meta: "原创续写包 · 第三阶段",
+    title: "新秩序不是终点，而是一次公开的取舍",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      return `<p>四条路线在界外新地带汇流。新生城需要资源，异人需要空间，推演需要未知，气运需要下注。旧时代的尊者仍然能够影响这里，却无法单独替这里命名。</p><p>当前倾向：${progression.continuationFaction || "未定"} · 冲突阶段：${progression.continuationConflictStage} · 阵营契约：${progression.continuationPact ? "已留下代价" : "尚未成立"}。</p><p class="scene-emphasis">第三阶段会把本包路线写成原创结算条件；它不改变第六卷原文收录终点，只为后续原创内容留下接口。</p>`;
+    },
+    choices: [
+      { label: "立下五域新盟约", tag: "原创结算·人道", description: "让迁徙线、异人洞天和新生城共同成为契约的见证者。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 2 && (s.progression?.continuationRoute === "humanity" || s.progression?.paradiseHumanity)), effect: (s) => advanceContinuation(s, "humanity", 3, "五域新盟约", "你把所有愿意留下名字的人召到同一张桌前。盟约不保证彼此善良，只保证每一次扩张都必须留下可以追问的代价。", "good") },
+      { label: "开放异人共生洞天", tag: "原创结算·异人", description: "让异人和人族共同维护界外道标，不再由单一强者保管。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 2 && (s.progression?.continuationRoute === "qihai" || s.progression?.qihaiAlliance)), effect: (s) => advanceContinuation(s, "qihai", 3, "异人共生洞天", "气海老祖打开洞天的第二重门，却把钥匙交给了共同维护者。界外新地带因此不属于人族，也不属于异人，而属于一场还可能失败的共生试验。", "good") },
+      { label: "把界外裂缝交给无极推演", tag: "原创结算·求真", description: "不封闭未知，让新的天幕继续提出无法立刻回答的问题。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 2 && (s.progression?.continuationRoute === "limitless" || s.progression?.limitlessEcho)), effect: (s) => advanceContinuation(s, "limitless", 3, "界外推演裂缝", "你没有把裂缝封成遗迹，而是让它继续生长。后来者可能因此找到路，也可能因此遇见更大的黑暗；这两件事都被写进了包的代价。", "bad") },
+      { label: "把气运边界写成共同契约", tag: "原创结算·气运", description: "让长生天的气运成为公开规则，而不是某一方的私产。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 2 && (s.progression?.continuationRoute === "giantSun" || s.progression?.giantSunPressure)), effect: (s) => advanceContinuation(s, "giantSun", 3, "气运共同契约", "巨阳的气运仍然强大，却第一次被写进一份需要共同签名的边界契约。下注没有消失，只是再也不能隐去代价。", "warn") },
+      { label: "保留多个出口，不替新天地定名", tag: "原创结算·独行", description: "保存气海、推演、大爱盟和长生天的同时存在，等待下一包继续展开。", next: "continuationSettlement", condition: (s) => s.progression?.continuationStage === 2, effect: (s) => advanceContinuation(s, "personal", 3, "无名多出口", "你没有把新地带压缩成一个答案。四个出口同时保留，彼此之间仍有冲突，却也都拥有继续改变自己的机会。", "warn") }
+    ]
+  },
+  continuationSettlement: {
+    chapter: "独立续写包·界外新局",
+    location: "界外新地带·原创结算点",
+    meta: "原创续写包 · 第一包结算",
+    title: "把这一包故事交给下一次选择",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = { humanity: "五域新盟约", qihai: "异人共生洞天", limitless: "界外推演裂缝", giantSun: "气运共同契约", personal: "无名多出口" }[progression.continuationRoute] || "未定";
+      return `<p>界外道标已经不再是无主的种子。它被写进一条盟约、一座洞天、一条裂缝、一份气运契约，或几个同时存在的出口。</p><p>本包路线：${routeText} · 原文终点：保持不变 · 原创结算：${progression.continuationStage >= 3 ? "已准备" : "未准备"}。</p><p class="scene-emphasis">这是独立续写包第一包的结算页。结算只记录原创世界状态，不把本包内容追认成原文剧情。</p>`;
+    },
+    choices: [
+      { label: "完成独立续写包·五域新盟约", tag: "原创结算", description: "以人道路线保存第一包的结算状态。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 3 && s.progression?.continuationRoute === "humanity"), effect: (s) => finishContinuationPackage(s, "humanity") },
+      { label: "完成独立续写包·异人共生洞天", tag: "原创结算", description: "以异人路线保存第一包的结算状态。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 3 && s.progression?.continuationRoute === "qihai"), effect: (s) => finishContinuationPackage(s, "qihai") },
+      { label: "完成独立续写包·界外推演裂缝", tag: "原创结算", description: "以求真路线保存第一包的结算状态。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 3 && s.progression?.continuationRoute === "limitless"), effect: (s) => finishContinuationPackage(s, "limitless") },
+      { label: "完成独立续写包·气运共同契约", tag: "原创结算", description: "以气运路线保存第一包的结算状态。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 3 && s.progression?.continuationRoute === "giantSun"), effect: (s) => finishContinuationPackage(s, "giantSun") },
+      { label: "完成独立续写包·无名多出口", tag: "原创结算", description: "保留多路线接口，等待下一包继续扩展。", next: "continuationSettlement", condition: (s) => Boolean(s.progression?.continuationStage === 3 && s.progression?.continuationRoute === "personal"), effect: (s) => finishContinuationPackage(s, "personal") }
+    ]
+  }
+};
+
+const CONTINUATION_PACKAGE_2_NODES = {
+  continuation2Dawn: {
+    chapter: "独立续写包·边界回响",
+    location: "五域交界·第二道标前",
+    meta: "原创续写包第二包 · 第一阶段",
+    title: "第一道标留下的，不只是秩序",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = { humanity: "五域新盟约", qihai: "异人共生洞天", limitless: "界外推演裂缝", giantSun: "气运共同契约", personal: "无名多出口" }[progression.continuationOutcome] || "未定";
+      return `<p><strong>${CONTINUATION_PACKAGE_2.title}</strong>：${CONTINUATION_PACKAGE_2.description}</p><p>第一包结算后的新秩序还没有稳定。第二枚界外道标沿着第一枚留下的边界回声落下，它没有选择主人，只把所有旧路线的代价重新放大。</p><p>第一包路线：${routeText} · 第二包状态：${progression.continuationPack2Started ? "已开启" : "等待开启"}。</p><p class="scene-emphasis">以下内容仍是本项目原创续写，不属于原文收录主线，也不改变第六卷原文终点。</p>`;
+    },
+    choices: [
+      { label: "把第二道标交给五域共治议席", tag: "原创·人道", description: "让第一包的盟约面对一次真正的边界修订。", next: "continuation2Trial", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 0 && (s.progression?.continuationOutcome === "humanity" || s.progression?.humanWillNetwork || s.progression?.paradiseHumanity)), effect: (s) => advanceContinuationPackage2(s, "humanity", 1, "五域共治议席", "你没有把第二道标当成第一包的附属品，而是把它交给一张需要不断补写名字的议席表。共治从承诺变成了每天都要重新协商的工作。", "good") },
+      { label: "让气海洞天接住第二道标回声", tag: "原创·异人", description: "把新道标放进共生洞天，观察洞天能否承受五域的目光。", next: "continuation2Trial", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 0 && (s.progression?.continuationOutcome === "qihai" || s.progression?.qihaiAlliance || s.progression?.qihaiTruth)), effect: (s) => advanceContinuationPackage2(s, "qihai", 1, "气海回声议约", "气海洞天打开一条新的呼吸孔。你把第二道标放进去，却把洞天的维护权写成轮换制，避免共生再次变成某一位强者的私产。", "good") },
+      { label: "沿无极裂缝追踪第二道标", tag: "原创·求真", description: "接受第二道标可能不是一枚道标，而是一组正在分裂的问题。", next: "continuation2Trial", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 0 && (s.progression?.continuationOutcome === "limitless" || s.progression?.limitlessEcho || s.progression?.crazyDemonMap)), effect: (s) => advanceContinuationPackage2(s, "limitless", 1, "第二道标推演线", "你沿着无极裂缝追上第二道标。它没有被炼成钥匙，反而在靠近时分出几种互相矛盾的可能。", "warn") },
+      { label: "用气运账买下第二道标的时间", tag: "原创·气运", description: "把长生天的气运契约再向边界推进一步。", next: "continuation2Trial", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 0 && (s.progression?.continuationOutcome === "giantSun" || s.progression?.giantSunPressure || s.progression?.venerableRevivalRoute === "giantSun")), effect: (s) => advanceContinuationPackage2(s, "giantSun", 1, "边界气运税契", "长生天的气运买下一段边界时间。你要求所有进入这段时间的人公开下注，第二道标因此没有被任何一方悄悄带走。", "warn") },
+      { label: "保留第二道标，先听完所有回声", tag: "原创·独行", description: "不替任何阵营决定第二包的主人，把冲突推迟到下一阶段。", next: "continuation2Trial", condition: (s) => s.progression?.continuationPack2Stage === 0, effect: (s) => advanceContinuationPackage2(s, "personal", 1, "无名回声中枢", "你没有立刻给第二道标命名。五条旧路线的回声同时留在边界上，谁都能发言，却谁都不能先把其他声音抹去。", "warn") }
+    ]
+  },
+  continuation2Trial: {
+    chapter: "独立续写包·边界回响",
+    location: "界外新地带·第二道标试场",
+    meta: "原创续写包第二包 · 第二阶段",
+    title: "第二道标要求你先承担，再谈扩张",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      return `<p>第二道标落地后，第一包留下的秩序开始互相拉扯。它可以成为共治边界，也可以成为洞天、裂缝、气运账或无名中枢，但每种选择都会让另一种出口变窄。</p><p>当前路线：${progression.continuationPack2Faction || "未定"} · 试炼次数：${progression.continuationPack2TrialCount} · 契约：${progression.continuationPack2Contract ? "已留下代价" : "未成立"}。</p><p class="scene-emphasis">第二阶段不直接给予修为。资源、关系、声望和空窍稳定，才是这一包真正的推进条件。</p>`;
+    },
+    choices: [
+      { label: "用元石修建共治边界", tag: "人道护持", description: "消耗 20 元石，把第二道标变成可被多方检查的城市边界。", next: "continuation2Convergence", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 1 && s.progression?.continuationPack2Route === "humanity" && s.inventory.yuan >= 20), effect: (s) => { s.inventory.yuan -= 20; modify(s, { reputation: 14, will: -6, insight: 8 }); return advanceContinuationPackage2(s, "humanity", 2, "共治边界", "你先修的不是高墙，而是一套公开账。第二道标的每一寸扩张都必须留下谁被保护、谁被迫迁移的记录。", "good"); } },
+      { label: "让异人轮换维护洞天", tag: "异人共生", description: "消耗 5 蛊材，让气海回声不再由单一强者守护。", next: "continuation2Convergence", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 1 && s.progression?.continuationPack2Route === "qihai" && s.inventory.materials >= 5), effect: (s) => { s.inventory.materials -= 5; modify(s, { stability: -10, will: 14, reputation: 8 }); return advanceContinuationPackage2(s, "qihai", 2, "轮换洞天", "洞天钥匙在不同族群之间轮换。每一次交接都可能出错，却也让共生第一次不再依赖某一个人的善意。", "good"); } },
+      { label: "接受第二道标裂变", tag: "未知扩张", description: "以 20 点洞察换取更多出口，同时承受未知扩大后的反噬。", next: "continuation2Convergence", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 1 && s.progression?.continuationPack2Route === "limitless" && s.stats.insight >= 20), effect: (s) => { modify(s, { insight: 20, will: -18, stability: -14 }); return advanceContinuationPackage2(s, "limitless", 2, "第二道标裂变", "第二道标裂成三种互不承认的答案。你保留了它们，也等于把三种潜在灾难一并留在五域之外。", "bad"); } },
+      { label: "公开边界气运税契", tag: "气运契约", description: "消耗 16 元石，把气运收益与受损者同时写进账册。", next: "continuation2Convergence", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 1 && s.progression?.continuationPack2Route === "giantSun" && s.inventory.yuan >= 16), effect: (s) => { s.inventory.yuan -= 16; modify(s, { reputation: 16, will: -12, insight: 10 }); return advanceContinuationPackage2(s, "giantSun", 2, "公开税契", "气运仍然可以下注，但账册开始记录每个下注者没有看见的那一面。长生天因此获得了收益，也失去了隐瞒代价的便利。", "warn"); } },
+      { label: "让多个出口互相校验", tag: "无名试炼", description: "消耗 8 点心志，保留所有路线的退路。", next: "continuation2Convergence", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 1 && s.stats.will >= 8), effect: (s) => { modify(s, { will: -8, insight: 16, reputation: 4 }); return advanceContinuationPackage2(s, "personal", 2, "多出口校验", "你把四种阵营方案同时放上桌，让它们互相暴露漏洞。没有人得到完整胜利，但第二道标暂时没有被任何一条路线吞掉。", "warn"); } }
+    ]
+  },
+  continuation2Convergence: {
+    chapter: "独立续写包·边界回响",
+    location: "五域交界·第二道标汇流处",
+    meta: "原创续写包第二包 · 第三阶段",
+    title: "一条边界要如何允许下一条边界存在",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      return `<p>第二道标已经完成第一次试炼。它不再等待主人，而要求所有参与者回答一个更难的问题：如果下一次界外潮汐带来新的边界，谁有权决定它不能进入？</p><p>当前倾向：${progression.continuationPack2Faction || "未定"} · 旧秩序冲突：${progression.continuationConflictStage || 0} · 第二道标试炼：${progression.continuationPack2TrialCount} 次。</p><p class="scene-emphasis">第三阶段会把第二包的状态写成原创结算条件，但仍不会把任何内容追认成原文剧情。</p>`;
+    },
+    choices: [
+      { label: "建立五域边界议席", tag: "原创结算·人道", description: "让所有受影响者拥有修改规则的席位。", next: "continuation2Settlement", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 2 && s.progression?.continuationPack2Route === "humanity"), effect: (s) => advanceContinuationPackage2(s, "humanity", 3, "五域边界议席", "你没有把边界交给最强者，而是给每个受影响者留下修改规则的席位。议席不保证共识，却让沉默不再被误认为同意。", "good") },
+      { label: "让气海成为开放试错区", tag: "原创结算·异人", description: "把第二道标的风险与维护权同时交给共生洞天。", next: "continuation2Settlement", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 2 && s.progression?.continuationPack2Route === "qihai"), effect: (s) => advanceContinuationPackage2(s, "qihai", 3, "开放试错区", "气海洞天没有承诺永远安全，只承诺每次失败都公开原因。异人与人族共同承担风险，也共同拥有关闭或重开的权利。", "good") },
+      { label: "把三种裂变答案同时留下", tag: "原创结算·求真", description: "不封闭第二道标，让未知继续拥有提出问题的资格。", next: "continuation2Settlement", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 2 && s.progression?.continuationPack2Route === "limitless"), effect: (s) => advanceContinuationPackage2(s, "limitless", 3, "三重裂变答案", "你把三种裂变答案同时留下。后来者可能因此找到新的道路，也可能因此遇见新的敌人，两种可能都被写进了边界的责任。", "bad") },
+      { label: "把气运税契交给共同见证", tag: "原创结算·气运", description: "让长生天的规则接受五域共同查验。", next: "continuation2Settlement", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 2 && s.progression?.continuationPack2Route === "giantSun"), effect: (s) => advanceContinuationPackage2(s, "giantSun", 3, "共同见证税契", "巨阳的气运仍然强大，却第一次需要在共同见证下运行。下注没有消失，隐瞒代价的权力先消失了。", "warn") },
+      { label: "让第二道标保持无名", tag: "原创结算·独行", description: "保存所有退路，等下一包继续回答边界之外的问题。", next: "continuation2Settlement", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 2), effect: (s) => advanceContinuationPackage2(s, "personal", 3, "无名边界", "你没有替第二道标选择主人。所有出口仍然互相听见，冲突没有被消灭，却也没有被某个名字提前封死。", "warn") }
+    ]
+  },
+  continuation2Settlement: {
+    chapter: "独立续写包·边界回响",
+    location: "界外新地带·第二包结算点",
+    meta: "原创续写包第二包 · 结算",
+    title: "第二道标把责任交还给后来者",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = { humanity: "五域共治边界", qihai: "气海回声", limitless: "第二道标裂变", giantSun: "气运新税契", personal: "无名回声" }[progression.continuationPack2Route] || "未定";
+      return `<p>第二道标已经完成一次可追问的落地。它没有替五域创造一个永远正确的答案，只把路线、代价和下一次改写规则的资格同时保存下来。</p><p>本包路线：${routeText} · 第一包：已完成 · 原文收录终点：保持不变 · 第二包结算：${progression.continuationPack2Stage >= 3 ? "已准备" : "未准备"}。</p><p class="scene-emphasis">这是独立续写包第二包的原创结算页，不属于原文收录主线。</p>`;
+    },
+    choices: [
+      { label: "完成第二包·五域共治边界", tag: "原创结算", description: "保存人道路线的第二包结算。", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 3 && s.progression?.continuationPack2Route === "humanity"), effect: (s) => finishContinuationPackage2(s, "humanity") },
+      { label: "完成第二包·气海回声", tag: "原创结算", description: "保存异人共生路线的第二包结算。", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 3 && s.progression?.continuationPack2Route === "qihai"), effect: (s) => finishContinuationPackage2(s, "qihai") },
+      { label: "完成第二包·第二道标裂变", tag: "原创结算", description: "保存求真路线的第二包结算。", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 3 && s.progression?.continuationPack2Route === "limitless"), effect: (s) => finishContinuationPackage2(s, "limitless") },
+      { label: "完成第二包·气运新税契", tag: "原创结算", description: "保存气运路线的第二包结算。", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 3 && s.progression?.continuationPack2Route === "giantSun"), effect: (s) => finishContinuationPackage2(s, "giantSun") },
+      { label: "完成第二包·无名回声", tag: "原创结算", description: "保存独行路线的第二包结算。", condition: (s) => Boolean(s.progression?.continuationPack2Stage === 3 && s.progression?.continuationPack2Route === "personal"), effect: (s) => finishContinuationPackage2(s, "personal") }
+    ]
+  }
+};
+
+const NINTH_REFINEMENT_NODES = {
+  ninthRefinementDawn: {
+    chapter: "原创炼道试场·九转边界",
+    location: "五域之外·万道熔炉",
+    meta: "原文收录终点之后 · 九转炼道第一阶段",
+    title: "八转巅峰之后，先问炉心能否承受你的名字",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      return `<p>三尊战场的悬念没有被你改写。你只是沿着原文收录终点之外的一条原创裂缝，找到一座没有尊者署名的万道熔炉。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]} · 炉温：${progression.ninthTurnRefinementHeat} · 失败次数：${progression.ninthTurnRefinementFailureCount}。</p><p class="scene-emphasis">九转炼道不是普通经验奖励。它需要路线、资源、洞察、空窍稳定和一次愿意承担反噬的决定。</p>`;
+    },
+    choices: [
+      { label: "以无极残响清理第一炉", tag: "求真炼道", description: "以疯魔窟的未完成推演校准炉心，接受未知反噬。", next: "ninthRefinementCrucible", condition: (s) => Boolean(s.progression?.limitlessEcho || s.progression?.crazyDemonMap), effect: (s) => beginNinthTurnRefinement(s, "limitless", "limitless", { yuan: 18, materials: 4, heat: 24, effect: { insight: 12, will: -16, stability: -10 } }, "无极残响穿过炉壁。它没有告诉你九转是什么，只逼你先承认自己无法控制所有变量。", "bad") },
+      { label: "以人意盟约稳住炉心", tag: "人道炼道", description: "让众生选择成为炉火的缓冲层，代价是你要分出自己的心志。", next: "ninthRefinementCrucible", condition: (s) => Boolean(s.progression?.humanWillNetwork || s.progression?.paradiseHumanity), effect: (s) => beginNinthTurnRefinement(s, "humanity", "humanity", { yuan: 14, materials: 6, heat: 22, effect: { reputation: 10, will: -10, stability: -8 } }, "大爱盟没有替你炼成九转，只把每一个被影响者的名字压进炉心，让炼道不再只是一个人的胜负。", "good") },
+      { label: "以巨阳气运压住第一轮反噬", tag: "气运炼道", description: "借长生天气运换取短暂稳定，之后必须偿还公开的代价。", next: "ninthRefinementCrucible", condition: (s) => Boolean((s.progression?.giantSunPressure || 0) > 0 || s.progression?.venerableRevivalRoute === "giantSun"), effect: (s) => beginNinthTurnRefinement(s, "giantSun", "giantSun", { yuan: 20, materials: 3, heat: 26, effect: { insight: 10, will: -14, stability: -12, reputation: -4 } }, "长生天把气运压在炉口。炉火暂时听话，却把每一分稳定都记成了未来必须公开偿还的账。", "warn") },
+      { label: "以自身为炉，独行开火", tag: "独行炼道", description: "需要高洞察与完整资源，失败会直接损伤气血和空窍。", next: "ninthRefinementCrucible", condition: (s) => s.stats.insight >= 120, effect: (s) => beginNinthTurnRefinement(s, "personal", "personal", { yuan: 26, materials: 8, heat: 30, effect: { health: -20, will: -18, stability: -14, insight: 8 } }, "你没有借任何尊者的手。自己的经历、失败和没有说出口的答案一起落进炉心，火焰因此变得最危险，也最像你。", "bad") },
+      { label: "暂时离开万道熔炉", tag: "保留火种", description: "不改写原文收录终点，等待下一次准备完成后再来。", effect: (s) => { restoreNinthTurnRefinementEnding(s); return result("你没有把八转巅峰押进一座陌生的炉子。万道熔炉没有熄灭，九转边界仍在等你。", "warn"); } }
+    ]
+  },
+  ninthRefinementCrucible: {
+    chapter: "原创炼道试场·九转边界",
+    location: "五域之外·万道熔炉",
+    meta: "原文收录终点之后 · 九转炼道第二阶段",
+    title: "炉火不替你决定，反噬会",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const stageText = progression.ninthTurnRefinementStage === 2 ? "九转雏形已成，等待最后承受" : "第一轮火候尚在试探";
+      return `<p>炉心把不同道痕压成同一瞬间。任何一条路线都不能单独解决问题：人意能缓冲反噬，却不能代替洞察；气运能购买时间，却不能替你承担失败。</p><p>${stageText} · 炉温：${progression.ninthTurnRefinementHeat} · 当前路线：${progression.ninthTurnRefinementRoute || "未定"} · 空窍稳定：${s.aperture.stability}%。</p><p class="scene-emphasis">普通闭关和剧情经验不会跳过这里。你可以反复试炉，但每次试错都会留下真实代价。</p>`;
+    },
+    choices: [
+      { label: "把三道标炼成九转雏形", tag: "炼道核心", description: "需要洞察、仙材、元石、空窍稳定和足够炉温。", next: "ninthRefinementCrucible", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 1), effect: (s) => forgeNinthTurnEmbryo(s) },
+      { label: "用失败反推下一炉火候", tag: "试错", description: "消耗资源换取洞察，失败次数会提高后续风险。", next: "ninthRefinementCrucible", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 1 && s.inventory.yuan >= 10 && s.inventory.materials >= 3), effect: (s) => { const progression = ensureProgression(s); s.inventory.yuan -= 10; s.inventory.materials -= 3; progression.ninthTurnRefinementFailureCount += 1; progression.ninthTurnRefinementHeat += 8; modify(s, { insight: 12, will: -8, stability: -10 }); return result("炉心在失败中裂开一线。你没有得到九转雏形，却看见了下一次不能重走的错误。", "warn"); } },
+      { label: "承受九转反噬，完成炼道飞升", tag: "九转初阶", description: "需要九转雏形、八转巅峰和最后一轮资源准备。", next: "ending", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 2 && s.progression?.ninthTurnRefinementRoute === "humanity"), effect: (s) => finishNinthTurnRefinement(s, "humanity") },
+      { label: "把九转成果交给无极推演", tag: "九转·求真", description: "让九转成果成为界外推演的第一枚稳定变量。", next: "ending", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 2 && s.progression?.ninthTurnRefinementRoute === "limitless"), effect: (s) => finishNinthTurnRefinement(s, "limitless") },
+      { label: "把九转成果藏在自己手里", tag: "九转·独行", description: "不替任何阵营解释九转，只让成果回到自己的命里。", next: "ending", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 2), effect: (s) => finishNinthTurnRefinement(s, "personal") },
+      { label: "封存九转雏形，保留下一炉", tag: "保留火种", description: "不突破，暂时把九转雏形保存为后续原创内容接口。", next: "ending", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage === 2), effect: (s) => sealNinthTurnEmbryo(s) },
+      { label: "退出试场，保留原文终点", tag: "返回", description: "不完成九转炼道，回到进入试场前的结算页。", next: "ending", condition: (s) => Boolean(s.progression?.ninthTurnRefinementStage >= 1), effect: (s) => { restoreNinthTurnRefinementEnding(s); return result("你把炉火留在身后，三尊战场的原文收录终点没有被改写。", "warn"); } }
+    ]
+  }
+};
+
+Object.assign(NODES, CONTINUATION_NODES, CONTINUATION_PACKAGE_2_NODES, NINTH_REFINEMENT_NODES);
 
 const ROLE_NODE_IDS = ["opening", "awakening", "firstGu"];
 ROLE_NODE_IDS.forEach((nodeId) => {
@@ -2246,15 +2973,20 @@ function fuseSelected() {
 }
 
 function cultivate() {
-  if (state.inventory.yuan < 4) {
+  const volume = state.volumeState?.current || 1;
+  const cost = volume === 6 ? 12 : 4;
+  if (state.inventory.yuan < cost) {
     pushLog("元石不足，无法维持闭关。", "warn");
     render();
     return;
   }
-  state.inventory.yuan -= 4;
-  modify(state, { primeval: 10, will: 5, insight: 1 });
+  state.inventory.yuan -= cost;
+  const gains = volume === 6 ? { primeval: 7, will: 3, insight: 1 } : { primeval: 10, will: 5, insight: 1 };
+  modify(state, gains);
   gainExp(state, 10, "cultivation");
-  pushLog("你闭关一轮，元海重新变得平滑，只推进当前阶段的积累，不能绕过卷内突破条件。", "good");
+  pushLog(volume === 6
+    ? "你在气潮余波中闭关一轮，先稳住仙窍裂纹。第六卷闭关消耗更高，只推进当前阶段的积累，不能替代九转炼道条件。"
+    : "你闭关一轮，元海重新变得平滑，只推进当前阶段的积累，不能绕过卷内突破条件。", volume === 6 ? "warn" : "good");
   checkAchievements();
   saveState(false);
   render();
@@ -2423,16 +3155,43 @@ function renderScene() {
     const canContinue = (nextVolume === 2 && state.lastCompletedVolume === 1)
       || (nextVolume === 3 && state.lastCompletedVolume === 2)
       || (nextVolume === 4 && state.lastCompletedVolume === 3)
-      || (nextVolume === 5 && state.lastCompletedVolume === 4);
+      || (nextVolume === 5 && state.lastCompletedVolume === 4)
+      || (nextVolume === 6 && state.lastCompletedVolume === 5);
     const continuation = canContinue
       ? `<button class="choice-button" data-action="continueVolume"><span class="choice-number">→</span><span class="choice-content"><strong>进入第${nextVolume}卷 · ${escapeHtml(nextVolumeInfo?.subtitle || "下一段旅程")}</strong><small>继承本局的角色、资源、关系和上一卷战后状态。</small></span><span class="choice-tag">续卷</span></button>`
       : "";
+    const canStartContinuation = Boolean(state.progression?.originalEndpointReached && state.lastCompletedVolume === 6 && !state.progression?.continuationEndpoint);
+    const continuationPackageButton = canStartContinuation
+      ? `<button class="choice-button" data-action="startContinuation"><span class="choice-number">✦</span><span class="choice-content"><strong>${escapeHtml(CONTINUATION_PACKAGE.title)}</strong><small>${escapeHtml(CONTINUATION_PACKAGE.label)} · 从三尊战场余波开始新的原创分支。</small></span><span class="choice-tag">原创续写</span></button>`
+      : "";
+    const canStartContinuation2 = Boolean(state.progression?.originalEndpointReached && state.lastCompletedVolume === 6 && state.progression?.continuationEndpoint && !state.progression?.continuationPack2Endpoint);
+    const continuationPackage2Button = canStartContinuation2
+      ? `<button class="choice-button" data-action="startContinuation2"><span class="choice-number">✦</span><span class="choice-content"><strong>${escapeHtml(CONTINUATION_PACKAGE_2.title)}</strong><small>${escapeHtml(CONTINUATION_PACKAGE_2.label)} · 承接第一包的第二道标与边界回响。</small></span><span class="choice-tag">原创续写</span></button>`
+      : "";
+    const canStartNinthRefinement = Boolean(state.progression?.originalEndpointReached && state.lastCompletedVolume === 6 && state.stats.rank >= 8 && !state.progression?.ninthTurnRefinementComplete);
+    const ninthRefinementButton = canStartNinthRefinement
+      ? `<button class="choice-button" data-action="startNinthRefinement"><span class="choice-number">✦</span><span class="choice-content"><strong>九转炼道试场·万道熔炉</strong><small>原创玩法，不改变第六卷原文收录终点；需要八转巅峰、资源和真实炼道代价。</small></span><span class="choice-tag">原创炼道</span></button>`
+      : "";
+    const packageStatus = state.progression?.continuationPack2Endpoint
+      ? ` · ${CONTINUATION_PACKAGE_2.title}已完成`
+      : state.progression?.continuationPack2Started
+        ? ` · ${CONTINUATION_PACKAGE_2.title}进行中`
+        : state.progression?.continuationEndpoint
+          ? ` · ${CONTINUATION_PACKAGE.title}已完成`
+          : state.progression?.continuationPackStarted
+            ? ` · ${CONTINUATION_PACKAGE.title}进行中`
+            : "";
+    const refinementStatus = state.progression?.ninthTurnRefinementComplete
+      ? " · 原创九转炼道已完成"
+      : state.progression?.ninthTurnRefinementStarted
+        ? " · 原创九转炼道进行中"
+        : "";
     $("#locationValue").textContent = state.location;
     $("#locationMeta").textContent = "本轮旅程 · 结局已落子";
     $("#chapterKicker").textContent = "终局 · 多分支结局";
     $("#sceneTitle").textContent = state.ending.title;
-    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p><p class="scene-emphasis">六卷进度：已完成第 ${state.lastCompletedVolume || 1} 卷，当前开放第 ${state.volumeState?.current || 1} 卷。NPC 独立结局达成：${independentEndings} 个。</p>`;
-    $("#choices").innerHTML = `${continuation}<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
+    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p><p class="scene-emphasis">六卷进度：已完成第 ${state.lastCompletedVolume || 1} 卷，当前开放第 ${state.volumeState?.current || 1} 卷${packageStatus}${refinementStatus}。NPC 独立结局达成：${independentEndings} 个。</p>`;
+    $("#choices").innerHTML = `${continuation}${continuationPackageButton}${continuationPackage2Button}${ninthRefinementButton}<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
     const banner = $("#endingBanner");
     banner.classList.remove("hidden");
     banner.innerHTML = `<h3>${escapeHtml(state.ending.title)}</h3><p>${escapeHtml(state.ending.subtitle)}</p><span class="ending-meta">${escapeHtml(state.ending.tone)} · NPC 独立结局 ${independentEndings} 个 · 已解锁成就 ${state.achievements.length} / ${ACHIEVEMENTS.length}</span>`;
@@ -2640,6 +3399,9 @@ document.addEventListener("click", (event) => {
   if (name === "load") loadSavedGame();
   if (name === "newGame") openCharacterSelect();
   if (name === "continueVolume") continueVolume();
+  if (name === "startContinuation") startContinuationPackage();
+  if (name === "startContinuation2") startContinuationPackage2();
+  if (name === "startNinthRefinement") startNinthTurnRefinement();
   if (name === "applyName") applyName();
   if (name === "rest") rest();
   if (name === "cultivate") cultivate();
