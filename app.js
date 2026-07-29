@@ -44,7 +44,57 @@ function ensureProgression(s) {
     breakthroughPrepCount: 0,
     immortalZombie: false,
     wisdomGuSupport: false,
-    ...(s.progression || {})
+    wisdomDeductions: 0,
+    zombieAlliance: false,
+    immortalEconomyReady: false,
+    thirdVolumeAftermath: false,
+    shadowSectTrust: 0,
+    dreamRealmContact: false,
+    supremeFetusClue: false,
+    immortalBodyReady: false,
+    yitianBattleStarted: false,
+    yitianBattleWon: false,
+    yitianBattleRoute: null,
+    bodySwapRoute: null,
+    bodySwapCompleted: false,
+    supremeImmortalBody: false,
+    volume4BodyExit: false,
+    fourthVolumeRoute: null,
+    fifthVolumeEntry: false,
+    shadowSuccession: false,
+    supremeApertureAwakened: false,
+    heavenCourtPursuit: false,
+    fateWarPrepared: false,
+    humanWillNetwork: 0,
+    fifthVolumeMiddleStarted: false,
+    blackFanCaveEntered: false,
+    blackFanInheritance: false,
+    reverseRiverRoute: null,
+    persistenceGuClue: false,
+    wuYiSeaIdentity: null,
+    wuYiDreamEntry: false,
+     shadowInheritanceRoute: null,
+     shadowSectLegacy: false,
+     fifthVolumeLateStarted: false,
+     superDreamStage: 0,
+     superDreamRoute: null,
+     superDreamComplete: false,
+     superDreamFailureCount: 0,
+     dragonPalaceEntered: false,
+     dragonPalaceRoute: null,
+     dragonPalaceInheritance: false,
+     wuShuaiAwakened: false,
+     qihaiContact: false,
+     qihaiRoute: null,
+     qihaiAlliance: false,
+     qihaiTruth: false,
+     fateWarStage: 0,
+     fateWarRoute: null,
+     redLotusEcho: false,
+     fateGuDestroyed: false,
+     fiveRegionBarrierBroken: false,
+     fifthVolumeComplete: false,
+     ...(s.progression || {})
   };
   s.progression.milestones = s.progression.milestones || [];
   s.progression.breakthroughPrepCount = s.progression.breakthroughPrepCount || 0;
@@ -131,7 +181,12 @@ const NPC_CATALOG = {
   weiyang: { id: "weiyang", name: "魏央", avatar: "魏", faction: "商家城·护卫", stance: "可靠审慎", text: "他会先观察你如何对待弱者，再决定是否把后背交给你。" },
   heiloulan: { id: "heiloulan", name: "黑楼兰", avatar: "黑", faction: "北原·黑家与王庭", stance: "复仇强硬", text: "她把王庭当作复仇的棋盘，也把每一名盟友的底线记在心里。" },
   taibai_yunsheng: { id: "taibai_yunsheng", name: "太白云生", avatar: "白", faction: "北原·散修", stance: "守护中立", text: "他不愿用别人的死换自己的仙途，却总被局势逼着选择先救谁。" },
-  mo_ya: { id: "mo_ya", name: "墨瑶意志", avatar: "墨", faction: "真阳楼·残意", stance: "执念利用", text: "她藏在真传与楼层之间，愿意用半真半假的记忆换取一次重见天日。" }
+  mo_ya: { id: "mo_ya", name: "墨瑶意志", avatar: "墨", faction: "真阳楼·残意", stance: "执念利用", text: "她藏在真传与楼层之间，愿意用半真半假的记忆换取一次重见天日。" },
+  yingwuxie: { id: "yingwuxie", name: "影无邪", avatar: "影", faction: "影宗·魂道分魂", stance: "宿命筹谋", text: "他不把自己当作一个完整的人，只把每一段残魂都当作可以继续完成的任务。" },
+  wushuai: { id: "wushuai", name: "吴帅", avatar: "帅", faction: "东海·龙宫", stance: "梦道谋局", text: "他把龙宫当作一场等待醒来的梦，也把异人和人族的未来拆成可以重新组合的分身。" },
+  qihai_ancestor: { id: "qihai_ancestor", name: "气海老祖", avatar: "气", faction: "东海·气海洞天", stance: "异人共主", text: "他以气海为名聚拢异人，却不愿让任何人看清自己究竟代表哪一方天地。" },
+  longgong: { id: "longgong", name: "龙公", avatar: "龙", faction: "天庭·龙公", stance: "宿命守门", text: "他相信宿命应当归位，也相信自己可以替天地承担所有不容失败的命令。" },
+  fengjiuge: { id: "fengjiuge", name: "凤九歌", avatar: "凤", faction: "中洲·凤九歌", stance: "歌道观世", text: "他的歌声能替天庭压住一场战局，也能在某个无人注意的音节里留下自己的判断。" }
 };
 
 const START_RELATIONSHIPS = {
@@ -181,10 +236,19 @@ const VOLUME_QUESTS = {
   volume2_three_kings: { id: "volume2_three_kings", title: "三王传承与狐仙福地", type: "卷主线", volume: 2, npcId: "bainingbing", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "完成三王传承竞争，取得狐仙福地的稳定入口。", reward: "力道路线、定仙游与福地经营", unlockText: "完成商队出山", expiresAfter: null },
   volume3_wangting: { id: "volume3_wangting", title: "常山阴的王庭棋局", type: "卷主线", volume: 3, npcId: "weiyang", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在北原建立常山阴身份，处理部落、王庭和个人真名的冲突。", reward: "北原身份与战争声望", unlockText: "取得狐仙福地入口", expiresAfter: null },
   volume3_true_sun: { id: "volume3_true_sun", title: "真阳楼崩解", type: "卷主线", volume: 3, npcId: "tie_ruonan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在多方争夺中摧毁八十八角真阳楼，选择公开、偷取或牺牲。", reward: "六转仙僵与智慧蛊助力", unlockText: "完成王庭棋局", expiresAfter: null },
+  volume3_immortal_economy: { id: "volume3_immortal_economy", title: "仙僵资源账", type: "支线", volume: 3, npcId: "mo_ya", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在仙窍失去生机后，建立一条可以持续供养智慧蛊和仙僵之身的资源线。", reward: "智道推演、僵盟契约或福地供养状态", unlockText: "完成仙僵化", expiresAfter: null },
   volume4_shadow: { id: "volume4_shadow", title: "影宗与仙僵困局", type: "卷主线", volume: 4, npcId: "fangyuan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "处理僵盟、梦境和影宗残部的交易，找到摆脱仙僵的解法。", reward: "至尊仙胎蛊线索", unlockText: "真阳楼战后存档", expiresAfter: null },
   volume4_immortal_body: { id: "volume4_immortal_body", title: "义天山换身", type: "卷主线", volume: 4, npcId: "bainingbing", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在义天山大战中完成至尊仙胎蛊夺取与身体置换。", reward: "至尊仙体与影宗追杀状态", unlockText: "完成影宗与仙僵困局", expiresAfter: null },
   volume5_fate_war: { id: "volume5_fate_war", title: "宿命终战", type: "卷主线", volume: 5, npcId: "tie_ruonan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "组织五域人意，承受天意与天庭围剿，推动宿命蛊毁灭。", reward: "五域界壁消散与第六卷入口", unlockText: "拥有至尊仙体", expiresAfter: null },
   volume5_human_will: { id: "volume5_human_will", title: "五域人意盟约", type: "支线", volume: 5, npcId: "shangxinci", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "用救援、交易和阵营信誉建立跨域人意网络。", reward: "NPC 生存率与大爱盟分支", unlockText: "宿命终战进行中", expiresAfter: null },
+  volume5_black_fan: { id: "volume5_black_fan", title: "黑凡洞天与楚度", type: "卷主线", volume: 5, npcId: "heiloulan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "取得黑凡真传的资源与宙道线索，决定以洞天、楚度或北原盟约进入下一段战争。", reward: "黑凡洞天资源点与宙道线索", unlockText: "第五卷入口开放", expiresAfter: null },
+  volume5_reverse_river: { id: "volume5_reverse_river", title: "逆流河与坚持蛊", type: "支线", volume: 5, npcId: "taibai_yunsheng", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在逆流河的回溯压力中保住盟友、交易或坚持蛊线索。", reward: "坚持蛊线索与光阴长河风险状态", unlockText: "宿命或人意线索成立", expiresAfter: null },
+  volume5_wu_yi_sea: { id: "volume5_wu_yi_sea", title: "武遗海与南疆梦境", type: "卷主线", volume: 5, npcId: "tie_ruonan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "以武家身份、人意盟约或影宗暗线进入南疆超级梦境。", reward: "武遗海身份与梦境探索资格", unlockText: "黑凡洞天、逆流河或五域人意线成立", expiresAfter: null },
+  volume5_shadow_inheritance: { id: "volume5_shadow_inheritance", title: "影宗继承与落魄谷", type: "卷主线", volume: 5, npcId: "yingwuxie", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "处理紫山真君、影无邪、白凝冰和黑楼兰之间的影宗继承分歧。", reward: "影宗遗产、落魄谷供养与多身份分支", unlockText: "召回影宗残部", expiresAfter: null },
+  volume5_super_dream: { id: "volume5_super_dream", title: "武遗海完整超级梦境", type: "卷主线", volume: 5, npcId: "yingwuxie", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "穿过阵道、暗道和人意三层梦境，决定梦境资源由谁承担、谁带走。", reward: "梦境境界、龙宫入口与宿命战场筹码", unlockText: "完成武遗海入口与影宗继承", expiresAfter: null },
+  volume5_dragon_palace: { id: "volume5_dragon_palace", title: "龙宫与吴帅梦种", type: "卷主线", volume: 5, npcId: "wushuai", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "进入东海龙宫，处理吴帅分身、梦道遗产和异人未来的取舍。", reward: "龙宫梦道遗产与吴帅独立结局条件", unlockText: "完成完整超级梦境", expiresAfter: null },
+  volume5_qihai: { id: "volume5_qihai", title: "气海老祖与异人盟约", type: "卷主线", volume: 5, npcId: "qihai_ancestor", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "查清气海老祖的真身与布局，决定与异人结盟、揭破或交易。", reward: "气海盟约、真身情报与宿命战场支援", unlockText: "龙宫路线或五域人意线成立", expiresAfter: null },
+  volume5_fate_war_final: { id: "volume5_fate_war_final", title: "中洲宿命大战", type: "卷主线", volume: 5, npcId: "longgong", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "经过炼蛊大会、凤九歌歌道和红莲后手，让众生人意冲击宿命蛊。", reward: "宿命蛊毁灭、五域界壁消散与第六卷入口", unlockText: "完成超级梦境、龙宫和气海线索", expiresAfter: null },
   volume6_crazy_demon: { id: "volume6_crazy_demon", title: "气潮与疯魔窟", type: "卷主线", volume: 6, npcId: "weiyang", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "穿过气潮和疯魔窟，争夺尊者复活所需的战场主动权。", reward: "尊者级战场权限", unlockText: "宿命蛊毁灭", expiresAfter: null },
   volume6_three_venerables: { id: "volume6_three_venerables", title: "三尊战场", type: "卷主线", volume: 6, npcId: "fangyuan", availableTo: ["fangyuan", "bainingbing", "shangxinci"], goal: "在三尊动态关系中推进至方源、巨阳战星宿的原文收录节点。", reward: "六卷版本检查点，不生成伪造的原文结局", unlockText: "完成气潮与疯魔窟", expiresAfter: null }
 };
@@ -243,6 +307,36 @@ const NPC_ENDING_CATALOG = {
     id: "mo_ya_legacy", npcId: "mo_ya", title: "墨瑶意志·残意留痕", goal: "让被巨阳遗产困住的执念留下一个不再受楼层支配的出口。", outcome: "墨瑶没有真正复生，却把最后一段记忆从真阳楼中剥离，成为你进入更深仙道遗产时的一道危险提示。", conditions: [
       { label: "与墨瑶意志交易", test: (s) => Boolean(s.flags.moYaBargain) },
       { label: "见证真阳楼崩毁", test: (s) => Boolean(s.flags.trueSunDestroyed) }
+    ]
+  },
+  yingwuxie_shadow: {
+    id: "yingwuxie_shadow", npcId: "yingwuxie", title: "影无邪·残魂续命", goal: "让影宗的残魂在宿命与自我之间保住一条不被吞没的路。", outcome: "影无邪没有把自己交还给任何一具完整的肉身，他带着影宗留下的坐标继续追逐那场尚未结束的布局。", conditions: [
+      { label: "影宗暗线成立", test: (s) => Boolean(s.flags.shadowSectDeal || s.flags.shadowSectClue) },
+      { label: "梦境线留下出口", test: (s) => Boolean(s.progression?.dreamRealmContact || s.flags.dreamRealmContact) }
+    ]
+  },
+  wushuai_dragon: {
+    id: "wushuai_dragon", npcId: "wushuai", title: "吴帅·龙宫梦种", goal: "让吴帅的分身选择不被龙宫和宿命同时吞没。", outcome: "吴帅没有成为龙宫的一道旧命令，而是带着梦道分身把异人未来藏进了五域新的潮汐。", conditions: [
+      { label: "进入龙宫梦境", test: (s) => Boolean(s.progression?.dragonPalaceEntered) },
+      { label: "保留吴帅的分身选择", test: (s) => Boolean(s.progression?.wuShuaiAwakened || s.flags.wuShuaiIndependent || s.progression?.fateWarRoute === "dragonSacrifice") }
+    ]
+  },
+  qihai_ancestor_legacy: {
+    id: "qihai_ancestor_legacy", npcId: "qihai_ancestor", title: "气海老祖·异人留脉", goal: "在异人联盟、天庭布局和自身真身之间留下可被追问的选择。", outcome: "气海老祖没有把异人变成一支无名军队，他留下的气海盟约允许异人在宿命崩毁后拥有自己的方向。", conditions: [
+      { label: "接触气海老祖", test: (s) => Boolean(s.progression?.qihaiContact) },
+      { label: "完成真身或异人盟约分支", test: (s) => Boolean(s.progression?.qihaiTruth || s.progression?.qihaiAlliance) }
+    ]
+  },
+  longgong_fate: {
+    id: "longgong_fate", npcId: "longgong", title: "龙公·宿命守门人", goal: "让龙公面对宿命之外仍然存在的众生选择。", outcome: "龙公守住了自己的职责，却第一次承认宿命并不能替所有人回答代价。", conditions: [
+      { label: "进入中洲宿命战场", test: (s) => (s.progression?.fateWarStage || 0) >= 1 },
+      { label: "宿命蛊受到人意冲击", test: (s) => Boolean(s.progression?.fateGuDestroyed || s.flags.longGongDefeated) }
+    ]
+  },
+  fengjiuge_song: {
+    id: "fengjiuge_song", npcId: "fengjiuge", title: "凤九歌·歌中留缝", goal: "在天庭的歌声与个人判断之间保住一处不被命令抹去的音节。", outcome: "凤九歌的歌声仍然响彻中洲，却在最关键的转调处替众生留下一条不被宿命写死的缝隙。", conditions: [
+      { label: "在宿命大战中与凤九歌交锋", test: (s) => Boolean(s.flags.fengJiGeSong || (s.progression?.fateWarStage || 0) >= 2) },
+      { label: "保留人意或个人判断", test: (s) => Boolean(s.progression?.humanWillNetwork || s.flags.fengJiGePersonalChoice || s.progression?.fateWarRoute === "humanWill") }
     ]
   }
 };
@@ -536,8 +630,58 @@ function freshState(characterId = "fangyuan", name = "") {
       rankBeforeReset: null,
       breakthroughPrepCount: 0,
       immortalZombie: false,
-      wisdomGuSupport: false
-    },
+      wisdomGuSupport: false,
+      wisdomDeductions: 0,
+      zombieAlliance: false,
+      immortalEconomyReady: false,
+      thirdVolumeAftermath: false,
+      shadowSectTrust: 0,
+      dreamRealmContact: false,
+      supremeFetusClue: false,
+      immortalBodyReady: false,
+      yitianBattleStarted: false,
+      yitianBattleWon: false,
+      yitianBattleRoute: null,
+      bodySwapRoute: null,
+      bodySwapCompleted: false,
+      supremeImmortalBody: false,
+      volume4BodyExit: false,
+      fourthVolumeRoute: null,
+      fifthVolumeEntry: false,
+      shadowSuccession: false,
+      supremeApertureAwakened: false,
+      heavenCourtPursuit: false,
+      fateWarPrepared: false,
+      humanWillNetwork: 0,
+      fifthVolumeMiddleStarted: false,
+      blackFanCaveEntered: false,
+      blackFanInheritance: false,
+      reverseRiverRoute: null,
+      persistenceGuClue: false,
+      wuYiSeaIdentity: null,
+       wuYiDreamEntry: false,
+       shadowInheritanceRoute: null,
+       shadowSectLegacy: false,
+       fifthVolumeLateStarted: false,
+       superDreamStage: 0,
+       superDreamRoute: null,
+       superDreamComplete: false,
+       superDreamFailureCount: 0,
+       dragonPalaceEntered: false,
+       dragonPalaceRoute: null,
+       dragonPalaceInheritance: false,
+       wuShuaiAwakened: false,
+       qihaiContact: false,
+       qihaiRoute: null,
+       qihaiAlliance: false,
+       qihaiTruth: false,
+       fateWarStage: 0,
+       fateWarRoute: null,
+       redLotusEcho: false,
+       fateGuDestroyed: false,
+       fiveRegionBarrierBroken: false,
+       fifthVolumeComplete: false
+     },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
     questHistory: [],
@@ -817,6 +961,10 @@ function continueVolume() {
     ? "vol2Caravan"
     : nextVolume === 3 && state.lastCompletedVolume === 2
       ? "vol3BlessedLand"
+      : nextVolume === 4 && state.lastCompletedVolume === 3
+        ? "vol4ZombieAlliance"
+        : nextVolume === 5 && state.lastCompletedVolume === 4
+          ? "vol5FateWar"
       : null;
   if (!nextNode) {
     pushLog("下一卷任务已经记录，但对应剧情节点还没有在本版本开放。", "warn");
@@ -826,8 +974,18 @@ function continueVolume() {
   state.ending = null;
   state.currentNode = nextNode;
   state.returnNode = nextNode;
+  if (nextVolume === 5) {
+    ensureProgression(state).fifthVolumeEntry = true;
+    state.flags.fifthVolumeEntry = true;
+  }
   state.location = resolveNodeField(NODES[nextNode], "location", state);
-  pushLog(nextVolume === 2 ? "你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。" : "你沿着狐仙福地的资源潮汐进入第三卷：北原的风正在等待一个新的身份。", "good");
+  const volumeMessage = {
+    2: "你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。",
+    3: "你沿着狐仙福地的资源潮汐进入第三卷：北原的风正在等待一个新的身份。",
+    4: "你带着六转仙僵、智慧蛊助力和战后资源账进入第四卷：北原的影子已经先一步抵达。",
+    5: "你带着至尊仙体和义天山的卷末账册进入第五卷：五域的天意追杀已经开始。"
+  }[nextVolume] || "你沿着上一卷留下的路进入新的旅程。";
+  pushLog(volumeMessage, "good");
   saveState(false);
   render();
 }
@@ -919,18 +1077,26 @@ function finishSecondVolumeRoute(s, route, ending, prepared = false) {
   return finishVolumeCheckpoint(s, 2, ending);
 }
 
-function finishThirdVolumeRoute(s, route) {
+function finishThirdVolumeRoute(s, exitRoute = "alone") {
   const progression = ensureProgression(s);
-  if (!progression.immortalZombie || s.stats.rank < 6 || !s.flags.trueSunDestroyed) return result("真阳楼的残局还没有结算，你还不能带着六转仙僵和北原战后状态离开。", "warn");
+  if (!progression.immortalZombie || s.stats.rank < 6 || !s.flags.trueSunDestroyed || !progression.thirdVolumeAftermath || !progression.immortalEconomyReady) return result("真阳楼的残局还没有结算，你还不能带着六转仙僵和北原战后状态离开。", "warn");
+  startQuest(s, "volume3_immortal_economy");
   advanceQuest(s, "volume3_wangting");
   advanceQuest(s, "volume3_true_sun");
-  s.flags.thirdVolumeRoute = route;
+  advanceQuest(s, "volume3_immortal_economy");
+  s.flags.thirdVolumeExit = exitRoute;
+  const exitCopy = {
+    wisdom: { title: "仙僵余波·智道退场", subtitle: "你把智慧蛊推演出的活路藏在仙窍深处，带着一份没人能轻易夺走的判断离开北原。", tone: "智道·自持" },
+    zombieAlliance: { title: "仙僵余波·僵盟契约", subtitle: "你用资源和契约换来仙僵之身的续命账，却也让自己被另一张更冷的网记住。", tone: "仙僵·交易" },
+    ally: { title: "仙僵余波·盟友未散", subtitle: "王庭已经崩毁，黑楼兰或太白云生仍把一条关系带出了废墟，第四卷会从这条线继续追问。", tone: "北原·盟约" },
+    alone: { title: "仙僵余波·独行北原", subtitle: "你封存福地与真阳楼的秘密，带着仙僵之身独自离开，所有追杀都只能沿着你的背影追来。", tone: "仙僵·独行" }
+  }[exitRoute] || { title: "仙僵余波·独行北原", subtitle: "你封存福地与真阳楼的秘密，带着仙僵之身独自离开。", tone: "仙僵·独行" };
   return finishVolumeCheckpoint(s, 3, {
-    id: `volume3_${route}`,
-    title: route === "blackLoulan" ? "王庭废墟·黑楼兰盟约" : route === "taibai" ? "王庭废墟·太白升仙" : "王庭废墟·真阳楼崩毁",
-    subtitle: "六转仙僵 · 智慧蛊助力 · 北原战后存档",
-    text: "真阳楼的光从北原天幕坠落。有人带着仙途活下来，有人带着军令离开，也有人把巨阳遗产的秘密埋进新的身份。你没有赢得一场干净的战争，只把第四卷的追杀与资源压力一并带在身上。",
-    tone: "北原·仙僵化",
+    id: `volume3_${exitRoute}`,
+    title: exitCopy.title,
+    subtitle: exitCopy.subtitle,
+    text: "真阳楼的光从北原天幕坠落。你没有赢得一场干净的战争，只把六转仙僵、智慧蛊的消耗、狐仙福地的资源账和王庭战后的追杀一并带在身上。下一卷不会替你抹去这些代价。",
+    tone: exitCopy.tone,
     location: "北原·王庭福地废墟"
   });
 }
@@ -938,8 +1104,210 @@ function finishThirdVolumeRoute(s, route) {
 function completeThirdVolumeRoute(s, route) {
   const ascension = prepareSixTurn(s);
   if (!s.progression?.immortalZombie) return ascension;
-  const checkpoint = finishThirdVolumeRoute(s, route);
-  return result(`${ascension.text} ${checkpoint.text}`, checkpoint.tone);
+  const progression = ensureProgression(s);
+  progression.thirdVolumeAftermath = true;
+  s.flags.thirdVolumeAftermath = true;
+  s.flags.thirdVolumeRoute = route;
+  startQuest(s, "volume3_immortal_economy");
+  return result(`${ascension.text} 真阳楼虽然已经崩毁，仙僵之身却不能靠一场突破永久维持。你需要为智慧蛊、仙窍和下一次战斗重新建立资源秩序。`, ascension.tone);
+}
+
+function resolveYitianBattle(s, route, enemyName, enemyPower, routeText) {
+  ensureProgression(s).yitianBattleStarted = true;
+  s.flags.yitianBattleStarted = true;
+  const fight = resolveBattle(s, enemyName, enemyPower, { exp: 88, merit: 26, materials: 4, yuan: 16 });
+  const progression = ensureProgression(s);
+  if (fight.tone === "good") {
+    progression.yitianBattleWon = true;
+    progression.yitianBattleRoute = route;
+    s.flags.yitianBattleWon = true;
+    s.flags.yitianMountainBattle = route;
+    advanceQuest(s, "volume4_shadow", 0.35);
+    advanceQuest(s, "volume4_immortal_body", 0.2);
+    updateRelationship(s, "yingwuxie", { affinity: route === "shadow" ? 6 : -2, trust: route === "shadow" ? 4 : 1, relation: route === "shadow" ? "义天山共谋" : "换身竞逐", event: `义天山大战·${route}` });
+  } else {
+    progression.yitianBattleWon = false;
+    s.flags.yitianBattleWon = false;
+    modify(s, { stability: -8, insight: 3 });
+  }
+  return result(`${fight.text} ${fight.tone === "good" ? routeText : "阵眼没有被你撕开，至尊仙胎蛊的气息退回山腹。你还活着，但必须重新安排下一次进攻。"}`, fight.tone);
+}
+
+function completeSupremeImmortalBody(s, route) {
+  const progression = ensureProgression(s);
+  if (!progression.yitianBattleWon) return result("义天山的阵眼还没有被打开，换身只能停留在梦境里的想象。", "warn");
+  if (progression.bodySwapCompleted) return result("至尊仙体已经成为你的新身，不能重复进行换身。", "warn");
+  progression.bodySwapRoute = route;
+  progression.bodySwapCompleted = true;
+  progression.supremeImmortalBody = true;
+  progression.milestones.push(`义天山大战·至尊仙体换身·${route}`);
+  s.flags.bodySwapCompleted = true;
+  s.flags.supremeImmortalBody = true;
+  s.flags.shadowSectPursuit = true;
+  s.flags.immortalBody = "至尊仙体";
+  s.stats.maxHealth += 24;
+  s.stats.health = s.stats.maxHealth;
+  s.stats.maxPrimeval += 24;
+  s.stats.primeval = s.stats.maxPrimeval;
+  s.aperture.stability = clamp(s.aperture.stability + 24, 0, 100);
+  modify(s, { insight: 12, will: -18, reputation: -6 });
+  advanceQuest(s, "volume4_shadow");
+  advanceQuest(s, "volume4_immortal_body");
+  updateRelationship(s, "yingwuxie", { affinity: route === "影宗护持" ? 12 : -6, trust: route === "影宗护持" ? 8 : -2, relation: route === "影宗护持" ? "换身共谋" : "至尊仙体争夺", event: `完成至尊仙体换身·${route}` });
+  return result(`至尊仙胎蛊在义天山阵眼中化作新的血肉。你没有获得一件可以收进库房的仙蛊，而是让至尊仙体替你重新承担仙窍、气血与宿命的重量。${route === "僵盟护持" ? "僵盟的仙材保住了换身，却也在新身上留下了一笔契约账。" : route === "福地护持" ? "狐仙福地的月华替你护住识海，地灵却因此失去了一部分稳定。" : route === "智道推演" ? "智慧蛊替你避开最凶的道痕反噬，但它也看见了影宗正在逼近。" : "影宗的坐标兑现了，影无邪没有把这次换身当成结束。"}`, "warn");
+}
+
+function finishFourthVolumeRoute(s, route = "alone") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 4 || !progression.bodySwapCompleted || !progression.supremeImmortalBody || !progression.volume4BodyExit) {
+    return result("义天山的换身与退场条件还没有全部完成，第四卷不能结算。", "warn");
+  }
+  if (progression.fourthVolumeRoute) return result("第四卷已经完成结算，新的身躯和卷末路线不能重复登记。", "warn");
+
+  const routes = {
+    shadowSuccession: {
+      title: "至尊仙体·影宗余火",
+      subtitle: "你没有接过影宗的旧旗，却接过了紫山真君留下的未完布局。",
+      tone: "影宗·继承",
+      text: "义天山的山火熄灭前，影无邪把一枚残缺令牌送到你脚下。你可以把它当作追杀的凭证，也可以把它当作一簇仍能点燃五域的火种。你选择带着影宗残部进入下一卷，让他们的命运不再只围绕一具残魂打转。"
+    },
+    zombiePass: {
+      title: "至尊仙体·僵盟通行",
+      subtitle: "你用旧契约换来东海的落脚点，也把新身的消息写进了僵盟账册。",
+      tone: "僵盟·交易",
+      text: "僵盟没有要求你立刻交出至尊仙体，只在契约末尾加上了一枚东海落脚印记。那不是保护，而是一笔允许你活下去的交易。第五卷的风从海上吹来，僵盟会记得你欠下的每一份利息。"
+    },
+    orthodoxBuffer: {
+      title: "至尊仙体·正道缓冲",
+      subtitle: "影宗的坐标成为你换取喘息的证据，正道也因此暂缓了第一轮围杀。",
+      tone: "正道·缓冲",
+      text: "你把影宗的追踪线交给正道，却没有交出至尊仙体的控制权。铁若男的传讯只给出一段短暂的安全窗口：足够你离开义天山，不足以让天庭和影宗忘记你的名字。你带着证据进入五域，正道的缓冲期也从此开始倒计时。"
+    },
+    alone: {
+      title: "至尊仙体·独行五域",
+      subtitle: "你没有把新身交给任何盟约，义天山之后只剩自己的选择。",
+      tone: "五域·独行",
+      text: "你把所有令牌和契约都留在义天山外，只带走至尊仙体、未清的追杀和一份不完整的五域地图。没有势力替你承担下一场战争，也没有人能用旧账替你决定方向。第五卷从一条无人担保的路开始。"
+    }
+  }[route] || null;
+  if (!routes) return result("这条第四卷退场路线不存在。", "warn");
+
+  progression.fourthVolumeRoute = route;
+  progression.milestones.push(`第四卷卷末结算·${route}`);
+  s.flags.fourthVolumeRoute = route;
+  if (route === "shadowSuccession") {
+    progression.shadowSuccession = true;
+    s.flags.shadowSuccession = true;
+    updateRelationship(s, "yingwuxie", { affinity: 8, trust: 6, relation: "影宗余火盟友", event: "继承影宗残部进入五域" });
+    modify(s, { insight: 8, will: -6, reputation: -4 });
+  }
+  if (route === "zombiePass") {
+    s.flags.eastSeaZombiePass = true;
+    progression.shadowSectTrust += 2;
+    updateRelationship(s, "mo_ya", { affinity: 6, trust: 4, relation: "东海通行契", event: "以至尊仙体换取僵盟通行" });
+    modify(s, { insight: 5, will: -4, reputation: -3 });
+  }
+  if (route === "orthodoxBuffer") {
+    progression.heavenCourtPursuit = true;
+    s.flags.heavenCourtPursuit = true;
+    updateRelationship(s, "tie_ruonan", { affinity: 5, trust: 5, relation: "正道缓冲盟友", event: "以影宗情报换取五域缓冲" });
+    modify(s, { reputation: 10, insight: 6, will: -8 });
+  }
+  if (route === "alone") modify(s, { insight: 10, will: 6, reputation: 4 });
+  advanceQuest(s, "volume4_shadow", 1);
+  advanceQuest(s, "volume4_immortal_body", 1);
+  return finishVolumeCheckpoint(s, 4, {
+    id: `volume4_${route}`,
+    title: routes.title,
+    subtitle: routes.subtitle,
+    text: routes.text,
+    tone: routes.tone,
+    location: "义天山外·五域边缘"
+  });
+}
+
+function startFifthMiddle(s) {
+  const progression = ensureProgression(s);
+  progression.fifthVolumeMiddleStarted = true;
+  s.flags.fifthVolumeMiddleStarted = true;
+  startQuest(s, "volume5_black_fan");
+  startQuest(s, "volume5_reverse_river");
+  startQuest(s, "volume5_wu_yi_sea");
+  startQuest(s, "volume5_shadow_inheritance");
+}
+
+function startFifthLate(s) {
+  const progression = ensureProgression(s);
+  startFifthMiddle(s);
+  progression.fifthVolumeLateStarted = true;
+  s.flags.fifthVolumeLateStarted = true;
+  startQuest(s, "volume5_super_dream");
+  startQuest(s, "volume5_dragon_palace");
+  startQuest(s, "volume5_qihai");
+  startQuest(s, "volume5_fate_war_final");
+}
+
+function advanceSuperDream(s, route, stage, text, tone = "good") {
+  startFifthLate(s);
+  const progression = ensureProgression(s);
+  progression.dreamRealmContact = true;
+  progression.superDreamStage = Math.max(progression.superDreamStage || 0, stage);
+  progression.superDreamRoute = route;
+  progression.superDreamComplete = progression.superDreamStage >= 3;
+  s.flags.dreamRealmContact = true;
+  s.flags.superDreamStage = progression.superDreamStage;
+  if (progression.superDreamComplete) s.flags.superDreamComplete = true;
+  advanceQuest(s, "volume5_super_dream", progression.superDreamComplete ? 1 : 0.28);
+  updateRelationship(s, "yingwuxie", { trust: progression.superDreamComplete ? 8 : 3, event: `完成超级梦境第${stage}层·${route}` });
+  return result(text, tone);
+}
+
+function finishFifthVolume(s, route = "humanWill") {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 5 || !progression.superDreamComplete || !progression.fateGuDestroyed || progression.fateWarStage < 3) {
+    return result("超级梦境和宿命战场还没有完成全部阶段，宿命蛊不能在这里提前结算。", "warn");
+  }
+  if (progression.fifthVolumeComplete) return result("第五卷已经完成结算，宿命蛊毁灭的结果不能重复登记。", "warn");
+  progression.fifthVolumeComplete = true;
+  progression.fateWarRoute = route;
+  progression.fiveRegionBarrierBroken = true;
+  progression.milestones.push(`第五卷卷末·宿命蛊毁灭·${route}`);
+  s.flags.fateGuDestroyed = true;
+  s.flags.fiveRegionBarrierBroken = true;
+  s.flags.fifthVolumeComplete = true;
+  advanceQuest(s, "volume5_fate_war");
+  advanceQuest(s, "volume5_fate_war_final");
+  if (progression.humanWillNetwork) advanceQuest(s, "volume5_human_will");
+  advanceQuest(s, "volume5_super_dream");
+  advanceQuest(s, "volume5_dragon_palace");
+  advanceQuest(s, "volume5_qihai");
+  updateRelationship(s, "longgong", { affinity: -10, trust: 4, relation: "宿命战场对手", event: "宿命蛊毁灭" });
+  updateRelationship(s, "fengjiuge", { affinity: route === "humanWill" ? 8 : -4, trust: route === "humanWill" ? 6 : 2, relation: route === "humanWill" ? "歌中留缝" : "战后观望", event: "宿命大战卷末" });
+  return finishVolumeCheckpoint(s, 5, {
+    id: `volume5_${route}`,
+    title: route === "dragonSacrifice" ? "宿命蛊毁灭·龙宫梦种" : route === "qihaiAlliance" ? "宿命蛊毁灭·气海人意" : "宿命蛊毁灭·五域人意",
+    subtitle: "五域界壁在众生的选择中消散，宿命不再是唯一的答案。",
+    text: "中洲炼蛊大会的火光、凤九歌留下的转调、红莲后手的时间回声和五域众生的人意同时撞向宿命蛊。它没有被某一个人单独击碎，而是在越来越多不肯接受既定命运的选择中崩毁。界壁消散后，五域与两天第一次真正连成一片；第六卷的气潮与疯魔窟，也从这片失去旧秩序的天地里升起。",
+    tone: "宿命崩毁·五域融合",
+    location: "中洲·宿命战场废墟"
+  });
+}
+
+function resolveFateWar(s, route, enemyName, enemyPower, victoryText) {
+  startFifthLate(s);
+  const fight = resolveBattle(s, enemyName, enemyPower, { exp: 126, merit: 36, materials: 6, yuan: 24 });
+  if (fight.tone !== "good") return result(`${fight.text} ${victoryText} 暂时没有发生，战场仍在等待下一次落子。`, fight.tone);
+  const progression = ensureProgression(s);
+  progression.fateGuDestroyed = true;
+  progression.fateWarStage = 4;
+  progression.fateWarRoute = route;
+  s.flags.fateGuDestroyed = true;
+  if (route === "dragonSacrifice") s.flags.wuShuaiIndependent = true;
+  if (route === "humanWill") s.flags.fengJiGePersonalChoice = true;
+  if (route === "qihaiAlliance") progression.qihaiTruth = true;
+  updateRelationship(s, "longgong", { affinity: -12, trust: 5, relation: "宿命战场对手", event: `宿命大战·${route}` });
+  advanceQuest(s, "volume5_fate_war_final", 1);
+  return finishFifthVolume(s, route) || result(`${fight.text} ${victoryText}`, "good");
 }
 
 const NODES = {
@@ -1117,12 +1485,340 @@ const NODES = {
     location: "王庭福地·大同风幕",
     meta: "六转仙僵 · 智慧蛊助力",
     title: "真阳楼之后，先失去肉身",
-    intro: (s) => `<p>真阳楼的核心已经崩裂，王庭福地却没有因此安静。大同风幕正在聚拢，所有活着离开的人都要为巨阳遗产和北原战争支付最后一笔账。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。仙僵化需要五转巅峰、元石、蛊材和洞察；突破之后，你将以六转仙僵与智慧蛊助力进入第四卷。</p><p class="scene-emphasis">这一步没有普通经验捷径。你可以先搜集材料，或使用“闭关修行”把当前阶段推进到五转巅峰。</p>`,
+    intro: (s) => `<p>真阳楼的核心已经崩裂，王庭福地却没有因此安静。大同风幕正在聚拢，所有活着离开的人都要为巨阳遗产和北原战争支付最后一笔账。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。仙僵化需要五转巅峰、元石、蛊材和洞察；突破之后，你还要处理仙窍失去生机、智慧蛊消耗和仙僵资源供给，才能真正进入第四卷。</p><p class="scene-emphasis">这一步没有普通经验捷径。你可以先搜集材料，或使用“闭关修行”把当前阶段推进到五转巅峰。</p>`,
     choices: [
-      { label: "承受六臂天尸王异变", tag: "仙僵化", description: "完成第三卷主线卷末突破，承受仙窍失去生机的代价。", condition: (s) => Boolean(s.flags.trueSunDestroyed) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "trueSun") },
-      { label: "与太白云生共同渡过仙僵化", tag: "人道盟约", description: "需要完成太白云生的升仙护持，第三卷卷末会保留额外的盟友状态。", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.taibaiAscension) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "taibai") },
-      { label: "让黑楼兰的军令替你遮掩仙僵气息", tag: "黑家盟约", description: "需要黑楼兰盟约，第四卷将保留王庭盟友和追杀压力。", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.blackLoulanAlliance) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "blackLoulan") },
+      { label: "承受六臂天尸王异变", tag: "仙僵化", description: "完成第三卷关键突破，承受仙窍失去生机的代价，随后处理仙僵资源账。", next: "vol3ImmortalAftermath", condition: (s) => Boolean(s.flags.trueSunDestroyed) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "trueSun") },
+      { label: "与太白云生共同渡过仙僵化", tag: "人道盟约", description: "需要完成太白云生的升仙护持，之后仍要为仙窍和智慧蛊筹措供给。", next: "vol3ImmortalAftermath", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.taibaiAscension) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "taibai") },
+      { label: "让黑楼兰的军令替你遮掩仙僵气息", tag: "黑家盟约", description: "需要黑楼兰盟约，之后可以用王庭关系换取仙僵资源。", next: "vol3ImmortalAftermath", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.blackLoulanAlliance) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "blackLoulan") },
       { label: "暂留废墟，继续筹措仙僵化材料", tag: "准备", description: "不推进卷末，先用行动补齐元石、蛊材和洞察。", condition: (s) => !s.progression?.immortalZombie, effect: (s) => { s.inventory.yuan += 6; s.inventory.materials += 2; modify(s, { insight: 4, will: -4 }); gainExp(s, 24, "cultivation"); return result("你把真阳楼废墟中还能用的东西一一收起。没有人会为这份谨慎喝彩，但它可能让你在仙僵化后多活几日。", "good"); } }
+    ]
+  },
+  vol3ImmortalAftermath: {
+    chapter: "第三卷 · 真阳楼余波",
+    location: "王庭福地·真阳楼废墟",
+    meta: "仙僵余波 · 智慧蛊与盟约",
+    title: "活下来以后，先算自己还能活多久",
+    intro: (s) => `<p>仙僵化没有带来真正的安宁。你的肉身失去生机，智慧蛊在空窍深处发出细密的鸣响，真阳楼的残火则把王庭福地照成一张没有遮掩的账本。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]} · 元石 ${s.inventory.yuan} · 蛊材 ${s.inventory.materials}。${s.flags.thirdVolumeRoute === "taibai" ? "太白云生已经从真传层活下来，他希望你先把救人的路留住。" : s.flags.thirdVolumeRoute === "blackLoulan" ? "黑楼兰的军令还在你手里，王庭毁灭后它既能遮掩身份，也能换来资源。" : "没有人会替你承担仙僵之身的消耗，哪怕智慧蛊已经在帮你寻找答案。"}</p><p class="scene-emphasis">这一段不再直接提高修为。你要决定的是：用智慧换判断、用盟约换资源，还是把福地继续经营成自己的供给线。</p>`,
+    choices: [
+      { label: "让智慧蛊推演大同风幕余痕", tag: "智道", description: "消耗元石与心志，换取一段关于仙窍衰败和追杀路线的判断。", next: "vol3ImmortalEconomy", condition: (s) => Boolean(s.progression?.wisdomGuSupport) && s.stats.insight >= 24 && s.inventory.yuan >= 6, lockedReason: "智慧蛊已经在场，但你还缺少六点元石或足够的洞察来承受第一次推演。", effect: (s) => { const progression = ensureProgression(s); s.inventory.yuan -= 6; progression.wisdomDeductions += 1; s.flags.wisdomDeduced = true; advanceQuest(s, "volume3_immortal_economy", 0.35); updateRelationship(s, "mo_ya", { affinity: s.flags.moYaBargain ? 5 : -2, trust: 3, relation: "智道互探", event: "推演大同风幕余痕" }); modify(s, { insight: 12, will: -12, stability: -6 }); return result("智慧蛊沿着大同风幕的裂痕推演下去。你看见仙窍会在哪里失血，也看见一条不必立刻暴露身份的资源线。答案没有让你更强，只让你少走一步死路。", "warn"); } },
+      { label: "以僵盟契约换取仙僵资源", tag: "仙僵交易", description: "交出一部分王庭战功与自由，换取元石、蛊材和一个暂时安全的落脚处。", next: "vol3ImmortalEconomy", condition: (s) => s.stats.rank >= 6, effect: (s) => { const progression = ensureProgression(s); progression.zombieAlliance = true; s.flags.zombieAlliance = true; s.inventory.yuan += 12; s.inventory.materials += 4; advanceQuest(s, "volume3_immortal_economy", 0.4); updateRelationship(s, "heiloulan", { affinity: -2, trust: 2, relation: "战后资源盟", event: "以王庭战功换仙僵资源" }); modify(s, { reputation: -5, will: -10, insight: 6, demon: 2 }); return result("僵盟没有问你是否愿意成为仙僵，只把一份资源契约推到你面前。你换来四份蛊材和一条供给线，也把自己的名字写进了另一张名单。", "warn"); } },
+      { label: "让狐仙福地承担一次仙窍供养", tag: "福地经营", description: "消耗福地资源，换取仙僵化后的第一笔稳定供给。", next: "vol3ImmortalEconomy", condition: (s) => Boolean(s.blessedLand?.contract) && s.blessedLand.resources >= 4, lockedReason: "福地还没有认主，或当前资源不足以承担仙僵化后的第一次供养。", effect: (s) => { const amount = Math.min(8, Math.max(4, Math.floor(s.blessedLand.resources / 2))); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 10, 0, 100); s.inventory.yuan += amount + 6; s.inventory.materials += 2; s.flags.blessedLandSupply = true; advanceQuest(s, "volume3_immortal_economy", 0.4); modify(s, { insight: 5, will: 6 }); return result(`你让地灵从资源潮汐里拨出 ${amount} 份供养。福地的稳定度因此下降，却终于成为仙僵之身可以依靠的根基。`, "good"); } },
+      { label: "守住盟友的战后退路", tag: "人道盟约", description: "把真阳楼崩毁后的第一条撤离路线留给黑楼兰或太白云生，关系会转化为后续资源与情报。", next: "vol3ImmortalEconomy", condition: (s) => Boolean(s.flags.blackLoulanAlliance || s.flags.taibaiAscension), effect: (s) => { s.flags.allyRoute = true; advanceQuest(s, "volume3_immortal_economy", 0.35); if (s.flags.taibaiAscension) { updateRelationship(s, "taibai_yunsheng", { affinity: 8, trust: 8, relation: "战后守望", event: "守住真阳楼战后退路" }); } if (s.flags.blackLoulanAlliance) { updateRelationship(s, "heiloulan", { affinity: 6, trust: 5, relation: "废墟盟约", event: "守住真阳楼战后退路" }); } modify(s, { reputation: 10, will: 10, insight: 4 }); return result("你没有把所有撤离名额都换成自己的资源。黑楼兰或太白云生因此带着一份可以继续活下去的路线离开，盟约也从战场承诺变成了战后筹码。", "good"); } },
+      { label: "不许诺任何人，先观察仙僵之身", tag: "自持", description: "不消耗关键资源，先稳住心志，再进入仙僵经济的真正选择。", next: "vol3ImmortalEconomy", effect: (s) => { advanceQuest(s, "volume3_immortal_economy", 0.2); modify(s, { insight: 4, will: 8, demon: 1 }); return result("你没有急着加入任何一张名单。仙窍的死寂、智慧蛊的低鸣和远处的追杀声，先替你说明了北原的下一条规则：活着本身也要付账。", "good"); } }
+    ]
+  },
+  vol3ImmortalEconomy: {
+    chapter: "第三卷 · 仙僵资源账",
+    location: "王庭福地·战后宝黄天",
+    meta: "仙道经济 · 供养与追杀",
+    title: "仙窍死了，账不能停",
+    intro: (s) => `<p>你已经离开真阳楼最危险的核心，却还没有离开它留下的规则。仙僵之身不需要凡人的饮食，却需要仙元、蛊材、福地资源和足够准确的情报。</p><p>智慧蛊助力：${s.progression?.wisdomGuSupport ? "在场" : "未成"} · 推演次数：${s.progression?.wisdomDeductions || 0} · 福地供养：${s.flags.blessedLandSupply ? "已建立" : "未建立"} · 僵盟契约：${s.progression?.zombieAlliance ? "已签" : "未签"}。</p><p class="scene-emphasis">这里的选择不会把你直接推到更高转数。它们决定第四卷开始时，你是有一条可持续的资源线，还是带着空荡的仙窍和更多追杀上路。</p>`,
+    choices: [
+      { label: "在宝黄天出售王庭战利品", tag: "交易", description: "消耗蛊材换取元石和情报，把战争所得变成仙僵供给。", next: "vol3Exit", condition: (s) => s.inventory.materials >= 2, effect: (s) => { const progression = ensureProgression(s); s.inventory.materials -= 2; s.inventory.yuan += 18; s.flags.goldenHeavenTrade = true; progression.immortalEconomyReady = true; advanceQuest(s, "volume3_immortal_economy"); modify(s, { insight: 6, reputation: 3, will: -4 }); return result("宝黄天的报价先问材料，再问来历。两份战利品换成元石和一条北原追杀情报，你终于把仙僵之身的第一笔账记成了可持续的收入。", "good"); } },
+      { label: "让智慧蛊推演仙窍衰败", tag: "智道", description: "以心志和气血换取对仙窍、福地和追杀路线的长期判断。", next: "vol3Exit", condition: (s) => Boolean(s.flags.wisdomDeduced || (s.progression?.wisdomGuSupport && s.stats.insight >= 28)), effect: (s) => { const progression = ensureProgression(s); progression.immortalEconomyReady = true; s.flags.wisdomEconomy = true; progression.wisdomDeductions += 1; modify(s, { health: -10, will: -16, insight: 14, stability: -8 }); advanceQuest(s, "volume3_immortal_economy"); return result("智慧蛊把仙窍的死寂拆成一层层纹路。你没有得到一件新的仙蛊，却知道哪一种供养会先掏空福地，哪一种追杀必须提前绕开。", "warn"); } },
+      { label: "让狐仙福地继续承担供养", tag: "经营", description: "牺牲一部分福地稳定度，换取元石、蛊材和更长的战后缓冲。", next: "vol3Exit", condition: (s) => Boolean(s.blessedLand?.contract) && s.blessedLand.resources >= 3, effect: (s) => { const progression = ensureProgression(s); const amount = Math.min(7, Math.max(3, Math.floor(s.blessedLand.resources / 2))); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 8, 0, 100); s.inventory.yuan += amount + 8; s.inventory.materials += 3; s.flags.blessedLandSupply = true; progression.immortalEconomyReady = true; advanceQuest(s, "volume3_immortal_economy"); modify(s, { insight: 7, will: 4 }); return result(`地灵又拨出 ${amount} 份资源，福地的潮汐变得急促，却让你有足够余量面对下一次仙僵消耗。`, "warn"); } },
+      { label: "去北原旧战场搜集仙僵材料", tag: "高危搜集", description: "冒险回到战线废墟，成功会得到更多材料，失败会留下伤势与魔意。", next: "vol3Exit", condition: (s) => s.stats.rank >= 6, effect: (s) => { const progression = ensureProgression(s); const fight = resolveBattle(s, "北原旧战场的仙僵猎手", 196, { exp: 120, merit: 24, materials: 7, yuan: 12 }); progression.immortalEconomyReady = true; s.flags.battlefieldScavenge = fight.tone === "good"; advanceQuest(s, "volume3_immortal_economy"); return result(`${fight.text} ${fight.tone === "good" ? "你从废墟里取走七份仙僵材料，足够把下一卷的第一笔资源账推迟几日。" : "你没有拿到完整材料，却确认旧战场仍有人在用你的仙僵气息寻找猎物。"}`, fight.tone); } },
+      { label: "封存现有资源，接受仙僵之身的消耗", tag: "退场准备", description: "不再追逐额外收益，保留现有资源，带着真实的缺口离开王庭福地。", next: "vol3Exit", effect: (s) => { const progression = ensureProgression(s); progression.immortalEconomyReady = true; s.flags.resourceConservative = true; advanceQuest(s, "volume3_immortal_economy"); modify(s, { will: 12, insight: 5, stability: -4 }); return result("你把现有元石和蛊材分成几份，给智慧蛊、仙窍和下一场战斗各留一份。资源并不充足，但至少没有被一场贪心的交易提前耗尽。", "good"); } }
+    ]
+  },
+  vol3Exit: {
+    chapter: "第三卷 · 北原战后",
+    location: "北原·王庭福地出口",
+    meta: "第三卷卷末 · 战后退场",
+    title: "带走资源，也带走代价",
+    intro: (s) => `<p>王庭福地的风已经变了。真阳楼崩毁后的火光正在远处熄灭，黑楼兰、太白云生和墨瑶意志留下的痕迹，则分别指向三种不同的未来。</p><p>六转仙僵已经醒来，智慧蛊也在空窍深处等待下一次推演。你现在拥有的不是一个干净的胜利，而是一条资源线、几段关系和一份会在第四卷继续发作的战后账。</p><p class="scene-emphasis">这是第三卷真正的卷末落点。选择会改变存档标题和下一卷继承的关系，但不会让你跳过第四卷的影宗与仙僵困局。</p>`,
+    choices: [
+      { label: "以智慧蛊推演结果换一条安全退路", tag: "智道", description: "保留智慧蛊的推演成果，带着更准确的仙窍判断进入第四卷。", condition: (s) => Boolean(s.flags.wisdomDeduced && s.progression?.immortalEconomyReady), lockedReason: "你还没有完成智慧蛊推演，或没有建立一条可以维持仙僵之身的资源线。", effect: (s) => finishThirdVolumeRoute(s, "wisdom") },
+      { label: "接受僵盟的资源契约", tag: "仙僵交易", description: "让僵盟成为下一卷的资源入口，同时接受契约带来的追踪和约束。", condition: (s) => Boolean(s.progression?.zombieAlliance && s.progression?.immortalEconomyReady), lockedReason: "你还没有签下僵盟契约，或还没把仙僵资源账结清。", effect: (s) => finishThirdVolumeRoute(s, "zombieAlliance") },
+      { label: "带着盟友信物离开王庭废墟", tag: "盟友", description: "把黑楼兰或太白云生的战后关系带入下一卷，保留额外的救援与交易可能。", condition: (s) => Boolean(s.flags.allyRoute && s.progression?.immortalEconomyReady), lockedReason: "你还没有为盟友留下战后退路，或资源线尚未稳定。", effect: (s) => finishThirdVolumeRoute(s, "ally") },
+      { label: "封存福地与真阳楼秘密，独自离开", tag: "独行", description: "不把关键关系交给任何势力，保留资源和秘密，但下一卷会独自承担追杀。", condition: (s) => Boolean(s.progression?.immortalEconomyReady), lockedReason: "仙僵化后的资源账还没有结清，暂时无法安全离开。", effect: (s) => finishThirdVolumeRoute(s, "alone") }
+    ]
+  },
+  vol4ZombieAlliance: {
+    chapter: "第四卷 · 仙僵北原",
+    location: "北原·仙僵集市",
+    meta: "第四卷入口 · 僵盟与影宗",
+    title: "仙僵的第一笔账，谁来替你记",
+    intro: (s) => `<p>你带着六转仙僵之身离开王庭福地，北原的风却没有放过真阳楼的余烬。仙僵集市藏在一处被遗忘的地下洞天里，来往者都用化名交易，也都在观察谁的仙窍已经死去。</p><p>当前资源：元石 ${s.inventory.yuan} · 蛊材 ${s.inventory.materials} · 福地供养 ${s.flags.blessedLandSupply ? "已建立" : "未建立"}。${s.progression?.zombieAlliance ? "你手里已经有僵盟契约的旧痕，但契约从来不会因为旧而失效。" : "你还没有把自己的名字交给僵盟，影宗却已经在集市另一端留下了魂道气息。"}</p><p class="scene-emphasis">第四卷不会把仙僵当成更高一阶的奖励。你要在僵盟的资源、影宗的秘密和自己的自由之间先选一条落脚路。</p>`,
+    choices: [
+      { label: "以战后契约正式加入僵盟", tag: "僵盟", description: "交出一部分自由，换取固定资源、仙僵情报和影宗的第一条线索。", next: "vol4ShadowTrace", condition: (s) => s.stats.rank >= 6, effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); startQuest(s, "volume4_immortal_body"); progression.zombieAlliance = true; s.flags.zombieAllianceEntry = true; s.flags.zombieLedgerClue = true; s.flags.shadowSectClue = true; s.inventory.yuan += 12; s.inventory.materials += 3; progression.shadowSectTrust = Math.max(0, progression.shadowSectTrust - 2); updateRelationship(s, "yingwuxie", { affinity: -3, trust: 1, relation: "影宗观察", event: "以僵盟契约进入北原" }); updateRelationship(s, "mo_ya", { affinity: 3, trust: 2, relation: "残意引路", event: "以僵盟契约进入北原" }); modify(s, { reputation: -6, insight: 8, will: -8 }); return result("僵盟收下你的新契约，也把一份写着影宗残魂坐标的账册交给你。资源是现成的，代价也写得同样清楚：从今以后，你的仙窍衰败会被更多人知道。", "warn"); } },
+      { label: "只做僵盟交易，不交出真名", tag: "资源交易", description: "保留独立身份，用蛊材和战功换取仙僵资源，但交易价格会更高。", next: "vol4ShadowTrace", condition: (s) => s.stats.rank >= 6 && (s.inventory.materials >= 2 || s.inventory.yuan >= 8), effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); startQuest(s, "volume4_immortal_body"); s.flags.zombieAllianceTrade = true; if (s.inventory.materials >= 2) s.inventory.materials -= 2; else s.inventory.yuan -= 8; s.inventory.yuan += 16; s.inventory.materials += 2; progression.shadowSectTrust += 2; modify(s, { insight: 10, will: -4, reputation: 2 }); return result("你没有把真名写进僵盟名册，只把两份材料和一段战功换成了元石、坐标与一条不完整的影宗消息。独立的价格通常比加入更贵。", "good"); } },
+      { label: "让智慧蛊检查僵盟账册", tag: "智道", description: "从资源流向中找出影宗的暗线，提前取得梦境和换身线索。", next: "vol4ShadowTrace", condition: (s) => Boolean(s.progression?.wisdomGuSupport) && s.stats.insight >= 30, lockedReason: "智慧蛊已经在场，但你还没有足够洞察读懂僵盟账册里的空白。", effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); startQuest(s, "volume4_immortal_body"); s.flags.zombieLedgerClue = true; s.flags.shadowSectClue = true; progression.shadowSectTrust += 5; modify(s, { insight: 14, will: -10, reputation: 4 }); updateRelationship(s, "yingwuxie", { affinity: 5, trust: 2, relation: "账册互探", event: "智慧蛊检查僵盟账册" }); return result("智慧蛊没有去看僵盟写下的名字，而是看资源消失的位置。三条账线在同一处断开：影宗正在寻找一片能容纳残魂的梦境。", "good"); } },
+      { label: "以狐仙福地供养仙僵，不入僵盟", tag: "福地主权", description: "消耗福地资源换取缓冲，保留自由，但会让福地稳定度继续下降。", next: "vol4ShadowTrace", condition: (s) => Boolean(s.blessedLand?.contract) && s.blessedLand.resources >= 4, effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); startQuest(s, "volume4_immortal_body"); const amount = Math.min(8, Math.max(4, Math.floor(s.blessedLand.resources / 2))); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 10, 0, 100); s.flags.blessedLandAutonomy = true; progression.shadowSectTrust += 1; s.inventory.yuan += amount + 6; modify(s, { insight: 6, will: 8, reputation: 5 }); return result(`你让狐仙福地拨出 ${amount} 份资源，换来一段不必向僵盟低头的时间。地灵没有拒绝，却把稳定度下降的声音直接传进了你的识海。`, "warn"); } },
+      { label: "隐藏气息，先观察仙僵集市", tag: "谨慎", description: "不急着下注，先记下僵盟和影宗分别在寻找什么。", next: "vol4ShadowTrace", effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); startQuest(s, "volume4_immortal_body"); s.flags.zombieMarketObserved = true; progression.shadowSectTrust += 1; modify(s, { insight: 8, will: 6, demon: 1 }); return result("你没有先问价格，也没有先报名字。集市里三名仙僵在交换同一类梦道材料，影宗的踪迹因此比僵盟的招揽更早露出水面。", "good"); } }
+    ]
+  },
+  vol4ShadowTrace: {
+    chapter: "第四卷 · 影宗暗线",
+    location: "北原·影宗残殿",
+    meta: "魂道残痕 · 僵盟保护",
+    title: "影子没有来找你，它一直在你身上",
+    intro: (s) => `<p>仙僵集市之外，一座只剩半面墙的残殿把月光切成两段。你身上的仙僵气息、智慧蛊的推演痕迹和真阳楼留下的记忆，都在这里被重新标价。</p><p>${s.flags.zombieLedgerClue ? "僵盟账册已经替你标出残殿入口，但那几笔被抹去的资源正说明影宗不希望任何人找到这里。" : s.flags.blessedLandAutonomy ? "狐仙福地替你挡住了第一轮追踪，你暂时没有欠僵盟一条命，却也没有它的保护。" : "残殿里有人用你的旧身份写过一段批注，落款只有一个影字。"}</p><p class="scene-emphasis">影宗提供的真相永远带着用途；你可以交易、追查、背叛，也可以让僵盟先替你撞开门。</p>`,
+    choices: [
+      { label: "接受影宗的半份真相", tag: "影宗交易", description: "以一个未来承诺换取梦境坐标和至尊仙胎蛊的第一条线索。", next: "vol4DreamTrace", condition: (s) => Boolean(s.flags.shadowSectClue || s.flags.zombieLedgerClue || s.flags.zombieMarketObserved), lockedReason: "你还没有从僵盟账册或仙僵集市中找到影宗的入口。", effect: (s) => { const progression = ensureProgression(s); startQuest(s, "volume4_shadow"); s.flags.shadowSectDeal = true; s.flags.shadowSectClue = true; progression.shadowSectTrust += 12; advanceQuest(s, "volume4_shadow", 0.45); updateRelationship(s, "yingwuxie", { affinity: 10, trust: 7, relation: "影宗交易", event: "接受影宗半份真相" }); updateRelationship(s, "mo_ya", { affinity: -3, trust: 1, relation: "残意与影宗互疑", event: "接受影宗半份真相" }); modify(s, { insight: 12, will: -14, demon: 3 }); return result("残殿里的人没有现身，只把半段梦境坐标写在墙上。你答应的不是忠诚，而是一次未来的回报；影宗接受了，因为它更相信欠账而不是誓言。", "warn"); } },
+      { label: "追踪影宗残魂，不签任何契约", tag: "追查", description: "用战斗和洞察撕开残殿的守门魂影，夺走一段真实坐标。", next: "vol4DreamTrace", condition: (s) => (s.stats.insight >= 30 || s.flags.wisdomDeduced) && (s.flags.shadowSectClue || s.flags.zombieMarketObserved), lockedReason: "你已经看见影宗的痕迹，但还缺少足够洞察或智慧蛊推演来追上它。", effect: (s) => { const fight = resolveBattle(s, "影宗追魂使", 214, { exp: 108, merit: 18, materials: 4, yuan: 10 }); if (fight.tone === "good") { s.flags.shadowSectClue = true; s.flags.shadowSectPursuit = true; advanceQuest(s, "volume4_shadow", 0.55); updateRelationship(s, "yingwuxie", { affinity: -4, trust: 4, relation: "魂道追猎", event: "追踪影宗残魂" }); } else { advanceQuest(s, "volume4_shadow", 0.2); } return result(`${fight.text} ${fight.tone === "good" ? "守门魂影碎开后，真正的梦境坐标落进你的手里。" : "魂影退入残殿深处，你只确认影宗确实在寻找某个能承载残魂的容器。"}`, fight.tone); } },
+      { label: "把影宗情报卖给正道", tag: "正道交易", description: "用影宗坐标换取元石和正道保护，但会让影无邪把你列入优先清除名单。", next: "vol4DreamTrace", condition: (s) => (s.stats.reputation >= 20 || (s.npcs?.tie_ruonan?.trust || 0) >= 8) && Boolean(s.flags.shadowSectClue || s.flags.zombieLedgerClue), lockedReason: "正道还不相信你的情报来源，或你没有拿到足以交易的影宗线索。", effect: (s) => { startQuest(s, "volume4_shadow"); s.flags.shadowSectBetrayal = true; s.inventory.yuan += 22; advanceQuest(s, "volume4_shadow", 0.5); updateRelationship(s, "yingwuxie", { affinity: -14, trust: -8, relation: "影宗死敌", event: "把影宗情报卖给正道" }); updateRelationship(s, "tie_ruonan", { affinity: 8, trust: 7, relation: "共同调查", event: "交易影宗情报" }); modify(s, { reputation: 12, insight: 8, will: -5 }); return result("正道接过你给出的坐标，却没有接过你的名字。元石和保护令一并到手，影宗的追杀也从暗处变成了明确的方向。", "warn"); } },
+      { label: "让僵盟替你撞开残殿", tag: "僵盟保护", description: "以僵盟契约承担第一轮冲突，自己保留观察影宗的机会。", next: "vol4DreamTrace", condition: (s) => Boolean(s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade), lockedReason: "你还没有僵盟契约或交易凭证，无法让它替你承担残殿的第一轮反噬。", effect: (s) => { startQuest(s, "volume4_shadow"); s.flags.zombieAllianceShield = true; s.flags.shadowSectClue = true; advanceQuest(s, "volume4_shadow", 0.35); updateRelationship(s, "yingwuxie", { affinity: -5, trust: 2, relation: "僵盟对立", event: "让僵盟撞开影宗残殿" }); modify(s, { reputation: -4, insight: 6, will: -8, merit: 8 }); return result("僵盟的两名仙僵替你撞开残殿，魂道反噬也顺着契约回到你的身上。门开了，影宗第一次看清你不是一个完全孤立的仙僵。", "bad"); } },
+      { label: "先查仙僵身上的梦痕", tag: "自查", description: "暂不进入残殿，先确认真阳楼留下的梦道痕迹是否已经寄生在自己身上。", next: "vol4DreamTrace", effect: (s) => { startQuest(s, "volume4_shadow"); s.flags.dreamMark = true; advanceQuest(s, "volume4_shadow", 0.25); modify(s, { insight: 10, will: -6, demon: 1 }); return result("你没有立刻触碰残殿。仙僵胸口的一道旧痕先亮了起来，里面藏着真阳楼崩毁前没有来得及说完的半句梦话。", "good"); } }
+    ]
+  },
+  vol4DreamTrace: {
+    chapter: "第四卷 · 梦境入口",
+    location: "北原·梦境边缘",
+    meta: "至尊仙胎蛊线索 · 魂道试探",
+    title: "梦里没有真正的出口",
+    intro: (s) => `<p>梦境从仙僵胸口的旧痕里长出来。它没有完整的天空，只有一片片被人剪下的记忆：真阳楼、影宗残殿、某具尚未成形的身体，以及一只不肯被任何人真正掌握的蛊。</p><p>${s.flags.shadowSectDeal ? "影宗给你的坐标正在梦境深处发光，它可能通向至尊仙胎蛊，也可能只是把你的意识送进另一张网。" : s.flags.shadowSectBetrayal ? "正道保护令只能挡住梦境外的追杀，梦里那具身体的轮廓仍在把你往更深处牵引。" : "你还没有把梦境交给任何势力，正因此每一步都需要自己承担。"}</p><p class="scene-emphasis">这里的收获不是立刻换身，而是决定你是否拥有进入义天山前夜的资格。</p>`,
+    choices: [
+      { label: "进入梦境，寻找至尊仙胎蛊线索", tag: "梦道冒险", description: "正面承受梦境守卫，成功后锁定换身坐标，失败会留下梦伤。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.flags.shadowSectDeal || s.flags.shadowSectClue || s.flags.dreamMark), effect: (s) => { const progression = ensureProgression(s); const fight = resolveBattle(s, "梦境守卫·残魂容器", 226, { exp: 116, merit: 20, materials: 5, yuan: 12 }); progression.dreamRealmContact = true; s.flags.dreamRealmContact = true; if (fight.tone === "good") { progression.supremeFetusClue = true; s.flags.supremeFetusClue = true; advanceQuest(s, "volume4_shadow", 0.4); updateRelationship(s, "yingwuxie", { affinity: 4, trust: 4, relation: "梦境共谋", event: "进入梦境寻找换身线索" }); } else { advanceQuest(s, "volume4_shadow", 0.2); } return result(`${fight.text} ${fight.tone === "good" ? "梦境深处浮出一枚尚未完整的蛊影，至尊仙胎蛊的换身坐标被你记住了。" : "你从梦境边缘退回，虽然没有锁定蛊影，却确认换身线索确实存在。"}`, fight.tone); } },
+      { label: "让智慧蛊拆解梦境结构", tag: "智道", description: "以心志和洞察换取最稳定的换身线索，但会让仙窍稳定度进一步下降。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.progression?.wisdomGuSupport) && s.stats.insight >= 34, lockedReason: "智慧蛊可以替你看见梦境结构，但当前洞察还不足以承受拆解反噬。", effect: (s) => { const progression = ensureProgression(s); progression.dreamRealmContact = true; progression.supremeFetusClue = true; s.flags.dreamRealmContact = true; s.flags.supremeFetusClue = true; progression.shadowSectTrust += 4; advanceQuest(s, "volume4_shadow", 0.65); updateRelationship(s, "yingwuxie", { affinity: 6, trust: 3, relation: "梦道互证", event: "智慧蛊拆解梦境结构" }); modify(s, { insight: 16, will: -20, stability: -12, health: -8 }); return result("智慧蛊把梦境拆成一层层可供推演的道痕。你没有被梦吞掉，却看见了那具身体真正的入口：不是一件奖励，而是一场必须承担因果的换身。", "warn"); } },
+      { label: "用僵盟仙材换取梦境坐标", tag: "僵盟交易", description: "交出三份仙僵材料，换取一条不必亲自穿过守卫的梦境捷径。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade) && s.inventory.materials >= 3, lockedReason: "僵盟交易线或仙僵材料不足，无法购买梦境坐标。", effect: (s) => { const progression = ensureProgression(s); s.inventory.materials -= 3; progression.dreamRealmContact = true; progression.supremeFetusClue = true; s.flags.dreamRealmContact = true; s.flags.supremeFetusClue = true; advanceQuest(s, "volume4_shadow", 0.55); modify(s, { insight: 8, reputation: -4, will: -8 }); return result("僵盟没有告诉你坐标来自谁，只把一枚冷硬的梦道材料放在桌上。你付出三份仙材，换来一条绕开守卫的捷径和一笔新的欠账。", "warn"); } },
+      { label: "让狐仙地灵护住识海", tag: "福地供养", description: "消耗福地稳定度保护意识，换取一次安全接触梦境核心的机会。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.blessedLand?.contract) && s.blessedLand.resources >= 4, lockedReason: "狐仙福地还没有足够资源替你承受梦境反噬。", effect: (s) => { const progression = ensureProgression(s); const amount = Math.min(8, Math.max(4, Math.floor(s.blessedLand.resources / 2))); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 12, 0, 100); progression.dreamRealmContact = true; s.flags.dreamRealmContact = true; if (s.flags.shadowSectClue) { progression.supremeFetusClue = true; s.flags.supremeFetusClue = true; } advanceQuest(s, "volume4_shadow", 0.45); modify(s, { insight: 10, will: 6 }); return result(`地灵替你把 ${amount} 份福地资源化成一层月华护膜。梦境核心终于露出轮廓，至尊仙胎蛊的线索也不再只是影宗口中的一句话。`, "good"); } },
+      { label: "暂退梦境，保留一枚梦痕", tag: "谨慎", description: "不强行夺取换身线索，先把梦境坐标带回僵盟或福地继续分析。", next: "vol4BodyPreparation", effect: (s) => { const progression = ensureProgression(s); progression.dreamRealmContact = true; s.flags.dreamRealmContact = true; s.flags.dreamMarkKept = true; advanceQuest(s, "volume4_shadow", 0.3); modify(s, { insight: 6, will: 8 }); return result("你没有在梦境里贪取更多。那枚梦痕被封进识海，像一扇暂时关上的门，等你准备好再决定由谁来推开。", "good"); } }
+    ]
+  },
+  vol4BodyPreparation: {
+    chapter: "第四卷 · 义天山前夜",
+    location: "北原·梦境与现实交界",
+    meta: "至尊仙胎蛊 · 换身准备",
+    title: "换身之前，先决定舍掉什么",
+    intro: (s) => `<p>梦境退潮后，你已经看见至尊仙胎蛊的轮廓，却还没有真正得到它。仙僵之身、狐仙福地、僵盟契约和影宗残魂，都在等待你为下一次换身先付出一部分代价。</p><p>梦境接触：${s.progression?.dreamRealmContact ? "已建立" : "未建立"} · 至尊仙胎蛊线索：${s.progression?.supremeFetusClue ? "已锁定" : "仍残缺"} · 换身准备：${s.progression?.immortalBodyReady ? "已完成" : "未完成"} · 义天山战况：${s.progression?.yitianBattleWon ? "阵眼已破" : "尚未开战"}。</p><p class="scene-emphasis">坐标锁定只是把你送到义天山门前。真正的夺取、反噬和换身，都要在战场上完成。</p>`,
+    choices: [
+      { label: "锁定至尊仙胎蛊换身坐标", tag: "换身准备", description: "用影宗和梦境线索把义天山前夜的目标写入仙窍，随后进入真正的大战。", next: "vol4YitianBattle", condition: (s) => !s.progression?.immortalBodyReady && Boolean(s.progression?.supremeFetusClue && s.progression?.dreamRealmContact), lockedReason: (s) => s.progression?.immortalBodyReady ? "换身坐标已经锁定，真正的战场还在更远处。" : "你还没有同时取得梦境接触和至尊仙胎蛊的可靠线索。", effect: (s) => { const progression = ensureProgression(s); progression.immortalBodyReady = true; s.flags.immortalBodyReady = true; startQuest(s, "volume4_immortal_body"); advanceQuest(s, "volume4_shadow"); advanceQuest(s, "volume4_immortal_body", 0.65); updateRelationship(s, "yingwuxie", { affinity: 8, trust: 5, relation: "换身共谋", event: "锁定至尊仙胎蛊换身坐标" }); modify(s, { insight: 12, will: -12, reputation: -2 }); return result("你把换身坐标写入识海，没有立刻夺取那具身体。影宗得到了一次兑现承诺的机会，你也终于知道义天山的战场会在哪里打开。", "warn"); } },
+      { label: "以僵盟仙材筹备换身", tag: "僵盟路线", description: "消耗四份仙僵材料换取换身仪式所需的护持，准备完成后直接进入义天山。", next: "vol4YitianBattle", condition: (s) => !s.progression?.immortalBodyReady && Boolean(s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade) && s.inventory.materials >= 4, lockedReason: "你还没有僵盟资源线，或手中的仙僵材料不足四份。", effect: (s) => { const progression = ensureProgression(s); s.inventory.materials -= 4; progression.immortalBodyReady = true; s.flags.immortalBodyReady = true; s.flags.zombieBodyPact = true; startQuest(s, "volume4_immortal_body"); advanceQuest(s, "volume4_immortal_body", 0.8); modify(s, { insight: 8, will: -8, reputation: -5 }); return result("僵盟把四份仙材炼成护持换身的冷光。你获得了仪式所需的准备，也把自己送到了义天山的第一道战线上。", "warn"); } },
+      { label: "前往义天山，开启换身大战", tag: "战场入口", description: "已有换身准备时，进入义天山夺取至尊仙胎蛊；失败后仍可回到这里筹备。", next: "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.bodySwapCompleted), lockedReason: "先完成梦境、线索和换身准备，义天山的阵眼才会回应你。", effect: (s) => { ensureProgression(s).yitianBattleStarted = true; return result("你把坐标钉入北原与南疆交界的风里。义天山没有给你第二条安全路，只有一处正在被影宗和天意同时撕开的阵眼。", "warn"); } },
+      { label: "以狐仙福地供养仙僵肉身，延后换身", tag: "福地路线", description: "先稳住现有肉身和仙窍，不急着把至尊仙胎蛊变成唯一答案。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.blessedLand?.contract) && s.blessedLand.resources >= 3, lockedReason: "福地还没有足够资源继续承担仙僵肉身的消耗。", effect: (s) => { const amount = Math.min(6, Math.max(3, Math.floor(s.blessedLand.resources / 2))); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 7, 0, 100); s.flags.bodyExchangeDelayed = true; modify(s, { health: 10, will: 10, insight: 6 }); return result(`你让狐仙福地拨出 ${amount} 份资源，暂时把仙僵肉身从崩坏边缘拉回。至尊仙胎蛊的坐标没有消失，只是换身的时间被你推迟了。`, "good"); } },
+      { label: "回到影宗暗线，继续追问影无邪", tag: "影宗追问", description: "如果你还不愿决定换身归属，可以回到残殿寻找更多关于影宗的真相。", next: "vol4ShadowTrace", effect: (s) => { startQuest(s, "volume4_shadow"); modify(s, { insight: 8, will: -4, demon: 1 }); return result("你没有把换身坐标交给任何人。梦境的门重新合拢，影无邪留下的那段残魂却还在等你回去问第二个问题。", "warn"); } },
+      { label: "回到仙僵集市，重新安排资源", tag: "资源周转", description: "返回僵盟入口，继续交易或观察，不强行推进换身。", next: "vol4ZombieAlliance", effect: (s) => { modify(s, { insight: 5, will: 6 }); return result("你把换身线索封存，重新走回仙僵集市。没有人会因为你暂时不下注而停止下注，资源账还会继续增长。", "good"); } }
+    ]
+  },
+  vol4YitianBattle: {
+    chapter: "第四卷 · 义天山大战",
+    location: "南疆·义天山",
+    meta: "影宗布局 · 至尊仙胎蛊争夺",
+    title: "义天山，谁在替天意开门",
+    intro: (s) => `<p>义天山的山火从地脉深处翻起。影宗把梦境坐标钉在阵眼边缘，僵盟的仙僵在外围互相试探，至尊仙胎蛊则像一枚尚未写完的命令，藏在所有人都不敢先碰的位置。</p><p>换身准备：${s.progression?.immortalBodyReady ? "已完成" : "未完成"} · 战场状态：${s.progression?.yitianBattleWon ? "阵眼已破" : s.progression?.yitianBattleStarted ? "交战中" : "等待落子"} · 上次路线：${s.progression?.yitianBattleRoute || "尚未选择"}。</p><p class="scene-emphasis">你必须先夺下阵眼，才有资格决定由哪一种代价承受换身反噬。战斗失败不会替你结束义天山，只会让下一次进攻更贵。</p>`,
+    choices: [
+      { label: "借影宗坐标撕开梦道阵眼", tag: "影宗路线", description: "让影无邪提供最短的入阵路，换取影宗对新身的优先追踪。", next: (s) => s.progression?.yitianBattleWon ? "vol4BodySwap" : "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon && (s.flags.shadowSectDeal || s.flags.shadowSectPursuit || s.flags.shadowSectClue)), lockedReason: "影宗坐标还没有指向义天山阵眼。", effect: (s) => resolveYitianBattle(s, "shadow", "影宗梦道守门人", 268, "梦道裂口被你撕开，阵眼第一次暴露在真实的天光下。影无邪没有现身，却把一条追踪线留在了你的新身上。") },
+      { label: "让僵盟仙僵承受第一轮反噬", tag: "僵盟路线", description: "以契约和仙材换取正面突破，胜利后会留下更深的僵盟债。", next: (s) => s.progression?.yitianBattleWon ? "vol4BodySwap" : "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon && (s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade)), lockedReason: "没有僵盟契约或交易凭证，没人会替你挡下义天山的第一轮天意。", effect: (s) => { modify(s, { reputation: -5, will: -6 }); return resolveYitianBattle(s, "zombie", "义天山·僵盟仙僵阵列", 282, "僵盟仙僵在山火中排成一线，阵眼被硬生生撞出一道缺口。你得到进入核心的资格，也把自己的名字写进僵盟账册。"); } },
+      { label: "让智慧蛊推演阵眼缺口", tag: "智道路线", description: "用洞察和心志换取较低的正面战斗压力，但推演会伤及仙窍稳定。", next: (s) => s.progression?.yitianBattleWon ? "vol4BodySwap" : "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon && s.progression?.wisdomGuSupport && s.stats.insight >= 46), lockedReason: "智慧蛊已经在场，但你的洞察还不足以推演义天山的多重阵眼。", effect: (s) => { modify(s, { insight: -10, stability: -10, will: -8 }); return resolveYitianBattle(s, "wisdom", "义天山·天意阵眼", 246, "你没有和整座义天山硬撞，而是让智慧蛊找出阵眼之间的一息空白。那一息足够你踏进核心。") } },
+      { label: "以狐仙福地月华护住本体", tag: "福地路线", description: "消耗六份福地资源和稳定度，把换身前的本体送过火线。", next: (s) => s.progression?.yitianBattleWon ? "vol4BodySwap" : "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon && s.blessedLand?.contract && s.blessedLand.resources >= 6), lockedReason: "狐仙福地没有足够资源替你承受义天山火线。", effect: (s) => { s.blessedLand.resources -= 6; s.blessedLand.stability = clamp(s.blessedLand.stability - 12, 0, 100); return resolveYitianBattle(s, "blessed", "义天山·月华火线", 254, "福地月华在你身外结成薄膜，山火烧穿三层道痕后终于露出阵眼。地灵保住了你的本体，却记下了这笔消耗。") } },
+      { label: "独自闯入阵眼，拒绝任何势力替你记账", tag: "独行路线", description: "不依赖影宗、僵盟或福地，正面承受最高战斗压力，胜利后保留最多自由。", next: (s) => s.progression?.yitianBattleWon ? "vol4BodySwap" : "vol4YitianBattle", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon && s.stats.will >= 28), lockedReason: "你的心志还不足以独自承受义天山阵眼的连续反噬。", effect: (s) => { modify(s, { reputation: 6, will: -8 }); return resolveYitianBattle(s, "alone", "义天山·无名守阵者", 304, "你没有把名字交给任何一面旗。阵眼在你独自承受反噬后裂开，所有势力都知道这具新身不会属于谁的契约。") } },
+      { label: "撤回换身前夜，重新筹备", tag: "退场", description: "战斗尚未成功时回到前夜，修复伤势、调度资源，再决定下一次进攻方式。", next: "vol4BodyPreparation", condition: (s) => Boolean(s.progression?.immortalBodyReady && !s.progression?.yitianBattleWon), effect: (s) => { modify(s, { will: 6, insight: 5 }); return result("你没有让一次失败替你决定结局。义天山的火线暂时退到视野之外，下一次进入阵眼前，你会先重新核对资源和退路。", "good"); } }
+    ]
+  },
+  vol4BodySwap: {
+    chapter: "第四卷 · 至尊仙体换身",
+    location: "义天山·至尊仙胎蛊阵眼",
+    meta: "身体置换 · 仙体归属",
+    title: "一具身体，九天十地的账",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      if (!progression.bodySwapCompleted) return `<p>阵眼已经被撕开，至尊仙胎蛊就在你与影宗、僵盟之间缓慢转动。它不是一个会自动落入库房的奖励，而是一场把旧身、关系和未来一起押上的身体置换。</p><p>义天山路线：${progression.yitianBattleRoute || "未定"} · 仙窍稳定度：${s.aperture.stability}% · 当前心志：${s.stats.will}。</p><p class="scene-emphasis">选择一种护持方式，承担对应的资源、关系或心志代价。只有完成换身，至尊仙体才会真正写入你的状态。</p>`;
+      return `<p>至尊仙胎蛊已经化入你的血肉。新身没有让义天山安静下来，反而让影宗、僵盟和正道同时确认了一件事：你已经从仙僵的旧账里脱身，却进入了更大的猎场。</p><p>换身方式：${progression.bodySwapRoute || "未知"} · 至尊仙体：已完成 · 影宗追踪：${s.flags.shadowSectPursuit ? "已留下" : "未留下"}。</p><p class="scene-emphasis">你可以处理换身后的第一轮追杀，也可以带着新身退出义天山，把下一卷的战火留给未来。</p>`;
+    },
+    choices: [
+      { label: "以仙僵残躯承受换身反噬", tag: "硬扛", description: "不向任何势力借力，消耗心志与稳定度完成最直接的身体置换。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.yitianBattleWon && !s.progression?.bodySwapCompleted && s.stats.will >= 20 && s.aperture.stability >= 10), lockedReason: "阵眼已破，但你的心志或仙窍稳定度还承受不起直接换身。", effect: (s) => completeSupremeImmortalBody(s, "仙僵硬扛") },
+      { label: "让智慧蛊先推演换身道痕", tag: "智道护持", description: "以洞察换稳定，避开最危险的道痕冲突，但会让智慧蛊和心志一起受损。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.yitianBattleWon && !s.progression?.bodySwapCompleted && s.progression?.wisdomGuSupport && s.stats.insight >= 48 && s.stats.will >= 28), lockedReason: "智慧蛊助力、洞察或心志不足，无法先推演换身道痕。", effect: (s) => { modify(s, { insight: -12, will: -8, stability: -5 }); return completeSupremeImmortalBody(s, "智道推演"); } },
+      { label: "让僵盟仙材稳住至尊蛊阵", tag: "僵盟护持", description: "消耗两份仙僵材料换取外力护持，换身成功后仍会留下契约追索。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.yitianBattleWon && !s.progression?.bodySwapCompleted && (s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade) && s.inventory.materials >= 2), lockedReason: "僵盟资源线或仙僵材料不足，无法稳定至尊蛊阵。", effect: (s) => { s.inventory.materials -= 2; modify(s, { reputation: -8, will: -5 }); return completeSupremeImmortalBody(s, "僵盟护持"); } },
+      { label: "以狐仙福地月华护住识海", tag: "福地护持", description: "消耗六份福地资源和稳定度，降低换身对意识的冲击。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.yitianBattleWon && !s.progression?.bodySwapCompleted && s.blessedLand?.contract && s.blessedLand.resources >= 6), lockedReason: "狐仙福地资源或契约不足，无法在换身时护住识海。", effect: (s) => { s.blessedLand.resources -= 6; s.blessedLand.stability = clamp(s.blessedLand.stability - 14, 0, 100); modify(s, { will: 6, reputation: 4 }); return completeSupremeImmortalBody(s, "福地护持"); } },
+      { label: "借至尊仙体追杀影宗追兵", tag: "战后追杀", description: "用新身迎接第一批追兵，胜利可把影无邪的独立结局推进到下一阶段。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.bodySwapCompleted && !s.flags.yitianPursuitDone), lockedReason: "先完成至尊仙体换身，才有资格在义天山外反追影宗。", effect: (s) => { const fight = resolveBattle(s, "影宗追杀队", 288, { exp: 42, merit: 14, materials: 2, yuan: 12 }); if (fight.tone === "good") { s.flags.yitianPursuitDone = true; s.flags.shadowSectCounterattack = true; updateRelationship(s, "yingwuxie", { affinity: -10, trust: 5, relation: "新身追猎", event: "至尊仙体追杀影宗追兵" }); } return result(`${fight.text} ${fight.tone === "good" ? "追杀队没有带走你的新身，反而留下了一枚影宗令牌。影无邪的独立结局因此不再只是残魂续命，而多了一条主动反击的路。" : "你击退了第一轮追杀，却没有抓住真正的影宗主使。新身的气息已经传遍义天山外。"}`, fight.tone); } },
+      { label: "让僵盟见证新身，清算旧契约", tag: "契约清算", description: "只在僵盟路线下开放，换取资源与暂时通行，但会把新身的消息交给僵盟。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.bodySwapCompleted && (s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade) && !s.flags.zombieContractSettled), lockedReason: "你没有僵盟契约，或已经完成这次契约清算。", effect: (s) => { s.flags.zombieContractSettled = true; s.inventory.yuan += 18; s.inventory.materials += 2; modify(s, { reputation: -4, will: 5 }); updateRelationship(s, "mo_ya", { affinity: 4, trust: 2, relation: "僵盟见证", event: "以至尊仙体清算僵盟旧契" }); return result("僵盟确认你已经换身，却没有立刻要求你交出新身的主导权。它收下旧契约的利息，给你一段穿过北原集市的通行时间。", "warn"); } },
+      { label: "带着至尊仙体离开义天山", tag: "新身退场", description: "封存义天山的换身结果，把至尊仙体和影宗追杀一起带入后续旅程。", next: "vol4BodySwap", condition: (s) => Boolean(s.progression?.bodySwapCompleted && !s.progression?.volume4BodyExit), lockedReason: "先完成身体置换，义天山外的路才会真正属于你的新身。", effect: (s) => { const progression = ensureProgression(s); progression.volume4BodyExit = true; s.flags.volume4BodyExit = true; advanceQuest(s, "volume4_immortal_body"); return result("你没有在义天山停留到所有人都看清你的新身。山火留在身后，至尊仙体、影宗追杀和未清的僵盟账则一起进入下一段路。", "good"); } },
+      { label: "回到梦境，核对影无邪的残魂", tag: "影宗余线", description: "完成换身后重新追问影宗布局，把独立结局条件推进到更深处。", next: "vol4ShadowTrace", condition: (s) => Boolean(s.progression?.bodySwapCompleted && (s.flags.shadowSectDeal || s.flags.shadowSectClue)), lockedReason: "你还没有完成换身，不能让新身的气息进入影宗梦境。", effect: (s) => { s.flags.shadowBodyContact = true; updateRelationship(s, "yingwuxie", { affinity: 4, trust: 3, relation: "新身与残魂", event: "换身后回到梦境追问影无邪" }); return result("梦境里的影无邪没有祝贺你。他只确认了新身是否仍然属于你，然后把更远处的追杀坐标压进一枚梦痕。", "warn"); } }
+    ]
+  },
+  vol4Settlement: {
+    chapter: "第四卷·义天山卷末",
+    location: "义天山外·五域边缘",
+    meta: "卷末结算 · 至尊仙体的去向",
+    title: "新身离山，旧账随行",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = progression.bodySwapRoute || "未知换身路线";
+      return `<p>义天山的火线终于退到远处。你已经完成至尊仙体换身，换身方式是${routeText}；影宗追杀、僵盟旧契与正道窥视，却没有因为新身落地而消失。</p><p>第四卷最后的选择不是领取一件奖励，而是决定你用什么身份进入五域：接过影宗余火、换取僵盟通行、向正道交出证据，或谁也不依靠。</p><p class="scene-emphasis">卷末结算会记录你的路线，并开启第五卷“魔王雄霸”的第一处落脚点。</p>`;
+    },
+    choices: [
+      { label: "继承影宗残部，带着追杀进入五域", tag: "影宗继承", description: "把影宗残部从一具残魂的旧局中带出来，换取第五卷的影宗支援。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.volume4BodyExit && (s.flags.shadowSectDeal || s.flags.shadowSectClue || s.flags.shadowBodyContact || s.progression?.shadowSectTrust >= 8)), lockedReason: "你还没有与影宗残部建立足够的联系，无法接过这簇余火。", effect: (s) => finishFourthVolumeRoute(s, "shadowSuccession") },
+      { label: "以僵盟通行契换取东海落脚点", tag: "僵盟交易", description: "把新身的消息写进僵盟账册，换取东海路线和一段可利用的安全期。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.volume4BodyExit && (s.progression?.zombieAlliance || s.flags.zombieAllianceEntry || s.flags.zombieAllianceTrade || s.flags.zombieContractSettled)), lockedReason: "你还没有僵盟契约或交易凭证，无法换取东海的落脚点。", effect: (s) => finishFourthVolumeRoute(s, "zombiePass") },
+      { label: "向正道交出影宗情报，换取追杀缓冲", tag: "正道缓冲", description: "用影宗坐标与证据换取铁家和正道的短暂保护，但会让天庭更早注意到你。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.volume4BodyExit && (s.flags.shadowSectBetrayal || s.stats.reputation >= 20 || (s.npcs?.tie_ruonan?.trust || 0) >= 8)), lockedReason: "正道还没有足够理由替你挡下追杀。", effect: (s) => finishFourthVolumeRoute(s, "orthodoxBuffer") },
+      { label: "不立新约，独自离开义天山", tag: "独行", description: "不把至尊仙体交给任何阵营，带着自己的地图与未清旧账进入五域。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.volume4BodyExit), lockedReason: "先完成换身并离开义天山。", effect: (s) => finishFourthVolumeRoute(s, "alone") }
+    ]
+  },
+  vol5FateWar: {
+    chapter: "第五卷·魔王雄霸",
+    location: "五域·中洲边界",
+    meta: "至尊仙窍 · 天意追杀",
+    title: "新身落地，宿命已经先一步追来",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const routeText = {
+        shadowSuccession: "影宗余火",
+        zombiePass: "僵盟通行",
+        orthodoxBuffer: "正道缓冲",
+        alone: "独行五域"
+      }[progression.fourthVolumeRoute] || "未定身份";
+      return `<p>你从义天山外踏入五域，带来的不是一场胜利，而是一具新身、一座仍未稳定的至尊仙窍和一份会被天意追踪的卷末账册。</p><p>第四卷路线：${routeText}。第五卷不会自动替你提高修为；每一次扩张都要支付资源、暴露风险或失去一段关系。</p><p class="scene-emphasis">天庭的追杀令还没有落到所有人手里，但第一枚棋子已经落下。你可以先经营、结盟，也可以先追查天意。</p>`;
+    },
+    choices: [
+      { label: "召回影宗残部，接过紫山真君留下的火种", tag: "影宗", description: "将影宗残部从追杀名单中重新组织起来，建立第五卷的第一条暗线。", next: "vol5ShadowInheritance", condition: (s) => Boolean(s.progression?.supremeImmortalBody && (s.progression?.shadowSuccession || s.flags.shadowSectDeal || s.flags.shadowBodyContact || s.flags.shadowSectPursuit) && !s.flags.volume5ShadowCall), lockedReason: "你还没有留下足以召回影宗残部的坐标。", effect: (s) => { s.flags.volume5ShadowCall = true; s.progression.shadowSuccession = true; s.flags.shadowSuccession = true; startFifthMiddle(s); advanceQuest(s, "volume5_fate_war", 0.2); updateRelationship(s, "yingwuxie", { affinity: 8, trust: 6, relation: "五域暗线盟友", event: "第五卷召回影宗残部" }); modify(s, { insight: 10, will: -8, demon: 3, reputation: -5 }); return result("你没有召回一支完整的影宗，只召回了几枚愿意继续下注的残魂。它们带来第一份中洲情报：天庭已经在寻找至尊仙窍的气息。", "warn"); } },
+      { label: "安置至尊仙窍的第一处资源点", tag: "仙窍经营", description: "消耗仙材建立资源点，让至尊仙窍从换身后的空壳开始真正运转。", next: "vol5BlackFan", condition: (s) => Boolean(s.progression?.supremeImmortalBody && !s.progression?.supremeApertureAwakened && s.inventory.materials >= 2), lockedReason: "仙材不足，暂时不能为至尊仙窍建立第一处资源点。", effect: (s) => { s.inventory.materials -= 2; s.progression.supremeApertureAwakened = true; s.flags.supremeApertureResource = true; startFifthMiddle(s); advanceQuest(s, "volume5_fate_war", 0.2); modify(s, { insight: 12, will: -6, reputation: 4 }); return result("你没有急着把至尊仙窍铺成一片疆土，而是先钉下一处能自给的资源点。仙窍第一次回应你的意志，也第一次暴露在天意的感知边缘。", "good"); } },
+      { label: "让商心慈组织五域人意盟约", tag: "人道", description: "把商路、救援与旧日信任编成跨域网络，为未来的人意反击保留火种。", next: "vol5WuYiSea", condition: (s) => Boolean(!s.flags.humanWillNetwork && ((s.npcs?.shangxinci?.trust || 0) >= 8 || s.flags.merchantPath || s.flags.rescuePath)), lockedReason: "商心慈还没有足够的商路信任替你牵动五域人意。", effect: (s) => { s.progression.humanWillNetwork = 1; s.flags.humanWillNetwork = true; startFifthMiddle(s); advanceQuest(s, "volume5_human_will", 0.35); updateRelationship(s, "shangxinci", { affinity: 10, trust: 8, relation: "五域人意盟友", event: "组织五域人意盟约" }); modify(s, { reputation: 12, will: 10, insight: 6 }); return result("商心慈没有把盟约写成一张服从名单。她把救援路线、商队信誉和每一处愿意互助的名字接在一起，五域人意因此第一次有了可以被追踪、也可以被保护的形状。", "good"); } },
+      { label: "潜入中洲，探查天庭追杀令", tag: "正道情报", description: "先确认天庭锁定的是至尊仙体、影宗残部，还是你身上的某一条命运线。", next: "vol5WuYiSea", condition: (s) => Boolean(!s.progression?.heavenCourtPursuit && (s.stats.insight >= 30 || (s.npcs?.tie_ruonan?.trust || 0) >= 8)), lockedReason: "你还没有足够的洞察或正道情报，贸然进入中洲只会提前暴露。", effect: (s) => { s.progression.heavenCourtPursuit = true; s.flags.heavenCourtPursuit = true; startFifthMiddle(s); advanceQuest(s, "volume5_fate_war", 0.3); updateRelationship(s, "tie_ruonan", { affinity: 4, trust: 5, relation: "天庭情报线", event: "探查天庭追杀令" }); modify(s, { insight: 14, will: -12, reputation: 6 }); return result("你从中洲边界的三份通缉令里看见了不同的名字，却在它们的道痕底部看见同一枚天意印记。天庭暂时还不知道你的路线，但已经知道至尊仙窍还活着。", "warn"); } },
+      { label: "沿光阴长河追查天意在重生中的手脚", tag: "宿命", description: "把第四卷留下的回溯线索与天意痕迹接起来，为宿命终战提前准备。", next: "vol5ReverseRiver", condition: (s) => Boolean(!s.progression?.fateWarPrepared && (s.flags.fixedTravel || s.progression?.fixedTravelRoute || s.flags.fatePath || s.stats.insight >= 40)), lockedReason: "光阴长河的线索还不完整，暂时无法追查重生背后的天意痕迹。", effect: (s) => { s.progression.fateWarPrepared = true; s.flags.fateWarPrepared = true; startFifthMiddle(s); advanceQuest(s, "volume5_fate_war", 0.35); modify(s, { insight: 18, will: -16, demon: 4 }); return result("光阴长河没有给你答案，只让你看见几处被天意反复擦拭的痕迹。重生不是一条干净的退路，宿命终战也因此提前进入你的棋盘。", "bad"); } },
+      { label: "进入龙宫，追查吴帅的梦道分身", tag: "龙宫", description: "完成完整超级梦境后进入东海龙宫，决定梦道遗产是否由吴帅保留。", next: "vol5DragonPalace", condition: (s) => Boolean(!s.progression?.dragonPalaceEntered && s.progression?.superDreamComplete), lockedReason: "完整超级梦境还没有完成，龙宫入口不会在五域棋局中显形。", effect: (s) => { startFifthLate(s); advanceQuest(s, "volume5_fate_war", 0.2); return result("三层梦境的最后一枚梦钉在五域棋局上亮起，东海深处传来吴帅分身的回应。龙宫不是终点，却是宿命大战前必须处理的一笔梦道遗产。", "warn"); } },
+      { label: "追问气海老祖的异人盟约", tag: "气海", description: "在龙宫或五域人意线成立后进入气海洞天，先决定异人是否成为真正盟友。", next: "vol5QihaiAncestor", condition: (s) => Boolean(!s.progression?.qihaiContact && (s.progression?.dragonPalaceInheritance || s.progression?.humanWillNetwork)), lockedReason: "龙宫遗产或五域人意网络还没有形成，气海老祖不会回应你的追问。", effect: (s) => { startFifthLate(s); advanceQuest(s, "volume5_fate_war", 0.2); return result("五域人意和龙宫梦种在棋盘边缘同时发热，气海洞天的入口因此短暂出现。气海老祖没有邀请你，只是允许你问第一个问题。", "good"); } },
+      { label: "开启中洲宿命大战", tag: "卷末主线", description: "把完整超级梦境、龙宫和气海线索带入炼蛊大会，开始四阶段宿命战场。", next: "vol5FateBattle", condition: (s) => Boolean(!s.progression?.fateGuDestroyed && s.progression?.fateWarStage === 0 && s.progression?.superDreamComplete && s.progression?.dragonPalaceInheritance && (s.progression?.qihaiTruth || s.progression?.qihaiAlliance)), lockedReason: "进入宿命大战前，必须完成完整超级梦境、龙宫遗产和气海真身或盟约线。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 0; advanceQuest(s, "volume5_fate_war", 0.55); advanceQuest(s, "volume5_fate_war_final", 0.08); return result("你把梦境、龙宫和气海的三份账册摊在中洲地图上。没有一条线可以单独击碎宿命蛊，但它们终于愿意在同一场战争里承担彼此的风险。", "warn"); } }
+    ]
+  },
+  vol5BlackFan: {
+    chapter: "第五卷·黑凡洞天",
+    location: "北原·黑凡洞天",
+    meta: "宙道遗产 · 洞天资源账",
+    title: "黑凡洞天不收无名之客",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const status = progression.blackFanInheritance ? "黑凡真传已经落入你的资源账" : progression.blackFanCaveEntered ? "洞天入口已经打开，真传还在等你支付代价" : "至尊仙窍的第一处资源点正在回应黑凡洞天的坐标";
+      return `<p>北原的风从黑凡洞天门前刮过，洞天没有迎客的石碑，只有一串按时间道痕排列的资源账。每一笔元石、每一处族群和每一段真传，都在问你能否承担它们被天意发现后的后果。</p><p>${status}。楚度的名字藏在另一页，像一条可以借力、也可以反过来牵制你的线。</p><p class="scene-emphasis">黑凡洞天不会直接把修为推上去。你要先决定：拿真传、拿盟友，还是只带走一条时间道痕。</p>`;
+    },
+    choices: [
+      { label: "接管黑凡真传的资源账", tag: "黑凡真传", description: "消耗元石或蛊材取得洞天第一层真传，建立至尊仙窍的稳定供给线。", next: "vol5FateWar", condition: (s) => Boolean(!s.progression?.blackFanInheritance && s.progression?.supremeApertureAwakened && (s.inventory.yuan >= 12 || s.inventory.materials >= 2)), lockedReason: "至尊仙窍还没有稳定资源点，或你暂时付不起黑凡真传的入门代价。", effect: (s) => { startFifthMiddle(s); s.progression.blackFanCaveEntered = true; s.progression.blackFanInheritance = true; s.flags.blackFanCaveEntered = true; s.flags.blackFanInheritance = true; s.flags.blackFanTimeDao = true; if (s.inventory.yuan >= 12) s.inventory.yuan -= 12; else s.inventory.materials -= 2; advanceQuest(s, "volume5_black_fan", 0.6); updateRelationship(s, "heiloulan", { affinity: 6, trust: 5, relation: "黑凡遗产合作者", event: "接管黑凡真传资源账" }); modify(s, { insight: 14, will: -10, reputation: 5 }); return result("黑凡洞天没有给你一件可以立刻使用的宝物，而是交出一套会持续索取资源的时间道痕。你把第一笔账记进至尊仙窍，也把黑凡真传的名字写进第五卷的主线。", "warn"); } },
+      { label: "让楚度替你试探北原势力", tag: "北原盟约", description: "借黑凡传人的声望摸清长生天、黑家与散修的态度，但会让你的新身多一层可追踪的身份。", next: "vol5FateWar", condition: (s) => Boolean(!s.flags.chuDuContact && (s.flags.blackLoulanAlliance || (s.npcs?.heiloulan?.trust || 0) >= 12 || s.progression?.shadowSuccession)), lockedReason: "你还没有北原盟约或足够的影宗筹码，楚度不会替你试探各方。", effect: (s) => { startFifthMiddle(s); s.flags.chuDuContact = true; s.flags.blackFanCaveEntered = true; s.progression.blackFanCaveEntered = true; advanceQuest(s, "volume5_black_fan", 0.35); updateRelationship(s, "heiloulan", { affinity: 5, trust: 4, relation: "北原试探盟友", event: "让楚度试探北原势力" }); updateRelationship(s, "taibai_yunsheng", { affinity: 4, trust: 3, relation: "黑凡线索互通", event: "楚度传递北原情报" }); modify(s, { insight: 10, will: -6, reputation: 8 }); return result("楚度没有替你宣布立场，只替你把三份不同的北原态度送回洞天：有人想买真传，有人想借至尊仙体，有人已经把你写进了天庭的观察名单。", "good"); } },
+      { label: "以至尊仙窍吞并一处洞天资源点", tag: "仙窍经营", description: "把黑凡洞天的时间道痕接入自己的资源点，收益更高，暴露也更快。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.blackFanInheritance && !s.flags.blackFanResourceMerged && s.stats.insight >= 40), lockedReason: "你还没有读懂黑凡洞天的时间道痕，贸然吞并只会让仙窍先失控。", effect: (s) => { startFifthMiddle(s); s.flags.blackFanResourceMerged = true; s.flags.supremeApertureResource = true; advanceQuest(s, "volume5_black_fan", 0.35); modify(s, { insight: -4, will: -8, reputation: -4 }); s.inventory.yuan += 14; s.inventory.materials += 2; return result("你没有整座吞并黑凡洞天，而是只接入一处能自给的资源点。仙窍得到了一段时间道痕，天意也因此多了一条可以顺藤摸瓜的入口。", "warn"); } },
+      { label: "只带走黑凡的时间道痕，暂不深入洞天", tag: "保守取舍", description: "保留洞天主权和更多退路，把时间道痕留给逆流河的下一次推演。", next: "vol5ReverseRiver", condition: (s) => Boolean(s.progression?.blackFanCaveEntered && !s.flags.blackFanTimeDao), lockedReason: "你还没有真正接触黑凡洞天的入口。", effect: (s) => { startFifthMiddle(s); s.flags.blackFanTimeDao = true; s.progression.blackFanCaveEntered = true; advanceQuest(s, "volume5_black_fan", 0.3); modify(s, { insight: 8, will: 4, reputation: 2 }); return result("你没有把黑凡洞天的门推到底，只从门缝里取走一缕时间道痕。它不够让你掌握真传，却足够让逆流河认出你的脚步。", "good"); } },
+      { label: "返回五域棋局，先处理其他入口", tag: "回流", description: "暂不在黑凡洞天下注，把已获得的线索带回第五卷主线。", next: "vol5FateWar", effect: (s) => { startFifthMiddle(s); return result("你把黑凡洞天的门重新合上。洞天没有消失，只是把下一次开门的代价记得更清楚。", "good"); } }
+    ]
+  },
+  vol5ReverseRiver: {
+    chapter: "第五卷·逆流河",
+    location: "北原·逆流河岸",
+    meta: "宙道险境 · 坚持蛊线索",
+    title: "逆流河不问你从哪里来",
+    intro: (s) => `<p>逆流河从天边倒卷而来，河水里没有普通的浪，只有被时间反复冲刷的选择。你在黑凡洞天留下的时间道痕、五域人意盟约和重生线索，都在河面上显出不同的倒影。</p><p>这里没有一次选择就能得到坚持蛊的捷径。你能带走的最多是一段线索，或一名盟友；你必须把剩下的代价留在河里。</p><p class="scene-emphasis">逆流河的成功不提高修为，只会改变你之后面对天意和追杀时的退路。</p>`,
+    choices: [
+      { label: "以人意护送盟友渡过逆流河", tag: "人道", description: "让商心慈组织的人意网络承受第一轮回流，保住盟友与坚持蛊线索。", next: "vol5WuYiSea", condition: (s) => Boolean(!s.progression?.reverseRiverRoute && s.progression?.humanWillNetwork && s.stats.will >= 20), lockedReason: "五域人意网络或心志不足，无法替盟友承受逆流河。", effect: (s) => { startFifthMiddle(s); s.progression.reverseRiverRoute = "humanWill"; s.progression.persistenceGuClue = true; s.flags.reverseRiverHuman = true; s.flags.persistenceGuClue = true; advanceQuest(s, "volume5_reverse_river", 0.65); updateRelationship(s, "shangxinci", { affinity: 8, trust: 7, relation: "逆流河共渡", event: "以人意护送盟友渡河" }); modify(s, { will: -16, health: -8, reputation: 10, insight: 8 }); return result("人意没有把逆流河变成一条平路，只把最危险的回流分摊给了愿意互相记住名字的人。盟友渡过去了，坚持蛊的线索也在河心留下了一点不肯熄灭的光。", "good"); } },
+      { label: "以时间道痕独自承受逆流", tag: "宙道", description: "用黑凡与重生线索对抗河水，保留最多个人自由，但会承受更强反噬。", next: "vol5WuYiSea", condition: (s) => Boolean(!s.progression?.reverseRiverRoute && (s.progression?.fateWarPrepared || s.progression?.fixedTravelRoute || s.flags.blackFanTimeDao) && s.stats.insight >= 35), lockedReason: "时间道痕还不足以辨认逆流河的方向。", effect: (s) => { startFifthMiddle(s); s.progression.reverseRiverRoute = "timeDao"; s.progression.persistenceGuClue = true; s.flags.reverseRiverTime = true; s.flags.persistenceGuClue = true; advanceQuest(s, "volume5_reverse_river", 0.7); modify(s, { insight: -8, will: -20, health: -12, demon: 3 }); return result("你没有让任何人替你分担逆流。河水把重生前后的影子冲到一起，只留下一个模糊的结论：坚持蛊并非奖励，而是拒绝被时间改写的证据。", "bad"); } },
+      { label: "用元石换取逆流河摆渡", tag: "交易", description: "向河岸散修购买一条短暂安全的水线，代价较低，但坚持蛊线索会变得不完整。", next: "vol5FateWar", condition: (s) => Boolean(!s.progression?.reverseRiverRoute && s.inventory.yuan >= 16), lockedReason: "河岸摆渡人不接受空口承诺，至少需要十六块元石。", effect: (s) => { startFifthMiddle(s); s.inventory.yuan -= 16; s.progression.reverseRiverRoute = "trade"; s.progression.persistenceGuClue = true; s.flags.reverseRiverTrade = true; s.flags.persistenceGuClue = true; advanceQuest(s, "volume5_reverse_river", 0.45); modify(s, { reputation: -4, insight: 6, will: -6 }); return result("摆渡人只让你看见坚持蛊线索的一角，然后把船划向下游。你保住了资源和退路，却无法确认河心那道光究竟是不是你要找的答案。", "warn"); } },
+      { label: "先退回岸上，等待下一次潮汐", tag: "回流", description: "不强行进入逆流河，把线索和资源留到更合适的时机。", next: "vol5FateWar", effect: (s) => { startFifthMiddle(s); modify(s, { will: 5, insight: 3 }); return result("你没有把一次试探当成最后机会。逆流河继续倒向天空，岸上的人却开始记住你的等待。", "good"); } }
+    ]
+  },
+  vol5WuYiSea: {
+    chapter: "第五卷·武遗海与南疆梦境",
+    location: "南疆·武遗海外围",
+    meta: "身份潜入 · 超级梦境",
+    title: "武遗海的入口不认本名",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const identity = progression.wuYiSeaIdentity || "尚未选择";
+      return `<p>南疆的武遗海像一片被梦境遗忘的海，海面下埋着武家遗产，也埋着影宗和天庭同时寻找的超级梦境。</p><p>当前身份：${identity}。你可以借武家旁系的名义进入，也可以让人意盟护送梦境队伍，或把影宗残部藏进梦境潮汐。</p><p class="scene-emphasis">进入武遗海意味着暴露一条长期身份线。离开时，你带走的不会只是梦境境界，还会有一批必须承担后果的同行者。</p>`;
+    },
+    choices: [
+      { label: "以武家旁系身份进入武遗海", tag: "身份", description: "借黑凡洞天或北原盟约换取武家外海名册，获得最稳的梦境入口。", next: "vol5ShadowInheritance", condition: (s) => Boolean(!s.progression?.wuYiSeaIdentity && (s.progression?.blackFanInheritance || s.flags.blackLoulanAlliance || s.stats.reputation >= 20)), lockedReason: "武家不接受没有来历的至尊仙体，你还缺一层黑凡或北原身份。", effect: (s) => { startFifthMiddle(s); s.progression.wuYiSeaIdentity = "武家旁系"; s.flags.wuYiSeaIdentity = "wujia"; advanceQuest(s, "volume5_wu_yi_sea", 0.45); updateRelationship(s, "heiloulan", { affinity: 4, trust: 3, relation: "武遗海身份线", event: "以武家旁系身份进入武遗海" }); modify(s, { reputation: 8, insight: 10, will: -6 }); return result("武家没有核验你的全部真名，只核验了你能否让一支梦境队伍活着回来。旁系名册替你打开海门，也替你留下了可以被追查的身份。", "good"); } },
+      { label: "以五域人意盟约护送梦境队伍", tag: "人道梦境", description: "让商路与救援网络先进入梦境，换取更高的人意收益和更大的保护压力。", next: "vol5ShadowInheritance", condition: (s) => Boolean(!s.progression?.wuYiDreamEntry && s.progression?.humanWillNetwork), lockedReason: "五域人意盟约还没有足够的网络，不能护送梦境队伍。", effect: (s) => { startFifthMiddle(s); s.progression.wuYiDreamEntry = true; s.progression.wuYiSeaIdentity = "人意护送"; s.flags.wuYiDreamEntry = true; s.flags.wuYiDreamRoute = "humanWill"; advanceQuest(s, "volume5_wu_yi_sea", 0.55); advanceQuest(s, "volume5_human_will", 0.25); updateRelationship(s, "shangxinci", { affinity: 9, trust: 6, relation: "梦境护送盟友", event: "以人意盟约护送武遗海梦境队伍" }); modify(s, { will: 12, reputation: 8, insight: 6 }); return result("人意盟约没有派出一支军队，而是派出一串彼此记得路线的普通人。梦境的第一层因此不再只属于强者，天庭也更快看见了这条人道线。", "warn"); } },
+      { label: "借影宗残部潜入超级梦境", tag: "影宗梦道", description: "把影宗残部藏进梦境深处，先争夺梦境资源，再决定是否继承影宗。", next: "vol5ShadowInheritance", condition: (s) => Boolean(!s.progression?.wuYiDreamEntry && (s.progression?.shadowSuccession || s.flags.volume5ShadowCall)), lockedReason: "影宗残部还没有找到能避开天庭感知的梦境入口。", effect: (s) => { startFifthMiddle(s); s.progression.wuYiDreamEntry = true; s.progression.wuYiSeaIdentity = "影宗潜入"; s.flags.wuYiDreamEntry = true; s.flags.wuYiDreamRoute = "shadow"; advanceQuest(s, "volume5_wu_yi_sea", 0.6); advanceQuest(s, "volume5_shadow_inheritance", 0.25); updateRelationship(s, "yingwuxie", { affinity: 10, trust: 7, relation: "梦境潜入同谋", event: "借影宗残部潜入武遗海" }); modify(s, { insight: 16, will: -18, demon: 4 }); return result("影宗残部没有在海面出现，它们沿着你的梦痕进入武遗海。梦境因此替你遮住了一部分至尊仙体气息，也把影宗的继承问题推到眼前。", "warn"); } },
+      { label: "用正道情报交换一枚梦境名额", tag: "正道交易", description: "向铁家递交天庭追杀令的证据，换取一次合法进入超级梦境的机会。", next: "vol5ShadowInheritance", condition: (s) => Boolean(!s.progression?.wuYiDreamEntry && s.progression?.heavenCourtPursuit && (s.npcs?.tie_ruonan?.trust || 0) >= 8), lockedReason: "铁若男还没有足够信任把武遗海梦境名额交给你。", effect: (s) => { startFifthMiddle(s); s.progression.wuYiDreamEntry = true; s.progression.wuYiSeaIdentity = "正道交易"; s.flags.wuYiDreamEntry = true; s.flags.wuYiDreamRoute = "orthodox"; advanceQuest(s, "volume5_wu_yi_sea", 0.5); updateRelationship(s, "tie_ruonan", { affinity: 6, trust: 5, relation: "武遗海证据盟友", event: "以天庭情报交换梦境名额" }); modify(s, { reputation: 10, insight: 8, will: -10 }); return result("铁若男没有替你掩盖至尊仙体，只替你把一份证据递进了武家外海。梦境名额到手，正道也因此成为这场争夺的见证者。", "warn"); } },
+      { label: "返回五域棋局，暂不暴露身份", tag: "回流", description: "把武遗海的入口保留到更好的时机，避免梦境和身份同时暴露。", next: "vol5FateWar", effect: (s) => { startFifthMiddle(s); modify(s, { will: 4, insight: 4 }); return result("你没有把武遗海当成必须立刻夺下的宝库。海门在身后合拢，梦境的潮声却已经记住了你的气息。", "good"); } }
+    ]
+  },
+  vol5ShadowInheritance: {
+    chapter: "第五卷·影宗继承",
+    location: "南疆·超级梦境深处",
+    meta: "紫山真君 · 影无邪 · 落魄谷",
+    title: "影宗的旗帜先问你要牺牲谁",
+    intro: (s) => {
+      const progression = ensureProgression(s);
+      const route = progression.shadowInheritanceRoute || "尚未决定";
+      return `<p>梦境深处没有完整的影宗，只有紫山真君留下的传承片段、影无邪不肯熄灭的残魂，以及白凝冰、黑楼兰等人各自不愿交出的自由。</p><p>当前继承路线：${route}。继承影宗并不等于获得一张可以调动所有人的令牌，而是要决定谁掌握遗产、谁承担追杀、谁保留自己的名字。</p><p class="scene-emphasis">完成这里的选择会推进影宗继承任务，但不会直接完成第五卷。后续还需要龙宫、气海和宿命大战来验证这份遗产。</p>`;
+    },
+    choices: [
+      { label: "接过紫山真君留下的影宗令", tag: "正式继承", description: "让影无邪成为残魂网络的第一联系人，正式启动影宗遗产线。", next: "vol5SuperDream", condition: (s) => Boolean(!s.progression?.shadowSectLegacy && s.flags.volume5ShadowCall && (s.progression?.wuYiDreamEntry || s.flags.wuYiDreamEntry || s.progression?.blackFanCaveEntered)), lockedReason: "影宗残部已经被召回，但你还没有为它们找到可以藏身的梦境或洞天。", effect: (s) => { startFifthMiddle(s); s.progression.shadowInheritanceRoute = "purpleMountain"; s.progression.shadowSectLegacy = true; s.flags.shadowSectLegacy = true; advanceQuest(s, "volume5_shadow_inheritance", 1); advanceQuest(s, "volume5_fate_war", 0.25); updateRelationship(s, "yingwuxie", { affinity: 12, trust: 8, relation: "影宗继承共主", event: "接过紫山真君影宗令" }); updateRelationship(s, "bainingbing", { affinity: 5, trust: 3, relation: "影宗独立盟友", event: "影宗继承中保留白凝冰独立性" }); modify(s, { insight: 14, will: -12, reputation: -6, demon: 5 }); return result("紫山真君留下的不是一套完整传承，而是一张写满牺牲顺序的名单。你接过影宗令，却把名单撕成几份：影无邪负责联络，白凝冰保留独立，黑楼兰的外线不被纳入魂道控制。", "warn"); } },
+      { label: "让白凝冰保留独立身份", tag: "十绝体盟约", description: "不把白凝冰收进影宗名册，以独立战力换取未来对天庭与影宗都不可替代的盟友。", next: "vol5SuperDream", condition: (s) => Boolean(!s.flags.bainingbingShadowAlly && (s.progression?.shadowSuccession || s.flags.shadowSectLegacy || s.flags.volume5ShadowCall)), lockedReason: "影宗继承线还没有形成，暂时无法为白凝冰保留一条独立出口。", effect: (s) => { startFifthMiddle(s); s.flags.bainingbingShadowAlly = true; s.progression.shadowInheritanceRoute = s.progression.shadowInheritanceRoute || "baiIndependent"; advanceQuest(s, "volume5_shadow_inheritance", 0.35); updateRelationship(s, "bainingbing", { affinity: 10, trust: 6, relation: "影宗外部盟友", event: "保留白凝冰独立身份" }); modify(s, { will: 10, reputation: 6, insight: 6 }); return result("你没有让影宗替白凝冰命名。她保留自己的剑、自己的十绝体和自己的选择，作为盟友站在影宗之外，正因为如此才不会成为影宗的一枚消耗品。", "good"); } },
+      { label: "让黑楼兰掌握影宗北原外线", tag: "外线盟约", description: "把影宗的北原情报交给黑楼兰，让她以自己的军令而非魂道契约掌控外线。", next: "vol5SuperDream", condition: (s) => Boolean(!s.flags.shadowNorthernNetwork && (s.flags.blackLoulanAlliance || (s.npcs?.heiloulan?.trust || 0) >= 12)), lockedReason: "黑楼兰还没有足够的北原盟约，无法接管影宗外线。", effect: (s) => { startFifthMiddle(s); s.flags.shadowNorthernNetwork = true; s.progression.shadowInheritanceRoute = s.progression.shadowInheritanceRoute || "northernNetwork"; advanceQuest(s, "volume5_shadow_inheritance", 0.4); updateRelationship(s, "heiloulan", { affinity: 10, trust: 8, relation: "影宗北原外线盟友", event: "让黑楼兰掌握影宗北原外线" }); modify(s, { reputation: 12, will: -6, insight: 8 }); return result("黑楼兰接过的不是影宗令，而是一张北原外线地图。她允许这张网存在，却不允许任何残魂替她发号施令。", "good"); } },
+      { label: "以至尊仙窍供养落魄谷", tag: "魂道资源", description: "消耗蛊材把落魄谷的一处资源点接入至尊仙窍，换取影宗残魂的持续行动能力。", next: "vol5SuperDream", condition: (s) => Boolean(!s.flags.luopoSupply && s.progression?.supremeApertureAwakened && s.inventory.materials >= 3), lockedReason: "至尊仙窍资源点尚未稳定，或你没有足够蛊材供养落魄谷。", effect: (s) => { startFifthMiddle(s); s.inventory.materials -= 3; s.flags.luopoSupply = true; s.progression.shadowSectLegacy = true; s.progression.shadowInheritanceRoute = s.progression.shadowInheritanceRoute || "luopoSupply"; advanceQuest(s, "volume5_shadow_inheritance", 0.55); updateRelationship(s, "yingwuxie", { affinity: 6, trust: 4, relation: "落魄谷供养线", event: "以至尊仙窍供养落魄谷" }); modify(s, { insight: 8, will: -14, reputation: -4, demon: 4 }); return result("落魄谷没有成为你的仓库。你只供养了一处能让残魂继续行动的节点，代价是至尊仙窍的资源潮从此带上魂道气息。", "warn"); } },
+      { label: "只带走影宗名单，不立即继承", tag: "保留退路", description: "记录紫山真君留下的名单和分身线索，把正式继承延后到宿命大战前。", next: "vol5SuperDream", condition: (s) => Boolean(!s.progression?.shadowInheritanceRoute && (s.progression?.shadowSuccession || s.flags.volume5ShadowCall)), lockedReason: "你还没有接触影宗残部，无法带走继承名单。", effect: (s) => { startFifthMiddle(s); s.progression.shadowInheritanceRoute = "observe"; s.flags.shadowLegacyList = true; advanceQuest(s, "volume5_shadow_inheritance", 0.6); modify(s, { insight: 16, will: 4, reputation: 2 }); return result("你把名单记进自己的识海，却没有立刻把名字写成影宗继承人。紫山真君的遗产因此保留了不止一种主人，影无邪也第一次承认你可能会拒绝他的安排。", "good"); } },
+      { label: "返回完整超级梦境，暂不决定继承人", tag: "回流", description: "先把影宗分歧留在梦境里，继续处理三层梦境和五域人意线。", next: "vol5SuperDream", effect: (s) => { startFifthMiddle(s); return result("你没有在梦境里替所有人宣布未来。影宗的旗帜暂时落在地上，等你用完整梦境和下一场战争决定谁有资格把它捡起来。", "good"); } }
+    ]
+  },
+  vol5SuperDream: {
+    chapter: "第五卷·完整超级梦境",
+    location: "南疆·武遗海超级梦境",
+    meta: "阵道 · 暗道 · 人意梦境",
+    title: "梦境不只藏着传承，也藏着谁会被留下",
+    intro: (s) => {
+      startFifthLate(s);
+      const progression = ensureProgression(s);
+      const stages = ["入口未稳", "第一层·阵道潮汐", "第二层·暗道伪梦", "第三层·人意回声", "梦境闭环已成"];
+      const stage = progression.superDreamComplete ? 4 : progression.superDreamStage;
+      return `<p>武遗海的超级梦境没有一条可以直达深处的路。阵道把入口拆成九个方向，暗道把天庭的窥探藏进梦中梦，最后一层则要求你带着真实的人意穿过并不属于任何人的幻境。</p><p>当前进度：${stages[stage] || stages[0]} · 梦境路线：${progression.superDreamRoute || "尚未决定"} · 失败代价：${progression.superDreamFailureCount || 0} 次。${progression.wuYiSeaIdentity ? `武遗海身份：${progression.wuYiSeaIdentity}。` : "你还需要一条武遗海身份或影宗入口才能稳定梦境。"}</p><p class="scene-emphasis">梦境境界不会凭空提高。每深入一层，你都要选择由洞察、人意或影宗残魂承担代价；完整梦境完成后，龙宫的梦道入口才会显形。</p>`;
+    },
+    choices: [
+      { label: "第一层：以阵道拆解梦境潮汐", tag: "阵道梦境", description: "先找出武遗海梦境的真实入口，避免把天庭伪梦当成传承。", next: "vol5SuperDream", condition: (s) => Boolean((s.progression?.superDreamStage || 0) === 0 && (s.progression?.wuYiDreamEntry || s.progression?.wuYiSeaIdentity || s.progression?.shadowSectLegacy || s.progression?.shadowSuccession)), lockedReason: "你还没有拿到武遗海身份、梦境名额或影宗残部的入口线索。", effect: (s) => advanceSuperDream(s, "formation", 1, "你没有追着最亮的梦境入口走，而是先把九处阵眼逐一标记。第一个真正的梦境入口因此浮出海面，天庭留下的伪梦则在阵纹中自行崩解。", "good") },
+      { label: "第二层：以暗道切开天庭伪梦", tag: "暗道试探", description: "识破梦中梦的追杀，把天庭的观察线反过来变成一条可利用的路径。", next: "vol5SuperDream", condition: (s) => Boolean(s.progression?.superDreamStage === 1 && s.stats.insight >= 38 && s.stats.will >= 18), lockedReason: "第一层已经打开，但你的洞察或心志不足以识破第二层伪梦。", effect: (s) => { const outcome = advanceSuperDream(s, "darkDao", 2, "第二层梦境把天庭的追杀令伪装成一场欢迎。你没有回答梦中的名字，而是沿着暗道反向追踪，找到一枚指向中洲炼蛊大会的梦痕。", "warn"); s.flags.superDreamDarkDao = true; modify(s, { insight: -8, will: -12, demon: 3 }); return outcome; } },
+      { label: "第三层：让五域人意穿过梦境", tag: "人意梦境", description: "让普通人的记忆成为梦境锚点，换取最完整的梦道资源和最明显的天庭注视。", next: (s) => s.progression?.superDreamComplete ? "vol5DragonPalace" : "vol5SuperDream", condition: (s) => Boolean(s.progression?.superDreamStage === 2 && s.progression?.humanWillNetwork), lockedReason: "第二层已经松动，但五域人意盟约还没有足够的名字作为梦境锚点。", effect: (s) => { const outcome = advanceSuperDream(s, "humanWill", 3, "第三层没有强者的脸，只有商队、救援队和失去故土的人留下的记忆。你让他们彼此记住，梦境终于不再寻找一个唯一主人，龙宫的梦道潮汐在远处回应。", "good"); updateRelationship(s, "shangxinci", { affinity: 8, trust: 6, relation: "梦境人意锚点", event: "以五域人意穿过超级梦境" }); modify(s, { will: -14, reputation: 10, insight: 10 }); return outcome; } },
+      { label: "第三层：让影宗残魂承担梦境反噬", tag: "影宗梦道", description: "以影宗残魂换取更快的梦境闭环，梦道资源会更集中，但影无邪的消耗也会加深。", next: (s) => s.progression?.superDreamComplete ? "vol5DragonPalace" : "vol5SuperDream", condition: (s) => Boolean(s.progression?.superDreamStage === 2 && (s.progression?.shadowSectLegacy || s.flags.volume5ShadowCall)), lockedReason: "影宗继承线还没有形成，无法让残魂替你承担第三层梦境。", effect: (s) => { const outcome = advanceSuperDream(s, "shadow", 3, "影无邪把自己的残魂拆成数枚梦钉，替你压住第三层不断倒塌的边界。梦境闭环完成了，但每一枚梦钉都让影宗距离彻底消散更近一步。", "bad"); s.flags.shadowDreamCore = true; updateRelationship(s, "yingwuxie", { affinity: -4, trust: 10, relation: "梦境共损", event: "以影宗残魂完成第三层梦境" }); modify(s, { will: -20, insight: 14, demon: 5 }); return outcome; } },
+      { label: "带走一块梦境碎片，暂时退出", tag: "保留退路", description: "不强行完成三层梦境，保住身份与资源，但龙宫入口只能延后。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.superDreamStage > 0 && !s.progression?.superDreamComplete), effect: (s) => { startFifthLate(s); s.progression.superDreamFailureCount += 1; advanceQuest(s, "volume5_super_dream", 0.35); modify(s, { will: 8, insight: 4, reputation: -2 }); return result("你从梦境边缘带走一块不会自行消散的碎片。它保住了下一次进入的坐标，也提醒你：完整梦境不是一次勇敢就能换来的答案。", "warn"); } },
+      { label: "整理梦境闭环，确认龙宫梦种坐标", tag: "梦境完成", description: "完成三层梦境后登记梦道资源，让东海龙宫的入口显形。", next: "vol5DragonPalace", condition: (s) => Boolean(s.progression?.superDreamComplete), effect: (s) => { startFifthLate(s); advanceQuest(s, "volume5_super_dream"); s.flags.dragonPalaceDreamSeed = true; modify(s, { insight: 8, will: 4, reputation: 3 }); return result("三层梦境在你身后合拢，阵道、暗道和人意没有互相吞没，反而共同指向一枚沉在东海深处的梦种。龙宫终于不再只是传闻。", "good"); } }
+    ]
+  },
+  vol5DragonPalace: {
+    chapter: "第五卷·龙宫",
+    location: "东海·龙宫梦境",
+    meta: "吴帅分身 · 梦道遗产 · 异人未来",
+    title: "龙宫醒来之前，先问谁有资格做梦",
+    intro: (s) => {
+      startFifthLate(s);
+      const progression = ensureProgression(s);
+      return `<p>东海深处没有一座安静的宫殿。龙宫藏在梦境和海流重叠的位置，吴帅的分身在殿门后反复醒来又沉睡，把异人、梦道和未来的战争拆成一张张可以被不同人拿走的牌。</p><p>当前路线：${progression.dragonPalaceRoute || "尚未进入"} · 龙宫遗产：${progression.dragonPalaceInheritance ? "已取得" : "未取得"} · 吴帅分身：${progression.wuShuaiAwakened ? "已唤醒" : "仍在梦中"}。</p><p class="scene-emphasis">龙宫不会直接赠送一件仙蛊。你要决定让吴帅保留独立选择，还是把梦道遗产变成宿命战场的一次性筹码。</p>`;
+    },
+    choices: [
+      { label: "以完整梦境唤醒吴帅残梦", tag: "梦道进入", description: "用三层梦境的闭环打开龙宫正门，先听吴帅说明自己的分身计划。", next: "vol5DragonPalace", condition: (s) => Boolean(!s.progression?.dragonPalaceEntered && s.progression?.superDreamComplete), lockedReason: "完整超级梦境还没有闭合，龙宫正门无法回应你的梦种。", effect: (s) => { startFifthLate(s); s.progression.dragonPalaceEntered = true; s.progression.dragonPalaceRoute = "dream"; s.flags.dragonPalaceEntered = true; advanceQuest(s, "volume5_dragon_palace", 0.4); updateRelationship(s, "wushuai", { affinity: 8, trust: 5, relation: "龙宫梦道会面", event: "以完整梦境唤醒吴帅残梦" }); modify(s, { insight: 12, will: -8 }); return result("龙宫正门没有打开，而是在你的识海里长出一条海流。吴帅的残梦沿着海流醒来，他第一句话不是询问至尊仙体，而是问你愿不愿意让异人拥有不被任何一方完全代言的未来。", "good"); } },
+      { label: "用僵盟通行换取东海龙宫坐标", tag: "僵盟交易", description: "把旧契约换成进入龙宫的坐标，代价是僵盟会记录你的东海行动。", next: "vol5DragonPalace", condition: (s) => Boolean(!s.progression?.dragonPalaceEntered && s.flags.eastSeaZombiePass && s.inventory.yuan >= 10), lockedReason: "你没有东海僵盟通行凭证，或暂时付不起十块元石的海上坐标费。", effect: (s) => { startFifthLate(s); s.inventory.yuan -= 10; s.progression.dragonPalaceEntered = true; s.progression.dragonPalaceRoute = "zombiePass"; s.flags.dragonPalaceEntered = true; advanceQuest(s, "volume5_dragon_palace", 0.28); updateRelationship(s, "mo_ya", { affinity: 4, trust: 3, relation: "龙宫坐标交易", event: "用僵盟通行换龙宫坐标" }); modify(s, { insight: 8, will: -6, reputation: -4 }); return result("僵盟把龙宫坐标藏在一份旧契约的潮痕里。你付出十块元石和一次可被追查的海上行动，终于在梦境外侧找到龙宫的门。", "warn"); } },
+      { label: "让五域人意先替龙宫救出异人", tag: "人意护持", description: "先救出被梦道潮汐困住的异人，再决定是否取走龙宫核心。", next: "vol5DragonPalace", condition: (s) => Boolean(!s.progression?.dragonPalaceEntered && s.progression?.humanWillNetwork), lockedReason: "五域人意盟约还没有足够的网络，无法在东海潮汐里同时救人。", effect: (s) => { startFifthLate(s); s.progression.dragonPalaceEntered = true; s.progression.dragonPalaceRoute = "humanWill"; s.flags.dragonPalaceEntered = true; s.flags.dragonPalaceRescue = true; advanceQuest(s, "volume5_dragon_palace", 0.35); updateRelationship(s, "qihai_ancestor", { affinity: 6, trust: 4, relation: "异人救援线", event: "以五域人意救出龙宫异人" }); modify(s, { will: -12, reputation: 12, insight: 6 }); return result("人意盟约没有先夺龙宫，而是先把被梦道潮汐卷住的异人一一记名。吴帅的残梦因此退开半步，气海老祖也第一次注意到你不是来单独取宝的。", "good"); } },
+      { label: "夺取龙宫梦道核心", tag: "高危争夺", description: "正面承受龙宫梦道守卫，胜利后获得梦道遗产并进入气海老祖线。", next: (s) => s.progression?.dragonPalaceInheritance ? "vol5QihaiAncestor" : "vol5DragonPalace", condition: (s) => Boolean(s.progression?.dragonPalaceEntered && !s.progression?.dragonPalaceInheritance), lockedReason: "你还没有找到龙宫入口，不能触碰梦道核心。", effect: (s) => { const fight = resolveBattle(s, "龙宫梦道守卫", 338, { exp: 112, merit: 28, materials: 5, yuan: 18 }); if (fight.tone === "good") { s.progression.dragonPalaceInheritance = true; s.progression.wuShuaiAwakened = true; s.flags.dragonPalaceInheritance = true; s.flags.wuShuaiAwakened = true; advanceQuest(s, "volume5_dragon_palace", 1); updateRelationship(s, "wushuai", { affinity: 10, trust: 8, relation: "龙宫遗产共主", event: "取得龙宫梦道核心" }); } return result(`${fight.text} ${fight.tone === "good" ? "梦道核心没有变成一枚可以收进库房的战利品，它把吴帅的分身和龙宫的异人名册一起交到你手中。" : "梦道核心重新沉入海底，吴帅的残梦也暂时拒绝回答你。"}`, fight.tone); } },
+      { label: "让吴帅保留分身，带走一枚龙宫梦种", tag: "独立分身", description: "不夺取龙宫全部核心，允许吴帅以独立分身继续观察五域。", next: "vol5QihaiAncestor", condition: (s) => Boolean(s.progression?.dragonPalaceEntered && !s.progression?.dragonPalaceInheritance && s.stats.will >= 22), lockedReason: "你还没有进入龙宫，或心志不足以承受保留分身后的双重追杀。", effect: (s) => { startFifthLate(s); s.progression.dragonPalaceInheritance = true; s.progression.wuShuaiAwakened = true; s.progression.dragonPalaceRoute = "independent"; s.flags.dragonPalaceInheritance = true; s.flags.wuShuaiAwakened = true; s.flags.wuShuaiIndependent = true; advanceQuest(s, "volume5_dragon_palace", 1); updateRelationship(s, "wushuai", { affinity: 14, trust: 10, relation: "龙宫独立分身盟友", event: "保留吴帅独立分身" }); modify(s, { insight: 8, will: -16, reputation: 6, demon: 2 }); return result("你没有拔走龙宫的根，只取走一枚会在不同梦境之间转移的梦种。吴帅保留自己的分身，代价是龙宫、影宗和天庭都会把这次选择记在你身上。", "good"); } },
+      { label: "返回五域棋局，暂不触碰龙宫核心", tag: "回流", description: "把吴帅和龙宫留在东海，先处理气海线索或宿命战场准备。", next: "vol5FateWar", effect: (s) => { startFifthLate(s); modify(s, { insight: 4, will: 4 }); return result("龙宫重新沉入海流。你没有把梦道遗产带走，却记住了吴帅醒来时的眼神：他知道下一次见面时，宿命战场会要求你们站在同一边或互相牺牲。", "good"); } }
+    ]
+  },
+  vol5QihaiAncestor: {
+    chapter: "第五卷·气海老祖",
+    location: "东海·气海洞天",
+    meta: "异人联盟 · 真身迷局 · 五域融合前夜",
+    title: "气海老祖把真身藏在所有人的愿望里",
+    intro: (s) => {
+      startFifthLate(s);
+      const progression = ensureProgression(s);
+      return `<p>气海洞天像一口倒悬在东海上空的深井。异人从四面八方把愿望投入其中，气海老祖则用这些愿望组织联盟、遮蔽真身，也等待五域界壁出现第一道裂缝。</p><p>接触状态：${progression.qihaiContact ? "已经会面" : "尚未会面"} · 当前路线：${progression.qihaiRoute || "未定"} · 异人盟约：${progression.qihaiAlliance ? "已建立" : "未建立"} · 真身判断：${progression.qihaiTruth ? "已看破" : "仍是谜"}。</p><p class="scene-emphasis">气海线不是单纯的敌我选择。你可以揭破气海老祖、与他结盟，或者把他的异人网络交给凤九歌和中洲正道。</p>`;
+    },
+    choices: [
+      { label: "以龙宫梦种换取气海老祖会面", tag: "东海会面", description: "让吴帅的梦道遗产成为进入气海洞天的凭证。", next: "vol5QihaiAncestor", condition: (s) => Boolean(!s.progression?.qihaiContact && (s.progression?.dragonPalaceInheritance || s.progression?.dragonPalaceEntered)), lockedReason: "龙宫梦种还没有回应，气海洞天不会为陌生人打开。", effect: (s) => { startFifthLate(s); s.progression.qihaiContact = true; s.progression.qihaiRoute = "dragonPalace"; s.flags.qihaiContact = true; advanceQuest(s, "volume5_qihai", 0.35); updateRelationship(s, "qihai_ancestor", { affinity: 8, trust: 4, relation: "气海会面", event: "以龙宫梦种换气海老祖会面" }); modify(s, { insight: 10, will: -8 }); return result("气海老祖没有以本体迎接你，只让一片气海替他开口。吴帅的梦种在气海上浮出一张异人名册，名册最后一页却被人提前撕去。", "warn"); } },
+      { label: "以五域人意联合异人洞天", tag: "异人盟约", description: "把商路和救援网络接入气海，让异人先成为盟友而不是被动资源。", next: "vol5QihaiAncestor", condition: (s) => Boolean(!s.progression?.qihaiContact && s.progression?.humanWillNetwork), lockedReason: "五域人意盟约还没有足够的互信，无法接住气海洞天的异人愿望。", effect: (s) => { startFifthLate(s); s.progression.qihaiContact = true; s.progression.qihaiRoute = "humanWill"; s.progression.qihaiAlliance = true; s.flags.qihaiContact = true; s.flags.qihaiAlliance = true; advanceQuest(s, "volume5_qihai", 0.55); updateRelationship(s, "qihai_ancestor", { affinity: 12, trust: 8, relation: "异人盟约共主", event: "以五域人意联合异人洞天" }); modify(s, { reputation: 12, will: -10, insight: 8 }); return result("你没有要求异人先宣誓效忠。你把每一条救援路线和每一个愿意互助的名字交给气海，异人们第一次看见一份不以血统为门槛的盟约。", "good"); } },
+      { label: "追查气海老祖的真身与天庭布局", tag: "真身推演", description: "以龙宫、逆流河和洞察线索锁定气海老祖的真正意图，失败会承受气海反噬。", next: (s) => s.progression?.qihaiTruth ? "vol5FateWar" : "vol5QihaiAncestor", condition: (s) => Boolean(s.progression?.qihaiContact && !s.progression?.qihaiTruth && s.stats.insight >= 55), lockedReason: "气海老祖已经与你接触，但你的洞察还不足以从异人愿望中找出他的真身。", effect: (s) => { const fight = resolveBattle(s, "气海老祖的外道化身", 352, { exp: 108, merit: 24, materials: 4, yuan: 16 }); if (fight.tone === "good") { s.progression.qihaiTruth = true; s.progression.qihaiRoute = "truth"; s.flags.qihaiTruth = true; advanceQuest(s, "volume5_qihai", 0.75); updateRelationship(s, "qihai_ancestor", { affinity: -4, trust: 10, relation: "真身揭破·暂时合作", event: "看破气海老祖真身" }); } return result(`${fight.text} ${fight.tone === "good" ? "外道化身散开后，你看见气海老祖并不只藏在一处洞天。他把自己拆进异人愿望，也把五域融合当作一场必须提前布局的战争。" : "气海把你的推演冲散，真身线索重新沉入愿望底部。"}`, fight.tone); } },
+      { label: "先与气海老祖结盟，暂不揭破真身", tag: "暂时同盟", description: "以宿命大战为共同敌人，保留气海老祖的秘密，换取异人支援。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.qihaiContact && !s.progression?.qihaiAlliance && (s.progression?.dragonPalaceInheritance || s.progression?.humanWillNetwork)), lockedReason: "你还没有足够的龙宫或人意筹码，让气海老祖把异人支援交给你。", effect: (s) => { startFifthLate(s); s.progression.qihaiAlliance = true; s.progression.qihaiRoute = "alliance"; s.flags.qihaiAlliance = true; advanceQuest(s, "volume5_qihai", 0.75); updateRelationship(s, "qihai_ancestor", { affinity: 10, trust: 6, relation: "宿命战场暂盟", event: "与气海老祖结盟" }); modify(s, { will: 8, reputation: -4, insight: 6, demon: 2 }); return result("气海老祖没有承诺永远站在你这一边，只承诺在宿命蛊仍然控制众生时，把异人洞天的第一口气借给你。你接受这份不完整的同盟，也把真身疑云留到战场上。", "warn"); } },
+      { label: "把气海情报交给凤九歌", tag: "正道交易", description: "以气海真身与异人名册换取中洲宿命战场的短暂通行。", next: "vol5FateWar", condition: (s) => Boolean(s.progression?.qihaiContact && s.progression?.heavenCourtPursuit && !s.flags.qihaiIntelToFeng), lockedReason: "你还没有正道情报线，不能把气海秘密交给凤九歌。", effect: (s) => { startFifthLate(s); s.flags.qihaiIntelToFeng = true; s.progression.qihaiRoute = "orthodoxTrade"; advanceQuest(s, "volume5_qihai", 0.6); updateRelationship(s, "fengjiuge", { affinity: 6, trust: 5, relation: "气海情报交易", event: "向凤九歌交付气海情报" }); modify(s, { reputation: 10, insight: 12, will: -10 }); return result("凤九歌没有承诺替你保密，只把气海情报写进一段尚未演奏的曲谱。你得到进入中洲战场的短暂通行，气海老祖也知道自己的名字已经接近天庭的耳朵。", "warn"); } },
+      { label: "返回宿命棋局，先不决定气海立场", tag: "回流", description: "把气海老祖的真身与盟约保留到宿命战场，再决定是否揭破。", next: "vol5FateWar", effect: (s) => { startFifthLate(s); modify(s, { insight: 4, will: 4 }); return result("你没有替气海老祖把所有愿望归类。洞天仍在东海上空倒悬，等中洲宿命战场逼迫每个盟友公开自己的真正立场。", "good"); } }
+    ]
+  },
+  vol5FateBattle: {
+    chapter: "第五卷·宿命大战",
+    location: "中洲·宿命战场",
+    meta: "炼蛊大会 · 凤九歌 · 红莲后手",
+    title: "宿命不是一面墙，而是一场必须有人先撞上去的战局",
+    intro: (s) => {
+      startFifthLate(s);
+      const progression = ensureProgression(s);
+      const stageText = ["尚未入场", "第一阶段·中洲炼蛊大会", "第二阶段·凤九歌歌道", "第三阶段·红莲后手", "宿命蛊已崩毁"][progression.fateWarStage] || "尚未入场";
+      return `<p>中洲炼蛊大会的旗帜在天庭上空展开。龙公守着宿命的正门，凤九歌把歌声压进每一道阵纹，红莲留下的时间回声则从逆流河尽头传来。你带来的完整梦境、龙宫梦种和气海盟约，终于被迫在同一张战场上同时结算。</p><p>战场进度：${stageText} · 梦境：${progression.superDreamComplete ? "完整" : "未完成"} · 龙宫：${progression.dragonPalaceInheritance ? "已取得" : "未取得"} · 气海：${progression.qihaiTruth || progression.qihaiAlliance ? "已有立场" : "未定"} · 人意：${progression.humanWillNetwork ? "已成网" : "未成网"}。</p><p class="scene-emphasis">宿命蛊不会因为一次战斗自动毁灭。你必须先进入中洲，再穿过歌道和时间后手，最后让多个阵营共同承担一次不可回头的冲击。</p>`;
+    },
+    choices: [
+      { label: "第一战：以完整梦境夺下炼蛊大会名额", tag: "梦道入场", description: "用三层梦境的闭环绕开天庭第一层封锁，正式进入宿命战场。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 0 && s.progression?.superDreamComplete), lockedReason: "完整超级梦境还没有完成，无法在炼蛊大会中隐藏真正的入场路径。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 1; s.progression.fateWarRoute = "dream"; s.flags.fateWarEntry = "dream"; advanceQuest(s, "volume5_fate_war_final", 0.25); updateRelationship(s, "longgong", { affinity: -4, trust: 2, relation: "宿命战场入侵者", event: "以完整梦境进入炼蛊大会" }); return result("完整梦境把炼蛊大会的九重封锁折成一条短暂的梦路。你没有瞒过龙公，却让他必须在众目睽睽之下回应一个不属于天庭秩序的入场者。", "warn"); } },
+      { label: "第一战：以正道缓冲换取大会名额", tag: "正道入场", description: "让铁家与凤九歌的短暂判断为你挡住第一轮天庭盘问。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 0 && s.progression?.superDreamComplete && s.progression?.heavenCourtPursuit), lockedReason: "你还没有完整梦境或正道情报，无法获得炼蛊大会的合法名额。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 1; s.progression.fateWarRoute = "orthodox"; s.flags.fateWarEntry = "orthodox"; advanceQuest(s, "volume5_fate_war_final", 0.25); updateRelationship(s, "fengjiuge", { affinity: 5, trust: 4, relation: "大会观望者", event: "以正道缓冲进入炼蛊大会" }); return result("铁家的证据和凤九歌的沉默共同替你留出一席。你知道这不是认可，只是正道第一次承认：有些人进场，不能单靠宿命安排。", "good"); } },
+      { label: "第一战：以龙宫梦种伪装成异人遗产", tag: "龙宫入场", description: "把吴帅的梦道遗产带入中洲，让龙公先判断龙宫而不是你的本名。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 0 && s.progression?.superDreamComplete && s.progression?.dragonPalaceInheritance), lockedReason: "龙宫梦种和完整梦境还没有同时落入你的手里。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 1; s.progression.fateWarRoute = "dragon"; s.flags.fateWarEntry = "dragon"; advanceQuest(s, "volume5_fate_war_final", 0.25); updateRelationship(s, "wushuai", { affinity: 5, trust: 5, relation: "中洲梦种同行", event: "以龙宫梦种进入宿命战场" }); return result("龙宫梦种在中洲上空化作一片不属于天庭的海。龙公的目光因此先落在吴帅的梦道分身上，给你争到第一轮真正的呼吸。", "warn"); } },
+      { label: "第二战：让凤九歌的歌声承认人意", tag: "歌道交锋", description: "正面穿过凤九歌的歌道封锁，或在转调中留下一个不被宿命写死的音节。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 1 && (s.progression?.humanWillNetwork || s.progression?.qihaiAlliance || s.progression?.dragonPalaceInheritance)), lockedReason: "第一阶段已经入场，但你还没有足够的人意、异人或龙宫支援穿过歌道。", effect: (s) => { const fight = resolveBattle(s, "凤九歌·歌道封锁", 382, { exp: 106, merit: 26, materials: 4, yuan: 14 }); if (fight.tone === "good") { s.progression.fateWarStage = 2; s.flags.fengJiGeSong = true; advanceQuest(s, "volume5_fate_war_final", 0.28); updateRelationship(s, "fengjiuge", { affinity: 10, trust: 8, relation: "歌中留缝", event: "穿过凤九歌歌道封锁" }); } return result(`${fight.text} ${fight.tone === "good" ? "歌声没有停止，却在最关键的转调里留下一个不属于天庭的音节。凤九歌没有替你让路，只让这道缝隙存在了一息。" : "歌道把你的梦境和气海支援同时压回战场边缘，下一次交锋必须付出更重代价。"}`, fight.tone); } },
+      { label: "第二战：沿逆流河的回声绕过歌道", tag: "宙道回声", description: "不与凤九歌正面争胜，用坚持蛊线索和红莲回声寻找另一条战场路径。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 1 && s.progression?.persistenceGuClue), lockedReason: "逆流河还没有留下足够的坚持蛊线索，无法绕过歌道封锁。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 2; s.flags.redLotusEcho = true; advanceQuest(s, "volume5_fate_war_final", 0.3); updateRelationship(s, "fengjiuge", { affinity: 3, trust: 3, relation: "歌道观察", event: "沿逆流河回声绕过歌道" }); modify(s, { insight: 14, will: -16, demon: 3 }); return result("你没有试图压过凤九歌的歌声，而是沿逆流河留下的回声进入歌道背面。红莲的时间痕迹在此处短暂亮起，像有人提前替你把下一道门推开。", "warn"); } },
+      { label: "第三战：追查红莲留下的时间后手", tag: "红莲后手", description: "把坚持蛊线索、逆流河和宿命战场连接起来，找出能让人意进入核心的时间缝隙。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 2 && (s.progression?.persistenceGuClue || s.flags.redLotusEcho)), lockedReason: "凤九歌阶段尚未完成，或你还没有足够的逆流河线索。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 3; s.progression.redLotusEcho = true; s.flags.redLotusEcho = true; advanceQuest(s, "volume5_fate_war_final", 0.35); updateRelationship(s, "longgong", { affinity: -6, trust: 4, relation: "红莲后手对手", event: "追查红莲时间后手" }); modify(s, { insight: 18, will: -14, reputation: 4 }); return result("红莲没有把答案留在某一只蛊里。他把时间缝隙藏进一代代不肯接受安排的选择，逆流河的水声因此成为宿命核心第一次出现的裂响。", "good"); } },
+      { label: "第三战：让气海异人牵制天庭外阵", tag: "异人战场", description: "以气海老祖的联盟或真身判断，调动异人洞天承担外围天庭压力。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 2 && (s.progression?.qihaiAlliance || s.progression?.qihaiTruth)), lockedReason: "气海老祖还没有把异人支援交给你，无法牵制天庭外阵。", effect: (s) => { startFifthLate(s); s.progression.fateWarStage = 3; s.progression.redLotusEcho = true; s.flags.redLotusEcho = true; s.flags.qihaiBattleSupport = true; advanceQuest(s, "volume5_fate_war_final", 0.35); updateRelationship(s, "qihai_ancestor", { affinity: 8, trust: 8, relation: "宿命战场异人支援", event: "以气海异人牵制天庭外阵" }); updateRelationship(s, "longgong", { affinity: -5, trust: 3, relation: "异人战场对手", event: "气海异人进入宿命战场" }); modify(s, { will: -16, reputation: 8, insight: 10 }); return result("气海洞天的第一口气越过中洲外阵。异人没有替你冲向宿命核心，却把天庭外围的每一处缝隙撑开，让众生的选择第一次能够真正抵达战场深处。", "good"); } },
+      { label: "最终冲击：让五域人意撞碎宿命蛊", tag: "五域人意", description: "以完整梦境、龙宫、气海和人意网络共同承受宿命反噬，推动五域界壁消散。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 3 && s.progression?.superDreamComplete && s.progression?.dragonPalaceInheritance && s.progression?.humanWillNetwork && (s.progression?.qihaiTruth || s.progression?.qihaiAlliance)), lockedReason: "宿命核心前的四条支援线还没有同时成立：完整梦境、龙宫、气海和五域人意缺一不可。", effect: (s) => resolveFateWar(s, "humanWill", "天庭宿命核心", 410, "五域人意没有变成一柄属于某个人的刀，而是让无数选择同时撞向宿命蛊。") },
+      { label: "最终冲击：让吴帅牺牲龙宫梦道核心", tag: "龙宫牺牲", description: "以吴帅保留的独立分身和龙宫梦道核心撕开宿命正门，代价是龙宫遗产永久损耗。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 3 && s.progression?.superDreamComplete && s.progression?.dragonPalaceInheritance && s.progression?.wuShuaiAwakened), lockedReason: "吴帅分身或龙宫梦道遗产还没有准备好承担宿命正门的反噬。", effect: (s) => resolveFateWar(s, "dragonSacrifice", "宿命正门·龙宫梦道", 426, "吴帅把龙宫梦道核心推入宿命正门，自己则保留一枚不肯消失的分身。") },
+      { label: "最终冲击：让气海老祖以异人真身下注", tag: "气海下注", description: "以气海真身判断和异人盟约为筹码，让气海老祖承担一次无法撤回的公开选择。", next: "vol5FateBattle", condition: (s) => Boolean(s.progression?.fateWarStage === 3 && s.progression?.superDreamComplete && (s.progression?.qihaiTruth || s.progression?.qihaiAlliance)), lockedReason: "气海线还没有形成真身判断或异人盟约，无法让气海老祖公开下注。", effect: (s) => resolveFateWar(s, "qihaiAlliance", "宿命核心·气海异人真身", 398, "气海老祖把所有异人的愿望同时放回战场，让宿命蛊第一次面对不愿被统一解释的众生。") }
     ]
   },
   opening: {
@@ -1369,11 +2065,16 @@ function loadState() {
       npc.goalProgress = typeof npc.goalProgress === "number" ? npc.goalProgress : 0;
       npc.endingStatus = npc.endingStatus || "pending";
     });
-    saved.quests = saved.quests || createInitialQuests(saved.characterId);
     saved.volumeState = saved.volumeState || createVolumeState();
     saved.volumeState.unlocked = saved.volumeState.unlocked || [1];
     saved.volumeState.completed = saved.volumeState.completed || [];
     saved.volumeState.history = saved.volumeState.history || [];
+    saved.quests = { ...createInitialQuests(saved.characterId), ...(saved.quests || {}) };
+    Object.values(QUEST_CATALOG)
+      .filter((quest) => quest.volume === saved.volumeState.current && quest.availableTo.includes(saved.characterId))
+      .forEach((quest) => {
+        if (!saved.quests[quest.id]) saved.quests[quest.id] = createQuestState(quest.id, saved.history?.length || 0);
+      });
     ensureProgression(saved);
     saved.progression.volumeCap = saved.volumeState.current || saved.progression.volumeCap || 1;
     if (legacy) saved.progression.legacySandbox = true;
@@ -1475,6 +2176,7 @@ function handleChoice(index) {
       state.history.push({ node: state.currentNode, choice: choice.label });
       const next = typeof choice.next === "function" ? choice.next(state) : choice.next;
       if (!state.ending && next) state.currentNode = next;
+      if (!state.ending && state.currentNode === "vol4BodySwap" && state.progression?.volume4BodyExit) state.currentNode = "vol4Settlement";
       const previousLocation = resolveNodeField(node, "location", state);
       const nextLocation = resolveNodeField(NODES[state.currentNode], "location", state);
       if (!state.ending && previousLocation !== nextLocation) state.location = nextLocation || state.location;
@@ -1686,10 +2388,11 @@ function renderCharacterSelect() {
 function renderStats() {
   const s = state.stats;
   const profile = getCharacterProfile(state.characterId);
+  const bodyStatus = state.progression?.supremeImmortalBody ? " · 至尊仙体" : state.progression?.immortalZombie ? " · 六转仙僵" : "";
   $("#nameValue").textContent = state.playerName;
   $("#playerName").value = state.playerName;
   $("#characterRoleValue").textContent = profile.name;
-  $("#characterTitleValue").textContent = `${profile.title} · ${profile.faction}`;
+  $("#characterTitleValue").textContent = `${profile.title} · ${profile.faction}${bodyStatus}`;
   $("#characterAvatarValue").textContent = profile.avatar;
   $("#rankValue").textContent = `${RANK_NAMES[s.rank]}·${STAGE_NAMES[s.stage]}`;
   $("#rankOrb").textContent = RANK_ORBS[s.rank];
@@ -1717,8 +2420,12 @@ function renderScene() {
     const independentEndings = Object.values(state.npcEndings || {}).filter((ending) => ending.status === "achieved").length;
     const nextVolume = state.volumeState?.current;
     const nextVolumeInfo = VOLUME_CATALOG.find((volume) => volume.id === nextVolume);
-    const continuation = nextVolume === 2 && state.lastCompletedVolume === 1
-      ? `<button class="choice-button" data-action="continueVolume"><span class="choice-number">→</span><span class="choice-content"><strong>进入第二卷 · ${escapeHtml(nextVolumeInfo?.subtitle || "南疆路线")}</strong><small>继承本局的角色、资源、关系和第一卷卷末状态。</small></span><span class="choice-tag">续卷</span></button>`
+    const canContinue = (nextVolume === 2 && state.lastCompletedVolume === 1)
+      || (nextVolume === 3 && state.lastCompletedVolume === 2)
+      || (nextVolume === 4 && state.lastCompletedVolume === 3)
+      || (nextVolume === 5 && state.lastCompletedVolume === 4);
+    const continuation = canContinue
+      ? `<button class="choice-button" data-action="continueVolume"><span class="choice-number">→</span><span class="choice-content"><strong>进入第${nextVolume}卷 · ${escapeHtml(nextVolumeInfo?.subtitle || "下一段旅程")}</strong><small>继承本局的角色、资源、关系和上一卷战后状态。</small></span><span class="choice-tag">续卷</span></button>`
       : "";
     $("#locationValue").textContent = state.location;
     $("#locationMeta").textContent = "本轮旅程 · 结局已落子";
@@ -1791,7 +2498,8 @@ function renderImmortal() {
     const gu = getImmortal(id);
     return `<div class="item-row"><span class="item-icon">${escapeHtml(gu.icon)}</span><span class="item-main"><strong>${escapeHtml(gu.name)}</strong><small>${gu.type} · ${gu.school} · ${escapeHtml(gu.text)}</small></span><span class="item-side">${gu.rank}转</span></div>`;
   }).join("");
-  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>仙蛊系统</strong><span>唯一性·高风险</span></div><p class="panel-note">仙蛊不能像凡蛊一样批量取得。六转之后，空窍、仙元与福地会成为新的门槛。副本中的残蜕可以提前改变你的命数，但不等同于完整仙蛊。</p><div class="item-list">${rows || '<div class="empty-panel">当前还没有仙蛊。修为达到六转，或探索高危副本后再来查看。</div>'}</div><div class="fusion-box"><p>仙凡门槛</p><span class="locked-text">当前修为：${RANK_NAMES[state.stats.rank]} · ${state.stats.rank >= 6 ? "已跨入仙道" : "仍在凡道"}</span></div>`;
+  const bodyStatus = state.progression?.supremeImmortalBody ? "至尊仙体已完成换身" : state.progression?.immortalZombie ? "当前仍为六转仙僵之身" : "尚未进入仙道肉身路线";
+  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>仙蛊系统</strong><span>唯一性·高风险</span></div><p class="panel-note">仙蛊不能像凡蛊一样批量取得。六转之后，空窍、仙元与福地会成为新的门槛。副本中的残蜕可以提前改变你的命数，但不等同于完整仙蛊。</p><div class="item-list">${rows || '<div class="empty-panel">当前还没有仙蛊。修为达到六转，或探索高危副本后再来查看。</div>'}</div><div class="fusion-box"><p>仙凡门槛</p><span class="locked-text">当前修为：${RANK_NAMES[state.stats.rank]} · ${state.stats.rank >= 6 ? "已跨入仙道" : "仍在凡道"} · ${bodyStatus}</span></div>`;
 }
 
 function renderMoves() {
