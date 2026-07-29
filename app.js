@@ -42,6 +42,8 @@ function ensureProgression(s) {
     legacySandbox: false,
     rankBeforeReset: null,
     breakthroughPrepCount: 0,
+    immortalZombie: false,
+    wisdomGuSupport: false,
     ...(s.progression || {})
   };
   s.progression.milestones = s.progression.milestones || [];
@@ -126,7 +128,10 @@ const NPC_CATALOG = {
   shangxinci: { id: "shangxinci", name: "商心慈", avatar: "慈", faction: "商队与商家城·经营者", stance: "善意中立", text: "她相信人心可以成为一支队伍的护城河。" },
   guyue_fangzheng: { id: "guyue_fangzheng", name: "古月方正", avatar: "正", faction: "古月山寨·学堂", stance: "家族成长", text: "他在兄长的阴影和家族的期待之间寻找自己的名字。" },
   tie_ruonan: { id: "tie_ruonan", name: "铁若男", avatar: "铁", faction: "正道势力·铁家", stance: "追查真相", text: "她相信证据与责任，却也必须面对正道规则的裂缝。" },
-  weiyang: { id: "weiyang", name: "魏央", avatar: "魏", faction: "商家城·护卫", stance: "可靠审慎", text: "他会先观察你如何对待弱者，再决定是否把后背交给你。" }
+  weiyang: { id: "weiyang", name: "魏央", avatar: "魏", faction: "商家城·护卫", stance: "可靠审慎", text: "他会先观察你如何对待弱者，再决定是否把后背交给你。" },
+  heiloulan: { id: "heiloulan", name: "黑楼兰", avatar: "黑", faction: "北原·黑家与王庭", stance: "复仇强硬", text: "她把王庭当作复仇的棋盘，也把每一名盟友的底线记在心里。" },
+  taibai_yunsheng: { id: "taibai_yunsheng", name: "太白云生", avatar: "白", faction: "北原·散修", stance: "守护中立", text: "他不愿用别人的死换自己的仙途，却总被局势逼着选择先救谁。" },
+  mo_ya: { id: "mo_ya", name: "墨瑶意志", avatar: "墨", faction: "真阳楼·残意", stance: "执念利用", text: "她藏在真传与楼层之间，愿意用半真半假的记忆换取一次重见天日。" }
 };
 
 const START_RELATIONSHIPS = {
@@ -220,6 +225,24 @@ const NPC_ENDING_CATALOG = {
     id: "fangyuan_free", npcId: "fangyuan", title: "方源·先手之外", goal: "在重生、天意和自己的计算之间保留一条不被利用的路。", outcome: "他仍然冷酷，却不再把所有人都视为可替换的棋子；那一丝人意成为他自己的弱点，也是自由。", conditions: [
       { label: "完成至少一条六卷主线", test: (s) => [2, 3, 4, 5, 6].some((volume) => s.volumeState?.completed?.includes(volume)) },
       { label: "人意或命运路线成立", test: (s) => s.stats.reputation >= 20 || Boolean(s.flags.fatePath) || s.quests?.volume5_human_will?.status === "completed" }
+    ]
+  },
+  heiloulan_war: {
+    id: "heiloulan_war", npcId: "heiloulan", title: "黑楼兰·王庭遗志", goal: "在复仇、王庭和盟友之间保住自己的战争选择。", outcome: "她没有把王庭的胜负交给任何一个人，而是带着自己的军令和未偿的仇走向北原更深处。", conditions: [
+      { label: "建立王庭盟约", test: (s) => Boolean(s.flags.blackLoulanAlliance) || (s.npcs?.heiloulan?.trust || 0) >= 12 },
+      { label: "真阳楼战后仍在场", test: (s) => s.npcs?.heiloulan?.survival !== "死亡" && Boolean(s.flags.trueSunDestroyed) }
+    ]
+  },
+  taibai_yunsheng_guardian: {
+    id: "taibai_yunsheng_guardian", npcId: "taibai_yunsheng", title: "太白云生·升仙守护", goal: "在王庭战争和仙途中保住救人的底线。", outcome: "他带着升仙后的第一缕仙元回望北原，知道自己守住的不是某个人，而是一条仍然允许善意存在的路。", conditions: [
+      { label: "在真阳楼前救援", test: (s) => Boolean(s.flags.taibaiRescue) },
+      { label: "完成升仙护持", test: (s) => Boolean(s.flags.taibaiAscension) }
+    ]
+  },
+  mo_ya_legacy: {
+    id: "mo_ya_legacy", npcId: "mo_ya", title: "墨瑶意志·残意留痕", goal: "让被巨阳遗产困住的执念留下一个不再受楼层支配的出口。", outcome: "墨瑶没有真正复生，却把最后一段记忆从真阳楼中剥离，成为你进入更深仙道遗产时的一道危险提示。", conditions: [
+      { label: "与墨瑶意志交易", test: (s) => Boolean(s.flags.moYaBargain) },
+      { label: "见证真阳楼崩毁", test: (s) => Boolean(s.flags.trueSunDestroyed) }
     ]
   }
 };
@@ -511,7 +534,9 @@ function freshState(characterId = "fangyuan", name = "") {
       fourTurnReady: false,
       legacySandbox: false,
       rankBeforeReset: null,
-      breakthroughPrepCount: 0
+      breakthroughPrepCount: 0,
+      immortalZombie: false,
+      wisdomGuSupport: false
     },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
@@ -663,6 +688,22 @@ function prepareFourTurn(s) {
   return result("三转巅峰的真元冲开窍壁，淡金色真元第一次在空窍中流动。你踏入四转初阶。", "good");
 }
 
+function prepareSixTurn(s) {
+  const progression = ensureProgression(s);
+  if (s.volumeState?.current !== 3 || s.stats.rank !== 5 || s.stats.stage !== 3) return result("王庭战争还没有把你的五转底蕴推到足以承受仙僵化的位置。", "warn");
+  if (s.inventory.yuan < 28 || s.inventory.materials < 8 || s.stats.insight < 24) return result("承受六转仙僵化还缺少元石、蛊材或足够的智道洞察。", "warn");
+  s.inventory.yuan -= 28;
+  s.inventory.materials -= 8;
+  progression.immortalZombie = true;
+  progression.wisdomGuSupport = true;
+  progression.milestones.push("真阳楼崩毁·六转仙僵与智慧蛊助力");
+  s.flags.immortalZombie = true;
+  s.flags.wisdomGuSupport = true;
+  promoteRank(s, 6, 0);
+  modify(s, { health: -18, will: -24, stability: -18, demon: 3 });
+  return result("大同风幕卷过王庭福地，肉身与仙窍同时失去生机。你以六转修为醒来，成为一具必须依靠智慧蛊和资源继续前进的仙僵。", "bad");
+}
+
 function modify(s, changes = {}) {
   Object.entries(changes).forEach(([key, value]) => {
     if (key in s.stats) s.stats[key] += value;
@@ -772,16 +813,21 @@ function finishEnding(s, id) {
 function continueVolume() {
   if (!state.ending) return;
   const nextVolume = state.volumeState?.current;
-  if (nextVolume !== 2 || state.lastCompletedVolume !== 1) {
+  const nextNode = nextVolume === 2 && state.lastCompletedVolume === 1
+    ? "vol2Caravan"
+    : nextVolume === 3 && state.lastCompletedVolume === 2
+      ? "vol3BlessedLand"
+      : null;
+  if (!nextNode) {
     pushLog("下一卷任务已经记录，但对应剧情节点还没有在本版本开放。", "warn");
     render();
     return;
   }
   state.ending = null;
-  state.currentNode = "vol2Caravan";
-  state.returnNode = "vol2Caravan";
-  state.location = resolveNodeField(NODES.vol2Caravan, "location", state);
-  pushLog("你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。", "good");
+  state.currentNode = nextNode;
+  state.returnNode = nextNode;
+  state.location = resolveNodeField(NODES[nextNode], "location", state);
+  pushLog(nextVolume === 2 ? "你沿着卷末存档进入第二卷：南疆商队已经在雨里等你。" : "你沿着狐仙福地的资源潮汐进入第三卷：北原的风正在等待一个新的身份。", "good");
   saveState(false);
   render();
 }
@@ -871,6 +917,29 @@ function finishSecondVolumeRoute(s, route, ending, prepared = false) {
     grantImmortal(s, "fixedTravel");
   }
   return finishVolumeCheckpoint(s, 2, ending);
+}
+
+function finishThirdVolumeRoute(s, route) {
+  const progression = ensureProgression(s);
+  if (!progression.immortalZombie || s.stats.rank < 6 || !s.flags.trueSunDestroyed) return result("真阳楼的残局还没有结算，你还不能带着六转仙僵和北原战后状态离开。", "warn");
+  advanceQuest(s, "volume3_wangting");
+  advanceQuest(s, "volume3_true_sun");
+  s.flags.thirdVolumeRoute = route;
+  return finishVolumeCheckpoint(s, 3, {
+    id: `volume3_${route}`,
+    title: route === "blackLoulan" ? "王庭废墟·黑楼兰盟约" : route === "taibai" ? "王庭废墟·太白升仙" : "王庭废墟·真阳楼崩毁",
+    subtitle: "六转仙僵 · 智慧蛊助力 · 北原战后存档",
+    text: "真阳楼的光从北原天幕坠落。有人带着仙途活下来，有人带着军令离开，也有人把巨阳遗产的秘密埋进新的身份。你没有赢得一场干净的战争，只把第四卷的追杀与资源压力一并带在身上。",
+    tone: "北原·仙僵化",
+    location: "北原·王庭福地废墟"
+  });
+}
+
+function completeThirdVolumeRoute(s, route) {
+  const ascension = prepareSixTurn(s);
+  if (!s.progression?.immortalZombie) return ascension;
+  const checkpoint = finishThirdVolumeRoute(s, route);
+  return result(`${ascension.text} ${checkpoint.text}`, checkpoint.tone);
 }
 
 const NODES = {
@@ -973,6 +1042,87 @@ const NODES = {
       { label: "炼定仙游，保住资源潮汐", tag: "卷末仙蛊", description: "三转巅峰完成资源准备后突破四转初阶，只在第二卷狐仙福地卷末获得定仙游；不能与第二空窍路线并存。", condition: (s) => Boolean(s.blessedLand) && !ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3 && s.blessedLand.stability >= 40, lockedReason: "需要三转巅峰、福地稳定度和足够的元石、蛊材与洞察，且不能已经选择第二空窍。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.blessedLand.contract = true; s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 18, 0, 100); s.flags.foxLandContract = true; updateRelationship(s, "shangxinci", { affinity: 8, trust: 6, relation: "福地盟友", event: "以福地契约守住商路" }); modify(s, { reputation: 12, insight: 8, will: 12 }); return finishSecondVolumeRoute(s, "fixedTravel", { id: "volume2_fixed_travel", title: "狐仙福地·定仙游入手", subtitle: "你以四转初阶的代价，换来一条只在卷末才打开的空间坐标。", text: "三王山的传承沉入福地边缘，商队的灯火则在远处变成一条可被重新组织的路。定仙游终于落入手中，但第二空窍的可能性已经被你亲手放下。", tone: "宙道·卷末", location: "狐仙福地" }, true); } },
       { label: "炼化第二空窍，放弃定仙游", tag: "互斥路线", description: "以第二空窍换取更高容量，再完成四转初阶突破；本局不再获得定仙游。", condition: (s) => Boolean(s.blessedLand) && ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3, lockedReason: "需要已经选择第二空窍路线，并在资源、洞察与三转巅峰上完成卷末突破。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.blessedLand.stability = clamp(s.blessedLand.stability - 8, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 4, 0, 100); modify(s, { insight: 10, will: -14, demon: 2 }); return finishSecondVolumeRoute(s, "secondAperture", { id: "volume2_second_aperture", title: "狐仙福地·第二空窍", subtitle: "你放弃定仙游，把更大的空窍和更长的凡道握在手里。", text: "第二空窍的光膜在福地深处稳定下来。你没有提前触碰六转仙元，也没有把定仙游写进这局命数；四转初阶，已经是第二卷末足够沉重的代价。", tone: "力量·互斥", location: "狐仙福地" }, true); } },
       { label: "让白凝冰决定谁拿福地门票", tag: "宿敌", description: "在第二空窍路线之上把选择交给最危险的同路人，可能换来临时同盟，也可能提前引爆背叛。", condition: (s) => (Boolean(s.npcs?.bainingbing) || s.characterId === "bainingbing") && ensureProgression(s).secondApertureRoute && s.stats.rank === 3 && s.stats.stage === 3, lockedReason: "需要第二空窍路线、三转巅峰和卷末突破资格。", effect: (s) => { const breakthrough = prepareFourTurn(s); if (breakthrough.tone !== "good") return breakthrough; s.flags.baiTicket = true; updateRelationship(s, "bainingbing", { affinity: 12, trust: 8, relation: "福地临盟", event: "共享狐仙福地门票" }); updateRelationship(s, "fangyuan", { affinity: 8, trust: 5, relation: "临时同盟", event: "狐仙福地共同落子" }); if (s.blessedLand) { s.blessedLand.contract = true; s.blessedLand.spirit = clamp(s.blessedLand.spirit + 6, 0, 100); } modify(s, { reputation: 5, will: 6, insight: 10 }); return finishSecondVolumeRoute(s, "secondAperture", { id: "volume2_alliance", title: "狐仙福地·方白临盟", subtitle: "宿敌没有消失，只是在仙窍门前暂时把刀收回鞘中。", text: "福地的门没有问你们谁更正确，只记录了谁愿意在资源最少的时候留下一个位置。你获得第二空窍，却没有得到定仙游，第三卷的关系因此更危险也更有价值。", tone: "临盟·宿敌", location: "狐仙福地" }, true); } }
+    ]
+  },
+  vol3BlessedLand: {
+    chapter: "第三卷 · 狐仙福地",
+    location: "狐仙福地·外域",
+    meta: "福地经营 · 北原前夜",
+    title: "福地养得起多少野心",
+    intro: (s) => {
+      const land = s.blessedLand || { stability: 0, spirit: 0, resources: 0 };
+      return `<p>狐仙福地刚刚接纳新的秩序，月华、石人和异兽都在试探你的边界。福地不是一座可以随意搬空的仓库，它会把每一次取用都记在稳定度上。</p><p>当前稳定度 ${land.stability}% · 地灵亲和 ${land.spirit}% · 资源 ${land.resources}。北原的王庭之争正在逼近，你必须先决定带什么样的福地底牌出发。</p><p class="scene-emphasis">你可以修补福地、换取军资、深入荡魂山，也可以先用一纸保护约把仙鹤门的视线引开。</p>`;
+    },
+    choices: [
+      { label: "修补福地裂隙，先保住根基", tag: "经营", description: "提高稳定度和地灵亲和，换取前往北原前的一批蛊材。", next: "vol3NorthernPass", effect: (s) => { startQuest(s, "volume3_wangting"); s.blessedLand = s.blessedLand || { name: "狐仙福地", stability: 48, spirit: 34, resources: 24, contract: true }; s.blessedLand.stability = clamp(s.blessedLand.stability + 12, 0, 100); s.blessedLand.spirit = clamp(s.blessedLand.spirit + 8, 0, 100); s.inventory.materials += 2; modify(s, { insight: 8, will: 8, reputation: 5 }); gainExp(s, 30, "cultivation"); return result("你先补上福地最深处的裂缝，地灵才愿意把一批封存蛊材交给你。北原的风再急，也不能先吹垮你的根基。", "good"); } },
+      { label: "以宝黄天交易补足军资", tag: "交易", description: "用福地资源换元石与情报，稳定度会下降，但北原身份更容易站稳。", next: "vol3NorthernPass", effect: (s) => { startQuest(s, "volume3_wangting"); s.blessedLand = s.blessedLand || { name: "狐仙福地", stability: 48, spirit: 34, resources: 24, contract: true }; const amount = Math.max(4, Math.floor((s.blessedLand.resources || 12) / 2)); s.blessedLand.resources = Math.max(0, s.blessedLand.resources - amount); s.blessedLand.stability = clamp(s.blessedLand.stability - 8, 0, 100); s.inventory.yuan += 24 + amount; s.inventory.materials += 3; modify(s, { insight: 8, reputation: 4, will: -4 }); gainExp(s, 24, "cultivation"); return result(`你把 ${amount} 份福地资源送入宝黄天，换回元石、蛊材和一份北原势力名录。稳定度下降了，但你的军资终于有了重量。`, "warn"); } },
+      { label: "深入荡魂山边缘，取一批魂道资源", tag: "高危探索", description: "让异兽和魂道余波替你筛选资源，失败会留下伤势与魔意。", next: "vol3NorthernPass", effect: (s) => { startQuest(s, "volume3_wangting"); const fight = resolveBattle(s, "荡魂山边缘异兽", 124, { exp: 76, merit: 20, materials: 5, yuan: 14 }); s.flags.soulMountain = fight.tone === "good"; modify(s, { insight: fight.tone === "good" ? 9 : 3, demon: fight.tone === "good" ? 1 : 3 }); return result(`${fight.text} ${fight.tone === "good" ? "魂道资源被你封进蛊材匣，足够支撑一次北原冒险。" : "你只带回少量资源，却已经听见荡魂山在福地边缘留下的低鸣。"}`, fight.tone); } },
+      { label: "与仙鹤门签下临时保护约", tag: "阵营交易", description: "支付元石换取仙鹤门暂时收回追查，未来会留下盟约代价。", next: "vol3NorthernPass", condition: (s) => s.inventory.yuan >= 8 || Boolean(s.flags.foxLandContract), lockedReason: "没有足够元石或福地契约，仙鹤门不会替你遮掩行踪。", effect: (s) => { startQuest(s, "volume3_wangting"); s.inventory.yuan = Math.max(0, s.inventory.yuan - 8); s.flags.cranePact = true; modify(s, { reputation: 8, insight: 5, will: -6 }); gainExp(s, 28, "cultivation"); return result("仙鹤门收下元石，也在契约背面留下了一行小字：北原之行若带回仙道遗产，保护约将自动转为索取。", "warn"); } }
+    ]
+  },
+  vol3NorthernPass: {
+    chapter: "第三卷 · 北原渡口",
+    location: "黄龙江·北原渡口",
+    meta: "身份伪装 · 常山阴入口",
+    title: "北原只认得胜者的名字",
+    intro: (s) => `<p>黄龙江把南疆与北原分成两种风。你从狐仙福地带来的资源已经装入行囊，真正需要藏好的却是自己的来历。</p><p>${s.flags.cranePact ? "仙鹤门的保护约替你挡住了第一轮追查，但契约的另一端正在等待收账。" : s.flags.soulMountain ? "荡魂山的余波还贴在你的蛊材匣上，北原的老牌蛊师一眼就能看出这不是普通商货。" : "渡口的蛊师正在询问你的来路，常山阴这个名字可以成为盾牌，也可以成为将来追杀你的证据。"}</p>`,
+    choices: [
+      { label: "以常山阴之名进入葛家", tag: "身份", description: "借狼王旧名换取北原落脚处，身份越稳，暴露时的代价越重。", next: "vol3Wangting", effect: (s) => { startQuest(s, "volume3_wangting"); s.flags.changshanYin = true; s.flags.identityEstablished = true; s.flags.wolfArmy = true; grantGear(s, "blackMantle"); advanceQuest(s, "volume3_wangting", 0.35); updateRelationship(s, "heiloulan", { affinity: 8, trust: 4, relation: "王庭观察", event: "常山阴身份进入北原" }); modify(s, { reputation: 10, merit: 8, insight: 6, will: -5 }); gainExp(s, 42, "cultivation"); return result("你用常山阴的经历讲完一段不长不短的故事，葛家没有完全相信，却愿意先把狼群和一处营地交给你。", "good"); } },
+      { label: "以本名潜入北原，暂不认领狼王身份", tag: "隐匿", description: "减少身份暴露风险，换取更多观察时间，但王庭不会立刻给你席位。", next: "vol3Wangting", effect: (s) => { startQuest(s, "volume3_wangting"); s.flags.identityHidden = true; advanceQuest(s, "volume3_wangting", 0.25); modify(s, { insight: 14, reputation: -2, demon: 1, will: 5 }); gainExp(s, 34, "cultivation"); return result("你没有急着让北原记住一个名字。先记下部族旗号、粮道和谁在夜里更换守卫，身份可以晚些再亮。", "good"); } },
+      { label: "以福地军资换取黑家邀请", tag: "阵营交易", description: "用资源购买黑家席位，让王庭的核心人物提前看见你的价值。", next: "vol3Wangting", condition: (s) => s.inventory.yuan >= 18 || Boolean(s.flags.merchantTrust) || Boolean(s.flags.foxLandContract), lockedReason: "你还没有足够的军资或商路信誉，黑家不会为陌生人递出邀请。", effect: (s) => { startQuest(s, "volume3_wangting"); s.inventory.yuan = Math.max(0, s.inventory.yuan - 18); s.flags.blackHouseInvitation = true; advanceQuest(s, "volume3_wangting", 0.4); updateRelationship(s, "heiloulan", { affinity: 10, trust: 7, relation: "军资合作者", event: "以福地军资换黑家邀请" }); modify(s, { reputation: 12, insight: 6, will: -4 }); gainExp(s, 36, "cultivation"); return result("黑家没有问你是不是常山阴，只问你能把多少资源送到王庭战线上。邀请令落入手中，代价也一并写进了背面。", "warn"); } },
+      { label: "救下被追杀的太白云生", tag: "救援", description: "在身份尚未站稳时承担追杀，换取一位未来仙道盟友。", next: "vol3Wangting", effect: (s) => { startQuest(s, "volume3_wangting"); const fight = resolveBattle(s, "追杀太白云生的北原蛊师", 118, { exp: 58, merit: 14, materials: 3, yuan: 10 }); s.flags.taibaiRescue = fight.tone === "good"; advanceQuest(s, "volume3_wangting", fight.tone === "good" ? 0.4 : 0.2); updateRelationship(s, "taibai_yunsheng", { affinity: fight.tone === "good" ? 14 : 3, trust: fight.tone === "good" ? 10 : 2, relation: fight.tone === "good" ? "北原救命之交" : "受助同行", event: "北原渡口救援" }); return result(`${fight.text} ${fight.tone === "good" ? "太白云生没有追问你的真名，只把一枚旧令牌交给你。" : "你没有彻底甩开追杀，但太白云生记住了你曾经回头。"}`, fight.tone); } }
+    ]
+  },
+  vol3Wangting: {
+    chapter: "第三卷 · 北原王庭",
+    location: "北原·王庭营地",
+    meta: "王庭之争 · 阵营下注",
+    title: "王庭的火只照亮下注的人",
+    intro: (s) => `<p>北原的部族把粮草、俘虏和狼群都摆上了同一张战局图。黑楼兰需要兵权，东方余亮需要时间，刘文武则等着别人先暴露底牌。</p><p>${s.flags.changshanYin ? "常山阴的名字已经进入王庭席位，你可以把狼群变成军队，也可以把身份藏到更深处。" : "你还没有一个能让所有人闭嘴的名字，只能先用资源和情报替自己买一块站脚的雪地。"}</p><p class="scene-emphasis">王庭不是一次战斗，而是一场持续消耗盟友、粮道和身份的战争。</p>`,
+    choices: [
+      { label: "拥护黑楼兰，先夺王庭兵权", tag: "黑家盟约", description: "以军令和资源换取黑楼兰的信任，真阳楼阶段会得到一条强攻路线。", next: "vol3TrueSun", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.blackLoulanAlliance = true; advanceQuest(s, "volume3_wangting", 0.5); updateRelationship(s, "heiloulan", { affinity: 16, trust: 10, relation: "王庭盟友", event: "拥护黑楼兰争王" }); modify(s, { reputation: 10, merit: 16, will: -8 }); gainExp(s, 56, "cultivation"); return result("你把军令压在黑楼兰面前，没有承诺永远服从，只承诺在真阳楼之前不让她先输。她接受了这份带着锋刃的盟约。", "good"); } },
+      { label: "以狼群和战功换取王庭席位", tag: "奴道", description: "用常山阴的狼群参与战线，换取真阳楼入场资格。", next: "vol3TrueSun", condition: (s) => Boolean(s.flags.wolfArmy), lockedReason: "没有狼群或常山阴身份，你还无法在王庭战线上证明自己的价值。", effect: (s) => { startQuest(s, "volume3_true_sun"); const fight = resolveBattle(s, "王庭战线守军", 138, { exp: 84, merit: 22, materials: 4, yuan: 12 }); s.flags.wangtingMerit = fight.tone === "good"; advanceQuest(s, "volume3_wangting", fight.tone === "good" ? 0.5 : 0.25); updateRelationship(s, "heiloulan", { affinity: fight.tone === "good" ? 8 : -3, trust: fight.tone === "good" ? 5 : -2, relation: fight.tone === "good" ? "战功盟友" : "暂时利用", event: "王庭战线立功" }); return result(`${fight.text} ${fight.tone === "good" ? "你的狼群被写进王庭战功簿，真阳楼的入口因此对你打开。" : "你带着损失换来一枚入场令，黑楼兰开始重新估算你的价值。"}`, fight.tone); } },
+      { label: "向东方余亮出售一份假情报", tag: "魔道交易", description: "以假情报扰乱竞争者，换取真阳楼关卡线索，但会损害黑家信任。", next: "vol3TrueSun", condition: (s) => (s.stats.insight || 0) >= 12, lockedReason: "你的洞察还不足以编出能骗过东方余亮的战局情报。", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.falseIntel = true; advanceQuest(s, "volume3_wangting", 0.4); s.inventory.yuan += 20; updateRelationship(s, "heiloulan", { affinity: -6, trust: -4, relation: "互相提防", event: "向东方余亮出售假情报" }); modify(s, { insight: 12, reputation: -7, demon: 4, will: -5 }); gainExp(s, 48, "cultivation"); return result("你卖给东方余亮的地图少了一道真正的粮道，却多了一条足以让他误判的时间线。王庭没有立刻爆炸，但所有人都开始提前拔刀。", "warn"); } },
+      { label: "护送太白云生进入王庭", tag: "人道", description: "让一位不愿放弃救人的蛊师活到真阳楼前，未来可能影响升仙结果。", next: "vol3TrueSun", condition: (s) => Boolean(s.flags.taibaiRescue), lockedReason: "你还没有与太白云生建立足以共同穿过王庭的信任。", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.taibaiEscort = true; advanceQuest(s, "volume3_wangting", 0.5); updateRelationship(s, "taibai_yunsheng", { affinity: 10, trust: 8, relation: "王庭同行", event: "护送太白云生进入王庭" }); modify(s, { reputation: 12, will: 8, merit: 10 }); gainExp(s, 44, "cultivation"); return result("太白云生没有问你为何要卷进王庭，只在你分配粮道时补上了最容易被忽略的伤员名单。你们终于一起走到真阳楼的阴影下。", "good"); } }
+    ]
+  },
+  vol3TrueSun: {
+    chapter: "第三卷 · 真阳楼",
+    location: "王庭福地·真阳楼外层",
+    meta: "琉璃楼主令 · 墨瑶残意",
+    title: "真阳楼不把遗产交给旁观者",
+    intro: (s) => `<p>八十八角真阳楼悬在王庭福地上空，楼层像一枚枚被巨阳意志打磨过的棋子。每一层都有资源，也都有一个会把竞争者推向彼此的规则。</p><p>${s.flags.blackLoulanAlliance ? "黑楼兰的军令替你打开了强攻入口。" : s.flags.falseIntel ? "你卖出的假情报正在楼外发酵，真阳楼内的竞争者会比预想更快相遇。" : "你只能从一枚不完整的琉璃楼主令开始，逐层证明自己不是来捡遗产的。"}</p>`,
+    choices: [
+      { label: "凭黑楼兰盟约领取琉璃楼主令", tag: "强攻", description: "把王庭盟约换成真阳楼入场凭证，后续可以直接挑战关键关卡。", next: "vol3TrueSunDepth", condition: (s) => Boolean(s.flags.blackLoulanAlliance), lockedReason: "黑楼兰还没有把王庭军令压到你手里。", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.trueSunToken = "black"; advanceQuest(s, "volume3_true_sun", 0.4); updateRelationship(s, "heiloulan", { trust: 6, event: "以王庭盟约换取楼主令" }); modify(s, { merit: 10, will: -6, insight: 6 }); return result("黑楼兰把一枚染血的琉璃楼主令推给你。她没有说这是信任，只说真阳楼里最先掉下去的人，通常没有第二次解释的机会。", "good"); } },
+      { label: "以常山阴狼群闯过前三关", tag: "奴道战术", description: "用狼群消耗楼层守卫，换取材料和更深的真传坐标。", next: "vol3TrueSunDepth", condition: (s) => Boolean(s.flags.changshanYin || s.flags.wolfArmy), lockedReason: "没有常山阴身份或狼群，你无法承担前三关的持续消耗。", effect: (s) => { startQuest(s, "volume3_true_sun"); const fight = resolveBattle(s, "真阳楼前三关守卫", 152, { exp: 96, merit: 18, materials: 5, yuan: 14 }); if (fight.tone === "good") s.flags.trueSunToken = "wolf"; advanceQuest(s, "volume3_true_sun", fight.tone === "good" ? 0.5 : 0.2); return result(`${fight.text} ${fight.tone === "good" ? "狼群替你撕开前三层的封锁，楼主令的残片在血光里显形。" : "狼群退回阴影，你只带走一份残缺坐标，真阳楼暂时没有承认你的资格。"}`, fight.tone); } },
+      { label: "与墨瑶意志交易一段真传记忆", tag: "智道交易", description: "让残意替你标出一条安全楼层，但必须承受真假记忆混杂的代价。", next: "vol3TrueSunDepth", condition: (s) => (s.stats.insight || 0) >= 12, lockedReason: "你的洞察还不足以分辨墨瑶意志话语中的真传与陷阱。", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.moYaBargain = true; s.flags.trueSunToken = "memory"; advanceQuest(s, "volume3_true_sun", 0.4); updateRelationship(s, "mo_ya", { affinity: 10, trust: 4, relation: "残意交易", event: "与墨瑶意志交易真传记忆" }); modify(s, { insight: 14, will: -14, demon: 3 }); return result("墨瑶把一段不属于你的记忆塞进识海。你看见真阳楼曾经如何吞下一个女人的执念，也看见了一条通往深层真传的窄路。", "warn"); } },
+      { label: "先救太白云生，再进入真传层", tag: "救援", description: "让太白云生带着救人经验进入真阳楼，后续升仙护持条件会更稳定。", next: "vol3TrueSunDepth", condition: (s) => Boolean(s.flags.taibaiEscort), lockedReason: "太白云生还没有跟你一起走到真阳楼门前。", effect: (s) => { startQuest(s, "volume3_true_sun"); s.flags.taibaiRescue = true; s.flags.trueSunToken = "guardian"; advanceQuest(s, "volume3_true_sun", 0.35); updateRelationship(s, "taibai_yunsheng", { affinity: 8, trust: 8, relation: "真传同行", event: "救援太白云生进入真传层" }); modify(s, { reputation: 10, will: 8, insight: 5 }); return result("你先把太白云生从楼层裂隙边拉回来，再让他看见真传入口。真阳楼没有因此变得仁慈，却少了一名被它随手吞掉的人。", "good"); } }
+    ]
+  },
+  vol3TrueSunDepth: {
+    chapter: "第三卷 · 真阳楼深层",
+    location: "王庭福地·真阳楼深层",
+    meta: "巨阳遗产 · 大同风幕",
+    title: "真传越近，活路越少",
+    intro: (s) => `<p>楼层深处没有王庭的喧哗，只有巨阳意志留下的冷光。墨瑶的残意在石壁后低语，黑楼兰的军令则在你袖中发热。</p><p>${s.flags.moYaBargain ? "你带着一段真假难辨的记忆前进，任何一扇门都可能要求你先承认自己被利用。" : s.flags.trueSunToken ? "琉璃楼主令的残片已经指向最后一层，真正的代价不再是入场，而是能否活着离开。" : "你还缺一把能打开深层真传的钥匙，楼层正在把你的退路一寸寸收走。"}</p>`,
+    choices: [
+      { label: "引爆大同风幕，毁掉真阳楼核心", tag: "毁楼", description: "正面承受巨阳意志的反噬，成功后进入六转仙僵化准备。", next: (s) => s.flags.trueSunDestroyed ? "vol3Ascension" : "vol3TrueSunDepth", condition: (s) => Boolean(s.flags.trueSunToken || s.flags.moYaBargain), lockedReason: "你还没有取得楼主令残片或墨瑶意志的深层记忆。", effect: (s) => { const fight = resolveBattle(s, "真阳楼核心守卫", 176, { exp: 112, merit: 26, materials: 6, yuan: 16 }); if (fight.tone === "good") { s.flags.trueSunDestroyed = true; advanceQuest(s, "volume3_true_sun", 0.5); } return result(`${fight.text} ${fight.tone === "good" ? "大同风幕从核心处炸开，八十八角真阳楼开始失去支撑。" : "核心守卫没有倒下，楼层把你的退路重新封死。"}`, fight.tone); } },
+      { label: "护住太白云生，完成升仙前的最后救援", tag: "人道", description: "在真阳楼崩毁前守住太白云生，成功后既能毁楼也能留下独立结局条件。", next: (s) => s.flags.trueSunDestroyed ? "vol3Ascension" : "vol3TrueSunDepth", condition: (s) => Boolean(s.flags.taibaiRescue || s.flags.taibaiEscort), lockedReason: "你还没有把太白云生带到真阳楼深层。", effect: (s) => { const fight = resolveBattle(s, "真阳楼崩毁前的追兵", 160, { exp: 104, merit: 22, materials: 5, yuan: 12 }); if (fight.tone === "good") { s.flags.trueSunDestroyed = true; s.flags.taibaiAscension = true; advanceQuest(s, "volume3_true_sun", 0.5); updateRelationship(s, "taibai_yunsheng", { affinity: 12, trust: 10, relation: "升仙守护", event: "真阳楼深层护持升仙" }); } return result(`${fight.text} ${fight.tone === "good" ? "太白云生抓住破碎真传的光，升仙的门槛在真阳楼坍塌前打开。" : "你和太白云生暂时退回上一层，升仙与毁楼都还没有完成。"}`, fight.tone); } },
+      { label: "吞下巨阳真传，放弃公开毁楼", tag: "遗产", description: "以墨瑶记忆和洞察换取隐秘出口，真阳楼会被你从内部改写。", next: "vol3Ascension", condition: (s) => Boolean(s.flags.moYaBargain) && (s.stats.insight || 0) >= 18, lockedReason: "墨瑶的记忆还不完整，无法替你定位巨阳真传的隐秘出口。", effect: (s) => { s.flags.giantSunLegacy = true; s.flags.trueSunDestroyed = true; advanceQuest(s, "volume3_true_sun", 0.5); updateRelationship(s, "mo_ya", { affinity: 8, trust: 5, relation: "遗产共谋", event: "吞下巨阳真传" }); modify(s, { insight: 16, will: -18, demon: 4 }); return result("你没有让大同风幕从外部撕开真阳楼，而是把巨阳真传的一段核心道痕吞进自己的空窍。楼层仍会崩毁，只是没有人能确认是谁先改写了它。", "warn"); } },
+      { label: "在楼层废墟中搜集仙僵化材料", tag: "准备", description: "只可进行一次，补足元石、蛊材与洞察，避免关键突破变成无路可走的锁。", next: "vol3TrueSunDepth", condition: (s) => !s.flags.zhenyangScavenge, effect: (s) => { s.flags.zhenyangScavenge = true; s.inventory.yuan += 10; s.inventory.materials += 3; modify(s, { insight: 6, will: -6 }); gainExp(s, 38, "cultivation"); return result("你没有急着冲向最后一层，而是在坍塌的楼板下找到一批封存材料。它们不够替你承受仙僵化，却能让下一次准备少一道断口。", "good"); } }
+    ]
+  },
+  vol3Ascension: {
+    chapter: "第三卷 · 仙僵化",
+    location: "王庭福地·大同风幕",
+    meta: "六转仙僵 · 智慧蛊助力",
+    title: "真阳楼之后，先失去肉身",
+    intro: (s) => `<p>真阳楼的核心已经崩裂，王庭福地却没有因此安静。大同风幕正在聚拢，所有活着离开的人都要为巨阳遗产和北原战争支付最后一笔账。</p><p>当前修为：${RANK_NAMES[s.stats.rank]}·${STAGE_NAMES[s.stats.stage]}。仙僵化需要五转巅峰、元石、蛊材和洞察；突破之后，你将以六转仙僵与智慧蛊助力进入第四卷。</p><p class="scene-emphasis">这一步没有普通经验捷径。你可以先搜集材料，或使用“闭关修行”把当前阶段推进到五转巅峰。</p>`,
+    choices: [
+      { label: "承受六臂天尸王异变", tag: "仙僵化", description: "完成第三卷主线卷末突破，承受仙窍失去生机的代价。", condition: (s) => Boolean(s.flags.trueSunDestroyed) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "trueSun") },
+      { label: "与太白云生共同渡过仙僵化", tag: "人道盟约", description: "需要完成太白云生的升仙护持，第三卷卷末会保留额外的盟友状态。", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.taibaiAscension) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "taibai") },
+      { label: "让黑楼兰的军令替你遮掩仙僵气息", tag: "黑家盟约", description: "需要黑楼兰盟约，第四卷将保留王庭盟友和追杀压力。", condition: (s) => Boolean(s.flags.trueSunDestroyed && s.flags.blackLoulanAlliance) && s.stats.rank === 5 && s.stats.stage === 3 && s.inventory.yuan >= 28 && s.inventory.materials >= 8 && s.stats.insight >= 24, effect: (s) => completeThirdVolumeRoute(s, "blackLoulan") },
+      { label: "暂留废墟，继续筹措仙僵化材料", tag: "准备", description: "不推进卷末，先用行动补齐元石、蛊材和洞察。", condition: (s) => !s.progression?.immortalZombie, effect: (s) => { s.inventory.yuan += 6; s.inventory.materials += 2; modify(s, { insight: 4, will: -4 }); gainExp(s, 24, "cultivation"); return result("你把真阳楼废墟中还能用的东西一一收起。没有人会为这份谨慎喝彩，但它可能让你在仙僵化后多活几日。", "good"); } }
     ]
   },
   opening: {
@@ -1213,7 +1363,7 @@ function loadState() {
     saved.characterName = saved.characterName || profile.name;
     saved.characterTitle = saved.characterTitle || profile.title;
     saved.faction = saved.faction || profile.faction;
-    saved.npcs = saved.npcs || createNpcState(saved.characterId);
+    saved.npcs = { ...createNpcState(saved.characterId), ...(saved.npcs || {}) };
     Object.values(saved.npcs).forEach((npc) => {
       npc.survival = npc.survival || npc.status || "在场";
       npc.goalProgress = typeof npc.goalProgress === "number" ? npc.goalProgress : 0;
