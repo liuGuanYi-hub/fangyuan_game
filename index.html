@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111822" />
     <title>青茅问道 · 古月山寨 MUD</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
   </head>
@@ -25,6 +26,10 @@
         </div>
         <div class="character-grid" id="characterCards"></div>
         <p class="character-select-note">当前版本先开放三名角色的起始数据与专属开局节点；后续会继续接入各自的任务、关系和独立结局。</p>
+        <div class="character-select-alternative">
+          <span>想先看看山寨如何运转？</span>
+          <button class="button button-soft button-small" data-settlement-action="open">先进入村寨模式</button>
+        </div>
       </section>
     </div>
 
@@ -37,6 +42,7 @@
         </div>
         <div class="topbar-actions">
           <span class="save-hint" id="saveHint">本地存档：未保存</span>
+          <button class="button button-soft" data-settlement-action="open">村寨模式</button>
           <button class="button button-ghost" data-action="save">保存</button>
           <button class="button button-ghost" data-action="load">读取</button>
         </div>
@@ -67,6 +73,8 @@
             <div class="chapter-kicker" id="chapterKicker">第一幕 · 青茅山</div>
             <h2 id="sceneTitle">雨落青茅山</h2>
             <div class="scene-copy" id="sceneCopy"></div>
+            <div class="action-status" id="actionStatus"></div>
+            <div class="condition-panel" id="conditionPanel"></div>
             <div class="choices" id="choices"></div>
             <div class="ending-banner hidden" id="endingBanner"></div>
           </article>
@@ -150,6 +158,7 @@
               <button class="tab-button" data-tab="quests">任务</button>
               <button class="tab-button" data-tab="volumes">六卷</button>
               <button class="tab-button" data-tab="achievements">成就</button>
+              <button class="tab-button" data-tab="locations">地点</button>
             </div>
             <div id="systemPanel" class="system-panel"></div>
           </section>
@@ -161,5 +170,68 @@
         </aside>
       </main>
     </div>
+
+    <section class="settlement-view hidden" id="settlementView" aria-label="青茅山寨村寨模式">
+      <header class="settlement-topbar">
+        <div class="settlement-title-block">
+          <p class="eyebrow">俯视角村寨经营 · 阶段 1 原型</p>
+          <h2>青茅山寨</h2>
+          <p>观察居民、安排日程，在山雨与蛊火之间守住一方寨土。</p>
+        </div>
+        <div class="settlement-topbar-actions">
+          <div class="settlement-resource-strip" aria-label="山寨资源">
+            <span><b>人口</b><strong id="settlementPopulationValue">24 / 36</strong></span>
+            <span><b>粮食</b><strong id="settlementFoodValue">412</strong></span>
+            <span><b>木材</b><strong id="settlementWoodValue">126</strong></span>
+            <span><b>石材</b><strong id="settlementStoneValue">97</strong></span>
+            <span><b>蛊材</b><strong id="settlementMaterialValue">35</strong></span>
+          </div>
+          <button class="button button-ghost" data-settlement-action="save">保存村寨</button>
+          <button class="button button-ghost" data-settlement-action="close">返回故事模式</button>
+        </div>
+      </header>
+
+      <div class="settlement-workspace">
+        <div class="settlement-map-card">
+          <div class="settlement-map-toolbar">
+            <div>
+              <span class="muted-label">当前地图</span>
+              <strong>古月山寨外围</strong>
+            </div>
+            <div class="settlement-map-toolbar-actions">
+              <div class="settlement-time-readout" aria-live="polite">
+                <span id="settlementDayValue">第 12 日</span>
+                <strong id="settlementTimeValue">16:40</strong>
+                <span id="settlementWeatherValue">薄雾 · 秋</span>
+              </div>
+              <button class="settlement-tool-button" id="settlementBuildToggle" data-settlement-action="toggleBuild">建设</button>
+            </div>
+          </div>
+          <div class="settlement-canvas-wrap">
+            <canvas id="settlementCanvas" tabindex="0" aria-label="青茅山寨地图，可拖动、缩放和点击对象"></canvas>
+            <div class="settlement-map-hint">拖动地图移动镜头 · 滚轮缩放 · 点击居民或建筑查看详情</div>
+            <div class="settlement-notice" id="settlementNotice" aria-live="polite">山寨运转平稳。</div>
+          </div>
+          <div class="settlement-map-footer">
+            <div class="settlement-legend" aria-label="地图图例">
+              <span><i class="legend-dot resident"></i>居民</span>
+              <span><i class="legend-dot building"></i>建筑</span>
+              <span><i class="legend-dot resource"></i>资源点</span>
+            </div>
+            <div class="settlement-speed-controls" role="group" aria-label="时间速度">
+              <span>时间</span>
+              <button class="settlement-speed-button" data-settlement-speed="0">暂停</button>
+              <button class="settlement-speed-button active" data-settlement-speed="1">1×</button>
+              <button class="settlement-speed-button" data-settlement-speed="3">3×</button>
+              <button class="settlement-speed-button" data-settlement-speed="8">8×</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="settlement-inspector" id="settlementInspector" aria-label="对象详情"></aside>
+      </div>
+    </section>
+
+    <script src="settlement.js" defer></script>
   </body>
 </html>
