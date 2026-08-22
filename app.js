@@ -1,6 +1,8 @@
 const SAVE_KEY = "qingmao_mud_save_v2";
 const LEGACY_SAVE_KEY = "qingmao_mud_save_v1";
+const META_SAVE_KEY = "qingmao_mud_meta_v1";
 const SAVE_VERSION = 2;
+const META_VERSION = 1;
 const $ = (selector) => document.querySelector(selector);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (char) => ({
@@ -13,12 +15,12 @@ const STAGE_NAMES = ["初阶", "中阶", "高阶", "巅峰"];
 const RANK_ORBS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 
 const PROGRESSION_RULES = {
-  1: { maxRank: 3, maxStage: 3, expScale: 0.42 },
-  2: { maxRank: 4, maxStage: 3, maxStageByRank: { 4: 0 }, expScale: 0.5 },
-  3: { maxRank: 6, maxStage: 3, expScale: 0.8 },
-  4: { maxRank: 7, maxStage: 3, expScale: 0.9 },
-  5: { maxRank: 8, maxStage: 3, expScale: 1 },
-  6: { maxRank: 9, maxStage: 3, expScale: 0.55 }
+  1: { maxRank: 3, maxStage: 3, expScale: 0.32, cultivationExp: 6 },
+  2: { maxRank: 4, maxStage: 3, maxStageByRank: { 4: 0 }, expScale: 0.38, cultivationExp: 6 },
+  3: { maxRank: 6, maxStage: 3, expScale: 0.55, cultivationExp: 7 },
+  4: { maxRank: 7, maxStage: 3, expScale: 0.62, cultivationExp: 7 },
+  5: { maxRank: 8, maxStage: 3, expScale: 0.7, cultivationExp: 8 },
+  6: { maxRank: 9, maxStage: 3, expScale: 0.4, cultivationExp: 6 }
 };
 
 function progressionRule(s) {
@@ -30,9 +32,134 @@ function maxStageFor(s, rank = s.stats.rank) {
   return rule.maxStageByRank?.[rank] ?? rule.maxStage;
 }
 
+function ensureRunSystems(s) {
+  s.runClock = {
+    day: 1,
+    action: 0,
+    actionsPerDay: 4,
+    totalActions: 0,
+    volumeActions: {},
+    ...(s.runClock || {})
+  };
+  s.runClock.day = Math.max(1, Number(s.runClock.day) || 1);
+  s.runClock.action = clamp(Number(s.runClock.action) || 0, 0, s.runClock.actionsPerDay - 1);
+  s.runClock.actionsPerDay = Math.max(2, Number(s.runClock.actionsPerDay) || 4);
+  s.runClock.totalActions = Math.max(0, Number(s.runClock.totalActions) || 0);
+  s.runClock.volumeActions = { ...(s.runClock.volumeActions || {}) };
+  const currentVolume = s.volumeState?.current || 1;
+  if (typeof s.runClock.volumeActions[currentVolume] !== "number") {
+    s.runClock.volumeActions[currentVolume] = s.runClock.totalActions;
+  }
+  s.worldState = { enemyAlert: 0, unresolvedFailures: 0, ...s.worldState };
+  s.worldState.enemyAlert = clamp(Number(s.worldState.enemyAlert) || 0, 0, 10);
+  s.worldState.unresolvedFailures = Math.max(0, Number(s.worldState.unresolvedFailures) || 0);
+  s.activeEvents = Array.isArray(s.activeEvents) ? s.activeEvents : [];
+  s.eventHistory = Array.isArray(s.eventHistory) ? s.eventHistory.slice(-30) : [];
+  return s;
+}
+
+function expireRunEvents(s) {
+  ensureRunSystems(s);
+  const clock = s.runClock;
+  const active = [];
+  s.activeEvents.forEach((event) => {
+    if (event.expiresAt >= clock.day) {
+      active.push(event);
+      return;
+    }
+    s.eventHistory.push({ ...event, status: "expired", resolvedAt: clock.day });
+  });
+  s.activeEvents = active;
+  if (s.eventHistory.length > 30) s.eventHistory = s.eventHistory.slice(-30);
+}
+
+function triggerDailyEvent(s) {
+  ensureRunSystems(s);
+  const available = DAILY_EVENT_CATALOG.filter((event) => event.condition(s) && !s.activeEvents.some((active) => active.id === event.id));
+  if (!available.length) return null;
+  const event = available[(s.runClock.day - 1) % available.length];
+  s.activeEvents.push({
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    location: event.location,
+    startedAt: s.runClock.day,
+    expiresAt: s.runClock.day + event.duration
+  });
+  if (event.id === "shadowPursuit") s.worldState.enemyAlert = clamp(s.worldState.enemyAlert + 1, 0, 10);
+  return `第${s.runClock.day}日事件：${event.title}。${event.description}`;
+}
+
+function advanceRunClock(s, cost = 1) {
+  ensureRunSystems(s);
+  if (s.ending || cost <= 0) return { logs: [] };
+  const clock = s.runClock;
+  const volume = s.volumeState?.current || 1;
+  clock.totalActions += cost;
+  clock.action += cost;
+  clock.volumeActions[volume] = (clock.volumeActions[volume] || 0) + cost;
+  const logs = [];
+  while (clock.action >= clock.actionsPerDay) {
+    clock.action -= clock.actionsPerDay;
+    clock.day += 1;
+    expireRunEvents(s);
+    const eventLog = triggerDailyEvent(s);
+    if (eventLog) logs.push(eventLog);
+  }
+  return { logs };
+}
+
+function resolveRunEvent(s, eventId) {
+  ensureRunSystems(s);
+  const eventIndex = s.activeEvents.findIndex((event) => event.id === eventId);
+  if (eventIndex < 0) return result("这件事已经错过了最合适的处理时机。", "warn");
+  const event = s.activeEvents[eventIndex];
+  if (event.expiresAt < s.runClock.day) {
+    expireRunEvents(s);
+    return result("你赶到时，只看见灯火已经熄灭。", "warn");
+  }
+  const finish = (text, tone = "good", changes = {}) => {
+    s.activeEvents.splice(eventIndex, 1);
+    s.eventHistory.push({ ...event, status: "resolved", resolvedAt: s.runClock.day });
+    s.worldState.unresolvedFailures = Math.max(0, s.worldState.unresolvedFailures - (changes.failures || 0));
+    modify(s, changes);
+    return result(text, tone);
+  };
+  if (event.id === "caravanDistress") {
+    if (s.inventory.yuan < 3) return result("你没有三块元石支付护卫和药材，商队只能继续在雨线外等待。", "warn");
+    s.inventory.yuan -= 3;
+    s.flags.caravanDistressResolved = true;
+    updateRelationship(s, "weiyang", { affinity: 6, trust: 5, relation: "限时救援盟约", event: "响应商队求援" });
+    return finish("你把三块元石换成药材和一条安全路。商队没有记住你的慷慨，只记住你在最晚的时刻仍然赶到了。", "good", { reputation: 7, merit: 6 });
+  }
+  if (event.id === "clanSupply") {
+    if (s.inventory.materials < 1) return result("族库要的是实物蛊材，不是空口的忠诚。", "warn");
+    s.inventory.materials -= 1;
+    s.flags.clanSupplyResolved = true;
+    updateRelationship(s, "guyue_fangzheng", { affinity: 4, trust: 3, event: "补上族库缺口" });
+    return finish("你把最后一份合用蛊材交进族库，家老没有夸你，只把你的名字从待观察名单上划掉。", "good", { reputation: 5, will: 4 });
+  }
+  if (event.id === "shadowPursuit") {
+    if (s.stats.insight < 6 && !s.flags.hiddenRoute) return result("你还看不清追踪者的落脚点，贸然迎上去只会把自己送进影子里。", "warn");
+    s.flags.shadowPursuitResolved = true;
+    s.worldState.enemyAlert = Math.max(0, s.worldState.enemyAlert - 2);
+    return finish("你用一段假路线把窥视者引向空巷。魔道没有消失，只是暂时失去了你的坐标。", "warn", { insight: 5, will: -6 });
+  }
+  if (event.id === "rescueSignal") {
+    if (s.stats.health < Math.ceil(s.stats.maxHealth * 0.35)) return result("你自身的伤势还没有稳住，暂时无法赶去回应那盏灯。", "warn");
+    s.flags.rescueSignalResolved = true;
+    updateRelationship(s, "weiyang", { affinity: 5, trust: 4, relation: "灯火救援线", event: "回应山外救援信号" });
+    return finish("你沿着三短一长的灯火找到失散的脚夫。回程多花了一日，但商队营地从此多了一条愿意收留伤者的规矩。", "good", { reputation: 6, merit: 8, will: -4 });
+  }
+  return finish("你处理了一件没有写进账本的急事。", "good");
+}
+
 function ensureProgression(s) {
   s.progression = {
     volumeCap: s.volumeState?.current || 1,
+    deathCount: 0,
+    fatalEvents: [],
+    firstVolumeWolfTideDeath: false,
     milestones: [],
     humanBeastBurialUsed: false,
     stoneApertureUsed: false,
@@ -141,11 +268,16 @@ function ensureProgression(s) {
      ninthTurnRefinementComplete: false,
      ninthTurnRefinementOutcome: null,
      ninthTurnRefinementReturnEnding: null,
+     volumeActionCounts: {},
+     paceRecords: [],
      ...(s.progression || {})
   };
   s.progression.milestones = s.progression.milestones || [];
+  s.progression.fatalEvents = s.progression.fatalEvents || [];
   s.progression.breakthroughPrepCount = s.progression.breakthroughPrepCount || 0;
   s.progression.venerableRevivalSupport = s.progression.venerableRevivalSupport || [];
+  s.progression.volumeActionCounts = s.progression.volumeActionCounts || {};
+  s.progression.paceRecords = s.progression.paceRecords || [];
   return s.progression;
 }
 
@@ -163,7 +295,9 @@ const GU_CATALOG = {
   dream: { name: "梦蝶蛊", rank: 3, type: "凡蛊", school: "梦道", icon: "梦", power: 22, text: "短暂窥见可能性，但会消耗心志。" },
   moonBlade: { name: "月刃蛊", rank: 3, type: "凡蛊", school: "月道·合炼", icon: "刃", power: 28, text: "月光与旋风合炼所得，锋锐而难驭。" },
   drunkQi: { name: "醉元蛊", rank: 3, type: "凡蛊", school: "食道·合炼", icon: "醉", power: 26, text: "酒气化元，越是险境越能撑住一口真元。" },
-  jadeBone: { name: "玉骨蛊", rank: 3, type: "凡蛊", school: "力道·防御", icon: "甲", power: 30, text: "白玉入骨，令肉身与空窍互相承托。" }
+  jadeBone: { name: "玉骨蛊", rank: 3, type: "凡蛊", school: "力道·防御", icon: "甲", power: 30, text: "白玉入骨，令肉身与空窍互相承托。" },
+  shadowNeedle: { name: "影钉蛊", rank: 1, type: "凡蛊", school: "影道", icon: "钉", power: 12, text: "把一缕影子钉在地面，适合侦查、伏击与撤退。" },
+  frostThread: { name: "寒丝蛊", rank: 1, type: "凡蛊", school: "冰道", icon: "丝", power: 13, text: "凝住一线寒意，能在危险来临前替主人争取半步。" }
 };
 
 const IMMORTAL_CATALOG = {
@@ -181,6 +315,32 @@ const GEAR_CATALOG = {
   landBell: { name: "福地听泉铃", slot: "饰物", rank: 3, power: 20, text: "能够听见地灵在资源潮汐中的呼吸。" },
   blackMantle: { name: "影鸦黑氅", slot: "护具", rank: 3, power: 21, text: "遮蔽气息，却会让魔意更容易滋长。" }
 };
+
+const META_UNLOCK_CATALOG = {
+  shadowNeedle: { id: "shadowNeedle", name: "影钉蛊·开局候选", type: "新蛊虫", cost: 4, description: "下一局开局获得影钉蛊，增加侦查与撤退路线。" },
+  frostThread: { id: "frostThread", name: "寒丝蛊·开局候选", type: "新蛊虫", cost: 5, description: "下一局开局获得寒丝蛊，增加冰道与危险预警路线。" },
+  bloodShadowDungeon: { id: "bloodShadowDungeon", name: "血影古战场", type: "新副本", cost: 8, description: "在第一卷副本地图中开启第四条高危探索路线。" },
+  daoSeed: { id: "daoSeed", name: "道痕初积", type: "开局道痕", cost: 6, description: "下一局开局获得少量洞察与空窍稳定度。" },
+  openingSupply: { id: "openingSupply", name: "遗产物资箱", type: "开局资源", cost: 5, description: "下一局开局获得少量元石与蛊材。" },
+  fangzhengToken: { id: "fangzhengToken", name: "方正旧盟·开局线索", type: "角色专属", cost: 7, role: "fangyuan", description: "方源开局时获得古月方正的旧盟线索，提前开放一次人道回访。" },
+  iceDeadline: { id: "iceDeadline", name: "冰魄期限·开局线索", type: "角色专属", cost: 7, role: "bainingbing", description: "白凝冰开局时获得十绝体期限线索，减少一次试探成本。" },
+  merchantLedger: { id: "merchantLedger", name: "商路旧账·开局线索", type: "角色专属", cost: 7, role: "shangxinci", description: "商心慈开局时获得一份旧账，提前开放商队交易与救援回访。" }
+};
+
+const LOCATION_CATALOG = {
+  school: { id: "school", name: "学堂", location: "古月山寨·学堂", tag: "洞察", description: "听一堂不增加修为的基础课，换取线索与心志。", condition: (s) => (s.volumeState?.current || 1) === 1 },
+  clanVault: { id: "clanVault", name: "族库", location: "古月山寨·族库", tag: "资源", description: "按家族权限领取或兑换一份有限物资。", condition: (s) => (s.volumeState?.current || 1) <= 2 },
+  taskHall: { id: "taskHall", name: "任务阁", location: "古月山寨·任务阁", tag: "任务", description: "查看当前区域的委托，不立即推进主线。", condition: () => true },
+  tradingGround: { id: "tradingGround", name: "交易场", location: "古月山寨·交易场", tag: "交易", description: "用元石和蛊材换取路线资源与阵营信誉。", condition: () => true },
+  caravanCamp: { id: "caravanCamp", name: "商队营地", location: "南疆商路·临时营地", tag: "回访", description: "处理商队、人情与战斗失败留下的伤势。", condition: (s) => (s.volumeState?.current || 1) <= 2 || Boolean(s.flags.merchantPath) }
+};
+
+const DAILY_EVENT_CATALOG = [
+  { id: "caravanDistress", title: "商队求援", location: "tradingGround", duration: 2, condition: (s) => (s.volumeState?.current || 1) <= 2, description: "一支商队在雨线上失去护卫，正在寻找愿意承担风险的人。" },
+  { id: "clanSupply", title: "族库缺口", location: "clanVault", duration: 2, condition: (s) => (s.volumeState?.current || 1) === 1, description: "族库药材短缺，家老正在寻找能补上缺口的蛊师。" },
+  { id: "shadowPursuit", title: "魔道窥视", location: "tradingGround", duration: 2, condition: (s) => (s.stats.demon || 0) >= 2 || (s.worldState?.enemyAlert || 0) >= 2, description: "陌生影子在交易场外徘徊，继续拖延会让敌人更容易锁定你。" },
+  { id: "rescueSignal", title: "山外救援信号", location: "caravanCamp", duration: 2, condition: (s) => (s.volumeState?.current || 1) <= 2, description: "远处有人点起三短一长的灯火，等待一支不一定会到来的援手。" }
+];
 
 const MOVE_CATALOG = {
   moonSlash: { name: "月刃连斩", rank: 1, cost: 8, power: 18, school: "月道", text: "以月光蛊凝出三道交错月刃。", condition: () => true },
@@ -217,7 +377,8 @@ const ENDINGS = {
   blessed: { id: "blessed", title: "残月福主", subtitle: "地灵称你为客人，众生却把你当作一方天地的主人。", text: "你没有把福地榨成一块死地，而是留出资源潮汐，让蛊师、凡人和异兽都能有一条活路。此路不一定最强，却足够长。", tone: "经营·大爱" },
   refine: { id: "refine", title: "炼道尊者", subtitle: "你把每一次失败都炼成了下一次出手的材料。", text: "九转门影前，蛊群如星。你终于明白，所谓尊者并非永远正确，而是能在天地反噬之前，重新炼出一个答案。", tone: "炼道·九转" },
   fate: { id: "fate", title: "宿命之外", subtitle: "春秋蝉只鸣了一声，你便从别人写好的结局里醒来。", text: "你没有完全掌握时间，只是在时间裂缝里留下了一枚自己的印。世间仍有宿命，但你的名字不再只属于它。", tone: "宙道·逆命" },
-  demon: { id: "demon", title: "青茅魔影", subtitle: "你带走了能带走的一切，连月光都没能照见你的回头。", text: "古月山寨的山门在身后缩成一粒尘。你知道这条路会越来越冷，但冷也有冷的好处：至少没有人能用温情替你做决定。", tone: "魔道·独行" }
+  demon: { id: "demon", title: "青茅魔影", subtitle: "你带走了能带走的一切，连月光都没能照见你的回头。", text: "古月山寨的山门在身后缩成一粒尘。你知道这条路会越来越冷，但冷也有冷的好处：至少没有人能用温情替你做决定。", tone: "魔道·独行" },
+  death: { id: "death", title: "命陨途中", subtitle: "这条路没有替弱者保留第二次机会。", text: "你留下的不是一个可以继续推进的结局，而是一笔会改变山寨、商队和后来者的死亡记录。若想走到更远处，只能重新开始，并在下一局为每一次冒险准备足够的代价。", tone: "死亡·本局终止", location: "命数断崖" }
 };
 
 const NPC_CATALOG = {
@@ -477,7 +638,14 @@ function updateRelationship(s, npcId, changes = {}) {
   if (changes.relation) relationship.relation = changes.relation;
   else if (typeof changes.affinity === "number" && !relationship.relation.includes("宿敌") && !relationship.relation.includes("兄弟")) relationship.relation = relationshipTier(relationship.affinity);
   if (changes.note) relationship.note = changes.note;
+  if (changes.survival) relationship.survival = changes.survival;
+  if (changes.survivalEvent) relationship.survivalEvent = changes.survivalEvent;
   relationship.lastEvent = changes.event || "新的选择";
+}
+
+function setNpcSurvival(s, npcId, survival, event) {
+  if (!s.npcs?.[npcId]) return;
+  updateRelationship(s, npcId, { survival, survivalEvent: event, event });
 }
 
 function startQuest(s, questId) {
@@ -522,10 +690,13 @@ function unlockVolume(s, volume) {
 
 function completeVolume(s, volume) {
   s.volumeState = s.volumeState || createVolumeState();
+  ensureRunSystems(s);
   if (!s.volumeState.completed.includes(volume)) {
     s.volumeState.completed.push(volume);
     s.volumeState.history.push({ volume, at: s.history.length });
   }
+  const nextVolume = volume + 1;
+  if (typeof s.runClock.volumeActions[nextVolume] !== "number") s.runClock.volumeActions[nextVolume] = 0;
   unlockVolume(s, volume + 1);
 }
 
@@ -710,6 +881,9 @@ function freshState(characterId = "fangyuan", name = "") {
     volumeState: createVolumeState(),
     progression: {
       volumeCap: 1,
+      deathCount: 0,
+      fatalEvents: [],
+      firstVolumeWolfTideDeath: false,
       milestones: [],
       humanBeastBurialUsed: false,
       stoneApertureUsed: false,
@@ -817,7 +991,9 @@ function freshState(characterId = "fangyuan", name = "") {
        ninthTurnRefinementReady: false,
        ninthTurnRefinementComplete: false,
        ninthTurnRefinementOutcome: null,
-       ninthTurnRefinementReturnEnding: null
+       ninthTurnRefinementReturnEnding: null,
+       volumeActionCounts: {},
+       paceRecords: []
      },
     npcEndings: createNpcEndingState(),
     lastCompletedVolume: 0,
@@ -828,8 +1004,131 @@ function freshState(characterId = "fangyuan", name = "") {
     history: [],
     achievements: [],
     buffs: { nextPower: 0 },
+    runClock: { day: 1, action: 0, actionsPerDay: 4, totalActions: 0, volumeActions: { 1: 0 } },
+    worldState: { enemyAlert: 0, unresolvedFailures: 0 },
+    activeEvents: [],
+    eventHistory: [],
     ending: null
   };
+}
+
+function createMetaProgression() {
+  return {
+    version: META_VERSION,
+    daoMarks: 0,
+    lifetimeDaoMarks: 0,
+    totalDeaths: 0,
+    unlocked: [],
+    deathHistory: []
+  };
+}
+
+function loadMetaProgression() {
+  const fallback = createMetaProgression();
+  try {
+    const raw = localStorage.getItem(META_SAVE_KEY);
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw);
+    if (!saved || saved.version !== META_VERSION) return fallback;
+    const validIds = new Set(Object.keys(META_UNLOCK_CATALOG));
+    return {
+      ...fallback,
+      ...saved,
+      unlocked: Array.isArray(saved.unlocked) ? saved.unlocked.filter((id) => validIds.has(id)) : [],
+      deathHistory: Array.isArray(saved.deathHistory) ? saved.deathHistory.slice(-30) : []
+    };
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function saveMetaProgression() {
+  try {
+    localStorage.setItem(META_SAVE_KEY, JSON.stringify(metaProgression));
+  } catch (error) {
+    updateSaveHint("跨局遗产暂时无法写入浏览器");
+  }
+}
+
+function isMetaUnlocked(id) {
+  return metaProgression.unlocked.includes(id);
+}
+
+function availableDungeonCount(s) {
+  return 3 + (isMetaUnlocked("bloodShadowDungeon") ? 1 : 0);
+}
+
+function applyMetaUnlocks(s) {
+  if (isMetaUnlocked("shadowNeedle")) grantGu(s, "shadowNeedle");
+  if (isMetaUnlocked("frostThread")) grantGu(s, "frostThread");
+  if (isMetaUnlocked("daoSeed")) {
+    modify(s, { insight: 3 });
+    s.aperture.stability = clamp((s.aperture.stability || 0) + 5, 0, 100);
+    s.flags.metaDaoSeed = true;
+  }
+  if (isMetaUnlocked("openingSupply")) {
+    s.inventory.yuan += 6;
+    s.inventory.materials += 1;
+    s.flags.metaSupply = true;
+  }
+  if (s.characterId === "fangyuan" && isMetaUnlocked("fangzhengToken")) {
+    s.flags.clanBond = true;
+    s.flags.fangzhengLegacyClue = true;
+    updateRelationship(s, "guyue_fangzheng", { affinity: 6, trust: 4, relation: "旧盟线索", event: "跨局遗产带回旧盟线索" });
+  }
+  if (s.characterId === "bainingbing" && isMetaUnlocked("iceDeadline")) {
+    s.flags.hiddenRoute = true;
+    s.flags.iceDeadlineClue = true;
+    modify(s, { insight: 4, will: -3 });
+  }
+  if (s.characterId === "shangxinci" && isMetaUnlocked("merchantLedger")) {
+    s.flags.merchantIntel = true;
+    s.flags.merchantLedger = true;
+    s.inventory.yuan += 3;
+    updateRelationship(s, "weiyang", { affinity: 4, trust: 3, relation: "旧账互认", event: "跨局遗产带回商路旧账" });
+  }
+}
+
+function calculateDeathLegacy(s) {
+  const progression = ensureProgression(s);
+  const volume = s.volumeState?.current || 1;
+  const completedQuests = Object.values(s.quests || {}).filter((quest) => quest.status === "completed").length;
+  const rankDepth = Math.max(1, (s.stats.rank - 1) * 2 + s.stats.stage);
+  const volumeDepth = Math.max(0, volume - 1) * 2;
+  const trackedActions = Math.max(s.history?.length || 0, s.runClock?.totalActions || 0);
+  const actionDepth = Math.min(10, Math.floor(trackedActions / 4));
+  const questDepth = Math.min(6, completedQuests);
+  const dungeonDepth = Math.min(6, (s.dungeonClears?.length || 0) * 2);
+  const milestoneDepth = Math.min(8, progression.milestones.length);
+  const endpointDepth = progression.originalEndpointReached ? 10 : 0;
+  const raw = rankDepth + volumeDepth + actionDepth + questDepth + dungeonDepth + milestoneDepth + endpointDepth;
+  const daoMarks = clamp(1 + Math.floor(raw / 3), 1, 30);
+  return {
+    daoMarks,
+    sources: [
+      { label: "修为深度", value: rankDepth },
+      { label: "卷内进度", value: volumeDepth + actionDepth },
+      { label: "任务与探索", value: questDepth + dungeonDepth },
+      { label: "关键节点", value: milestoneDepth + endpointDepth }
+    ].filter((source) => source.value > 0),
+    volume,
+    rank: s.stats.rank,
+    stage: s.stats.stage,
+    deathReason: s.deathRecord?.reason || "unknown"
+  };
+}
+
+function settleDeathLegacy(s) {
+  if (s.deathLegacy?.settled) return s.deathLegacy;
+  const settlement = calculateDeathLegacy(s);
+  metaProgression.daoMarks += settlement.daoMarks;
+  metaProgression.lifetimeDaoMarks += settlement.daoMarks;
+  metaProgression.totalDeaths += 1;
+  metaProgression.deathHistory.push({ ...settlement, at: Date.now() });
+  if (metaProgression.deathHistory.length > 30) metaProgression.deathHistory = metaProgression.deathHistory.slice(-30);
+  s.deathLegacy = { ...settlement, settled: true, claimedUnlocks: [] };
+  saveMetaProgression();
+  return s.deathLegacy;
 }
 
 function getGu(id) {
@@ -1012,6 +1311,58 @@ function battlePower(s) {
   return s.stats.rank * 18 + gearPower(s) + guPower(s) + s.stats.insight * 2 + s.stats.merit * 0.2 + s.buffs.nextPower;
 }
 
+function registerFailure(s, source) {
+  ensureRunSystems(s);
+  s.worldState.unresolvedFailures += 1;
+  s.worldState.enemyAlert = clamp(s.worldState.enemyAlert + 1, 0, 10);
+  s.flags.lastFailureSource = source;
+  s.flags.recoveryRouteOpen = true;
+}
+
+function finishDeath(s, reason, title, subtitle, text, tone = "死亡·本局终止") {
+  const progression = ensureProgression(s);
+  const volume = s.volumeState?.current || 1;
+  recordVolumePace(s, volume);
+  progression.deathCount = (progression.deathCount || 0) + 1;
+  progression.fatalEvents = progression.fatalEvents || [];
+  progression.fatalEvents.push({ reason, volume, node: s.currentNode, rank: s.stats.rank, stage: s.stats.stage, at: s.history.length });
+  progression.milestones.push(`第${volume}卷·死亡·${reason}`);
+  s.flags = s.flags || {};
+  s.flags.lastDeathReason = reason;
+  s.deathRecord = { reason, volume, node: s.currentNode, rank: s.stats.rank, stage: s.stats.stage, at: s.history.length };
+  settleDeathLegacy(s);
+  s.ending = {
+    ...ENDINGS.death,
+    title: title || ENDINGS.death.title,
+    subtitle: subtitle || ENDINGS.death.subtitle,
+    text: text || ENDINGS.death.text,
+    tone,
+    location: s.location || ENDINGS.death.location
+  };
+  s.currentNode = "ending";
+  s.location = s.ending.location;
+  evaluateNpcEndings(s);
+  return result(`本局终止：${s.ending.title}。死亡记录已写入存档。`, "bad");
+}
+
+function canSurviveFirstVolumeWolfTide(s) {
+  if ((s.volumeState?.current || 1) !== 1) return true;
+  return s.stats.rank >= 3 || (s.stats.rank === 2 && s.stats.stage >= 2);
+}
+
+function requireFirstVolumeWolfTideMinimum(s, route) {
+  if (canSurviveFirstVolumeWolfTide(s)) return null;
+  const progression = ensureProgression(s);
+  progression.firstVolumeWolfTideDeath = true;
+  return finishDeath(
+    s,
+    "first_volume_wolf_tide_underpowered",
+    "狼潮下的死局",
+    "二转高阶之前，青茅山没有给你留下正面迎战的资格。",
+    `${route}没有改变结果。狼群越过北门时，你的修为还不足以在混乱中护住自己，也不足以护住身边的人。这里不是失败后撤退，而是原著式的死亡节点。`
+  );
+}
+
 function resolveBattle(s, enemyName, enemyPower, reward) {
   const power = battlePower(s);
   const roll = Math.floor(Math.random() * 9);
@@ -1033,8 +1384,23 @@ function resolveBattle(s, enemyName, enemyPower, reward) {
     return result(`你以 ${power + roll} 的战力压过${enemyName}（本阶段所需 ${requiredPower}），代价不小，但战利品已经落入手中。`, "good");
   }
   modify(s, { health: -Math.max(18, Math.floor(enemyPower / 2)), will: -13 });
+  registerFailure(s, enemyName);
   s.stats.demon += 1;
   if (volume === 6) progression.sixthBattleFailureCount = (progression.sixthBattleFailureCount || 0) + 1;
+  const failureGap = requiredPower - (power + roll);
+  const deathChance = typeof reward?.deathChance === "number" ? reward.deathChance : volume === 1 ? 0.12 : volume === 2 ? 0.08 : 0.05;
+  const criticalFailure = failureGap >= (reward?.criticalFailureGap || 20);
+  const lethalFailure = Boolean(reward?.lethal) && (criticalFailure || Math.random() < deathChance);
+  const healthFailure = s.stats.health <= 0 && (criticalFailure || Math.random() < deathChance);
+  if (lethalFailure || healthFailure) {
+    return finishDeath(
+      s,
+      `battle_${enemyName}`,
+      `${enemyName}·战死`,
+      "保命符没有替你抹掉所有代价。",
+      `你在${enemyName}面前失去最后的退路。战场不会因为你还有未完成的愿望就停下来，伤势、修为和选择共同把这一局推向终点。`
+    );
+  }
   if (s.stats.health <= 0) {
     s.stats.health = Math.ceil(s.stats.maxHealth * 0.35);
     s.inventory.yuan = Math.max(0, s.inventory.yuan - 3);
@@ -1085,6 +1451,7 @@ function applyFirstVolumeReset(s) {
 
 function finishEnding(s, id) {
   const completedVolume = s.volumeState?.current || 1;
+  recordVolumePace(s, completedVolume);
   if (completedVolume === 1) applyFirstVolumeReset(s);
   completeVolume(s, completedVolume);
   s.lastCompletedVolume = completedVolume;
@@ -1097,7 +1464,7 @@ function finishEnding(s, id) {
 }
 
 function continueVolume() {
-  if (!state.ending) return;
+  if (!state.ending || state.ending.id === "death") return;
   const nextVolume = state.volumeState?.current;
   const nextNode = nextVolume === 2 && state.lastCompletedVolume === 1
     ? "vol2Caravan"
@@ -1212,12 +1579,44 @@ function relationshipChoices(stateValue) {
   return [];
 }
 
+function metaDungeonChoices(stateValue) {
+  if (!isMetaUnlocked("bloodShadowDungeon")) return [];
+  return [{
+    label: "进入血影古战场",
+    tag: "跨局遗产",
+    description: "永久解锁的高危副本，二转或足够洞察后才能辨认入口；失败可能战死。",
+    next: "midgame",
+    condition: (s) => s.stats.rank >= 2 || s.stats.insight >= 8,
+    lockedReason: "需要至少二转或 8 点洞察，才能辨认血影古战场的入口。",
+    effect: (s) => {
+      const fight = resolveBattle(s, "血影古战场守门影", 96, {
+        exp: 42,
+        merit: 16,
+        materials: 3,
+        yuan: 8,
+        lethal: true,
+        deathChance: 0.16,
+        criticalFailureGap: 20
+      });
+      if (fight.tone === "good") {
+        clearDungeon(s, "bloodShadow");
+        s.flags.bloodShadowCleared = true;
+        return result(`${fight.text} 你从战场边缘带回一枚没有归属的道痕，第四处副本因此被记录。`, "good");
+      }
+      return result(`${fight.text} 血影古战场没有被你真正征服，入口仍在等待下一次准备。`, fight.tone);
+    }
+  }];
+}
+
 function nodeChoices(node, stateValue) {
-  const choices = resolveNodeField(node, "choices", stateValue) || [];
-  return stateValue.currentNode === "moonwell" ? [...choices, ...relationshipChoices(stateValue)] : choices;
+  let choices = resolveNodeField(node, "choices", stateValue) || [];
+  if (stateValue.currentNode === "moonwell") choices = [...choices, ...relationshipChoices(stateValue)];
+  if (stateValue.currentNode === "dungeon") choices = [...choices, ...metaDungeonChoices(stateValue)];
+  return choices;
 }
 
 function finishVolumeCheckpoint(s, volume, ending) {
+  recordVolumePace(s, volume);
   completeVolume(s, volume);
   s.lastCompletedVolume = volume;
   evaluateNpcEndings(s);
@@ -1228,6 +1627,29 @@ function finishVolumeCheckpoint(s, volume, ending) {
     ? `第六卷原文收录节点已写入：${ending.title}。未完结部分等待后续内容包。`
     : `第${volume}卷卷末存档已写入：${ending.title}。第${volume + 1}卷任务包已开放。`;
   return result(message, "good");
+}
+
+const VOLUME_PACE_TARGETS = {
+  1: { min: 25, max: 35 },
+  2: { min: 35, max: 45 }
+};
+
+function recordVolumePace(s, volume) {
+  const progression = ensureProgression(s);
+  ensureRunSystems(s);
+  const actions = Number(s.runClock.volumeActions?.[volume]) || 0;
+  progression.volumeActionCounts[volume] = actions;
+  progression.paceRecords = progression.paceRecords.filter((record) => record.volume !== volume);
+  progression.paceRecords.push({ volume, actions, target: VOLUME_PACE_TARGETS[volume] || null, recordedAt: s.history.length });
+}
+
+function volumePaceHint(s, volume) {
+  const actions = Number(s.runClock?.volumeActions?.[volume]) || 0;
+  const target = VOLUME_PACE_TARGETS[volume];
+  if (!target) return `本卷已行动 ${actions} 次`;
+  if (actions < target.min) return `本卷已行动 ${actions} 次 · 路线偏快`;
+  if (actions > target.max) return `本卷已行动 ${actions} 次 · 代价累积较深`;
+  return `本卷已行动 ${actions} 次 · 节奏稳定`;
 }
 
 function finishSecondVolumeRoute(s, route, ending, prepared = false) {
@@ -1799,6 +2221,7 @@ const NODES = {
     },
     choices: [
       { label: "护住伤员，绕过骨兽道", tag: "救援", description: "牺牲一部分行程效率，换取商心慈与魏央更深的信任。", next: "vol2Merchant", effect: (s) => { s.flags.whiteBoneRescue = true; s.flags.bonePass = "rescue"; advanceQuest(s, "volume2_caravan", 0.5); updateRelationship(s, "shangxinci", { affinity: 8, trust: 5, relation: "白骨山互信", event: "护送伤员过骨兽道" }); updateRelationship(s, "weiyang", { affinity: 10, trust: 8, relation: "并肩救援", event: "白骨山救援" }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 3); modify(s, { reputation: 8, will: 6, merit: 8 }); return result("你把最容易被骨兽盯上的伤员放在队伍中央，用护卫和货箱围出一条窄路。骨雾散开时，商队终于看见了通往商家城的山口。", "good"); } },
+      { label: "强闯骨兽王巢，抢在传承关闭前开路", tag: "高危", description: "以战斗换取最快路线；严重失误或伤势过重时可能死在白骨山。", next: "vol2Merchant", actionCost: 2, condition: (s) => s.stats.rank >= 2 || s.flags.blackSoil || s.flags.baiBoneAlliance, lockedReason: "白骨山不是一转蛊师能硬闯的地方：至少二转，或先取得魔道/同盟路线。", effect: (s) => { const fight = resolveBattle(s, "白骨山骨兽王巢", 124, { exp: 42, merit: 18, materials: 4, yuan: 7, lethal: true, deathChance: 0.16, criticalFailureGap: 22 }); if (s.ending) return fight; s.flags.bonePass = fight.tone === "good" ? "beastKing" : "wounded"; s.flags.boneInheritanceClue = fight.tone === "good" || s.flags.boneInheritanceClue; setNpcSurvival(s, "shangxinci", fight.tone === "good" ? "商队随行" : "商队受损", "白骨山强闯骨兽王巢"); setNpcSurvival(s, "weiyang", fight.tone === "good" ? "负伤护卫" : "重伤休整", "白骨山强闯骨兽王巢"); updateRelationship(s, "weiyang", { affinity: fight.tone === "good" ? 5 : -8, trust: fight.tone === "good" ? 4 : -5, relation: fight.tone === "good" ? "负伤同行" : "救命债", event: "白骨山强闯骨兽王巢" }); return result(`${fight.text} ${fight.tone === "good" ? "骨兽王倒下后，传承入口短暂亮起，商队得以从最快的山口通过。" : "你们没有倒在骨兽王爪下，却只能带着伤势绕向商家城。"}`, fight.tone); } },
       { label: "进入白骨洞，寻找骨肉团圆蛊线索", tag: "传承", description: "从白骨传承中寻找改变商队与自身命数的线索，代价是让同行者暴露在骨兽视线下。", next: "vol2Merchant", condition: (s) => (s.stats.insight || 0) >= 6 || s.flags.hiddenRoute || s.flags.volume2Rescue, lockedReason: "骨洞的回声太乱，你还无法从中辨认出传承线索。", effect: (s) => { s.flags.boneInheritanceClue = true; s.flags.bonePass = "inheritance"; advanceQuest(s, "volume2_caravan", 0.5); s.inventory.materials += 2; updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "白骨同行", event: "白骨洞传承线索" }); modify(s, { insight: 10, will: -8 }); return result("你没有贸然触碰骨壁上的蛊纹，而是先记下每一道回声的间隔。石缝深处浮出一缕骨肉相连的气息，足够你带着线索离开，却不足以让你现在就取走传承。", "warn"); } },
       { label: "以黑土身份换取通行令", tag: "身份", description: "用魔道名号和一笔资源买路，商队会更快，但商心慈会记住这份危险。", next: "vol2Merchant", condition: (s) => Boolean(s.flags.blackSoil) || (s.stats.demon || 0) >= 3, lockedReason: "魔道散修不会为陌生人开路；先让黑土的名号或魔意抵达白骨山。", effect: (s) => { s.flags.blackSoil = true; s.flags.bonePass = "blackSoil"; advanceQuest(s, "volume2_caravan", 0.5); s.inventory.yuan += 10; modify(s, { demon: 4, reputation: -6, insight: 8 }); updateRelationship(s, "shangxinci", { affinity: -6, trust: -4, relation: "白骨山提防", event: "黑土换取白骨通行令" }); return result("你把黑土的名号压在通行令上，又把一袋元石推到散修面前。骨兽道让开了一线，商队也因此知道：这条路不是免费的。", "warn"); } },
       { label: "与白凝冰暂结盟，斩断骨兽道", tag: "宿敌同盟", description: "让十绝体的锋芒替商队开路，胜负会重新定义你与白凝冰的关系。", next: "vol2Merchant", condition: (s) => s.characterId === "bainingbing" || Boolean(s.npcs?.bainingbing) && (((s.npcs?.bainingbing?.affinity || 0) >= 20) || s.flags.baiRuinAlliance || s.flags.baiTicket), lockedReason: "白凝冰还没有把你视为值得并肩的对手。", effect: (s) => { const fight = resolveBattle(s, "白骨山骨兽群", 96, { exp: 36, merit: 16, materials: 3, yuan: 5 }); s.flags.baiBoneAlliance = fight.tone === "good"; s.flags.bonePass = "alliance"; advanceQuest(s, "volume2_caravan", 0.5); updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 10 : -6, trust: fight.tone === "good" ? 5 : -3, relation: fight.tone === "good" ? "白骨临盟" : "危险竞争", event: "白骨山并肩斩兽" }); return result(`${fight.text} ${fight.tone === "good" ? "你们没有交换誓言，只交换了一次背靠背的出刀。骨兽道被斩开，商队得以继续上路。" : "骨兽退入雾中，你们之间的距离却比出发前更难测量。"}`, fight.tone); } }
@@ -2425,7 +2848,7 @@ const NODES = {
     location: "青茅山·秘境岔路",
     meta: "副本系统 · 选择你的机缘",
     title: "副本岔路口",
-    intro: (s) => `<p>花酒遗洞的地图在月纹石板上展开，分出三条路：<span class="scene-emphasis">青茅秘窟</span>通向残月福地，<span class="scene-emphasis">三王遗迹</span>藏着第二空窍的传闻，<span class="scene-emphasis">黑火门影</span>则把人引向不属于青茅山的阴影。</p><p>当前已完成副本：${s.dungeonClears.length} / 3。你可以反复查看系统面板，但真正的机缘只会在选择中留下印记。</p>`,
+    intro: (s) => `<p>花酒遗洞的地图在月纹石板上展开，分出三条路：<span class="scene-emphasis">青茅秘窟</span>通向残月福地，<span class="scene-emphasis">三王遗迹</span>藏着第二空窍的传闻，<span class="scene-emphasis">黑火门影</span>则把人引向不属于青茅山的阴影。${isMetaUnlocked("bloodShadowDungeon") ? "地图边缘还浮出一处被死亡遗产唤醒的血影古战场。" : ""}</p><p>当前已完成副本：${s.dungeonClears.length} / ${availableDungeonCount(s)}。你可以反复查看系统面板，但真正的机缘只会在选择中留下印记。</p>`,
     choices: [
       { label: "进入青茅秘窟，寻找残月福地", tag: "自由探索", description: "月华从秘窟深处传来，像有一方未曾见过的天地正在等待你的脚步。", next: "midgame", effect: (s) => { clearDungeon(s, "blueCave"); ensureProgression(s).legacySandbox = true; s.flags.foundBlessedLand = true; s.blessedLand = s.blessedLand || { name: "残月福地", stability: 42, spirit: 28, resources: 12, contract: false }; grantGear(s, "landBell"); modify(s, { insight: 5, reputation: 4, will: -7 }); gainExp(s, 60); return result("秘窟深处不是宝库，而是一块尚未稳定的福地碎片。你取走坐标与听泉铃，身后的月华随即沉入黑暗。", "good"); } },
       { label: "以二转之力探入三王遗迹", tag: "自由探索", description: "石傀守在遗迹深处，只有足够的修为或洞察才能看清它留下的路。", next: "midgame", condition: (s) => s.stats.rank >= 2 || s.stats.insight >= 6, lockedReason: "三王遗迹的门槛不是勇气，而是至少二转或足够的洞察。", effect: (s) => { clearDungeon(s, "threeKings"); ensureProgression(s).legacySandbox = true; const fight = resolveBattle(s, "遗迹石傀", 78, { exp: 72, merit: 20, materials: 4, yuan: 6 }); if (fight.tone === "good") s.flags.springFragment = true; return fight.tone === "good" ? result(`${fight.text} 石傀碎裂后，只有一缕关于蝉翼的远古气息浮出尘埃。`, "good") : fight; } },
@@ -2449,11 +2872,12 @@ const NODES = {
     location: "古月山寨·北门",
     meta: "副本后续 · 山寨防卫战",
     title: "风雪压城",
-    intro: () => `<p>狼群比记忆中的更早抵达。北门外，白毛在风雪里连成一片，族人的火把被吹得东倒西歪。家老们正在争论谁该先死，凡人们则在等一个能把命令说清楚的人。</p><p>你手里的蛊虫不够多，时间也不够多。可有些战斗，输赢之外还有另一个问题：谁会记得你站在哪里。</p>`,
+    intro: (s) => `<p>狼群比记忆中的更早抵达。北门外，白毛在风雪里连成一片，族人的火把被吹得东倒西歪。家老们正在争论谁该先死，凡人们则在等一个能把命令说清楚的人。</p><p>你手里的蛊虫不够多，时间也不够多。可有些战斗，输赢之外还有另一个问题：谁会记得你站在哪里。</p><p class="scene-emphasis">二转高阶，是在狼潮中保住性命的最低资格。未到此境，留下便是死。</p>`,
     choices: [
-      { label: "登上北门，正面斩杀狼王", tag: "决战", description: "以战力换取功绩与声望，适合拥有合炼蛊的玩家。", next: "ascension", effect: (s) => { const fight = resolveBattle(s, "白毛狼王", 92, { exp: 80, merit: 28, materials: 4, yuan: 4 }); if (fight.tone === "good") modify(s, { reputation: 8 }); return fight; } },
-      { label: "打开族库，把资源先分给凡人", tag: "大爱", description: "牺牲个人收益，显著提升声望、心志与福地契约机会。", next: "ascension", effect: (s) => { s.inventory.yuan = Math.max(0, s.inventory.yuan - 8); modify(s, { reputation: 16, will: 16, merit: 20, demon: -2 }); gainExp(s, 65); return result("族库的门打开了。你知道这会让自己少一批突破资源，但北门后的人终于不再互相踩踏。", "good"); } },
-      { label: "借狼潮逼家老交出祖传蛊方", tag: "权谋", description: "用危机换筹码，声望与魔意都会朝两边撕裂。", next: "ascension", effect: (s) => { s.inventory.materials += 6; modify(s, { insight: 10, merit: 12, reputation: -5, demon: 4 }); gainExp(s, 72); return result("你没有亲自守门，而是把家老们逼到同一张桌前。狼潮退去时，你拿到了祖传合炼蛊方。", "warn"); } }
+      { label: "登上北门，正面斩杀狼王", tag: "决战", description: "以战力换取功绩与声望；二转高阶以下选择此路会直接战死。", next: "ascension", actionCost: 2, effect: (s) => { const death = requireFirstVolumeWolfTideMinimum(s, "正面斩杀狼王"); if (death) return death; const fight = resolveBattle(s, "白毛狼王", 92, { exp: 50, merit: 28, materials: 4, yuan: 4, lethal: true, deathChance: 0.24, criticalFailureGap: 16 }); if (fight.tone === "good") { modify(s, { reputation: 8 }); setNpcSurvival(s, "guyue_fangzheng", "北门支援", "狼潮北门战"); } return fight; } },
+      { label: "打开族库，把资源先分给凡人", tag: "大爱", description: "牺牲个人收益，显著提升声望；但二转高阶以下仍不足以在狼潮中活下来。", next: "ascension", actionCost: 2, effect: (s) => { const death = requireFirstVolumeWolfTideMinimum(s, "打开族库救人"); if (death) return death; s.inventory.yuan = Math.max(0, s.inventory.yuan - 8); modify(s, { reputation: 16, will: 16, merit: 20, demon: -2 }); setNpcSurvival(s, "guyue_fangzheng", "族库撤离准备", "狼潮中分配族库资源"); gainExp(s, 30); return result("族库的门打开了。你知道这会让自己少一批突破资源，但北门后的人终于不再互相踩踏。", "good"); } },
+      { label: "借狼潮逼家老交出祖传蛊方", tag: "权谋", description: "用危机换筹码；修为不足时，连权谋也无法替你跨过死亡门槛。", next: "ascension", actionCost: 2, effect: (s) => { const death = requireFirstVolumeWolfTideMinimum(s, "逼家老交出蛊方"); if (death) return death; s.inventory.materials += 6; modify(s, { insight: 10, merit: 12, reputation: -5, demon: 4 }); setNpcSurvival(s, "guyue_fangzheng", "山寨内应", "狼潮中逼家老交涉"); gainExp(s, 34); return result("你没有亲自守门，而是把家老们逼到同一张桌前。狼潮退去时，你拿到了祖传合炼蛊方。", "warn"); } },
+      { label: "组织撤入后山，护送伤员离开北门", tag: "撤退", description: "不争狼王功绩，支付药材和元石换取一条活路；二转高阶以下仍会死在狼潮里。", next: "ascension", actionCost: 2, condition: (s) => canSurviveFirstVolumeWolfTide(s) && s.inventory.yuan >= 4 && s.stats.health >= 30, lockedReason: "撤退也需要二转高阶、四块元石和足够气血，狼潮不会为没有准备的人让路。", effect: (s) => { s.inventory.yuan -= 4; s.inventory.materials = Math.max(0, s.inventory.materials - 1); modify(s, { health: -16, will: -10, reputation: 10, merit: 10, demon: -2 }); s.flags.wolfTideRetreat = true; setNpcSurvival(s, "guyue_fangzheng", "后山撤离", "狼潮中组织后山撤退"); setNpcSurvival(s, "bainingbing", "前线失联", "狼潮中撤入后山"); gainExp(s, 28); return result("你没有把活路押在狼王身上。伤员先走，火把随后熄灭，北门失守的消息传来时，后山已经留下了一条能继续走的窄路。", "warn"); } }
     ]
   },
   merchantRoad: {
@@ -2529,10 +2953,11 @@ const NODES = {
       return `<p>血鬼尸的腥气穿过山道，家老们终于停止争论。古月山寨的石墙正在开裂，凡人、蛊师和没有来得及收走的蛊材一起被推向同一片混乱。</p><p>${roleText}</p><p class="scene-emphasis">这不是一场可以救下所有人的战斗。你只能决定谁带着火种离开，谁会把名字留在血潮里。</p>`;
     },
     choices: [
-      { label: "护送凡人和古月方正撤离", tag: "人道", description: "放弃一部分资源，换取方正的信任与守望结局条件。", next: "final", effect: (s) => { s.flags.ruinEvacuation = true; s.flags.guardianPath = true; updateRelationship(s, "guyue_fangzheng", { affinity: 16, trust: 12, relation: "血潮共生", event: "血潮前护送撤离" }); if (s.quests?.fangyuan_first_advantage?.status === "active") advanceQuest(s, "fangyuan_first_advantage"); modify(s, { reputation: 12, will: -8, merit: 8 }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 4); return result("你没有去抢最后一批蛊材，而是把凡人和方正推上后山窄道。身后的火光吞掉了山寨，至少有一部分人记得是谁替他们挡过第一道血浪。", "good"); } },
-      { label: "趁血潮混乱，夺走血颅蛊残片", tag: "魔道", description: "取得卷末资源和回溯线索，但会让正道关系与山寨声望恶化。", next: "final", effect: (s) => { s.flags.bloodSkullClue = true; s.inventory.materials += 3; modify(s, { insight: 10, demon: 7, reputation: -8, will: -10 }); updateRelationship(s, "tie_ruonan", { affinity: -6, trust: -3, relation: "血潮追查", event: "夺取血颅蛊残片" }); return result("你从坍塌的祭台下剜出一块血色残片。它没有立刻认主，却把血颅蛊的气息留在你的手上，也把铁家的追查引向了你。", "warn"); } },
-      { label: "与白凝冰并肩，斩开血鬼尸封锁", tag: "宿敌同盟", description: "正面承担血鬼尸的压力，换取白凝冰关系和临时同盟线。", next: "final", condition: (s) => s.characterId === "bainingbing" || Boolean(s.npcs?.bainingbing), lockedReason: "你还没有在血潮中找到那个愿意把后背交给你的冰道蛊师。", effect: (s) => { const fight = resolveBattle(s, "血鬼尸封锁", 112, { exp: 32, merit: 12, materials: 2, yuan: 3 }); s.flags.baiRuinAlliance = fight.tone === "good"; updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 14 : -8, trust: fight.tone === "good" ? 8 : -4, relation: fight.tone === "good" ? "毁山临盟" : "血潮竞争", event: "青茅山毁灭前并肩" }); return result(`${fight.text} ${fight.tone === "good" ? "你们没有成为朋友，却在山寨毁灭前共享了一条活路。" : "血潮把你们隔开，白凝冰的目光却记住了你没有后退。"}`, fight.tone); } },
-      { label: "循着残玉回声，确认回溯退路", tag: "逆命伏笔", description: "只有方源能从残玉中辨出一条未完成的回溯脉络。", next: "final", condition: (s) => s.characterId === "fangyuan" && s.stats.insight >= 8, lockedReason: "残玉的回声还没有拼成一条能承受命数的退路。", effect: (s) => { s.flags.returnRoute = true; s.flags.fatePath = true; modify(s, { insight: 12, will: -18, demon: 2 }); updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "回溯知情", event: "残玉回声指向退路" }); return result("残玉在血雾里回应了一次。你没有看见完整的未来，只确认了一个事实：若山寨毁灭，仍有一条路能把某些东西带走。", "bad"); } }
+      { label: "护送凡人和古月方正撤离", tag: "人道", description: "放弃一部分资源，换取方正的信任与守望结局条件。", next: "final", actionCost: 2, effect: (s) => { s.flags.ruinEvacuation = true; s.flags.guardianPath = true; updateRelationship(s, "guyue_fangzheng", { affinity: 16, trust: 12, relation: "血潮共生", event: "血潮前护送撤离", survival: "已撤离" }); setNpcSurvival(s, "bainingbing", "血潮失联", "护送凡人与方正撤离"); if (s.quests?.fangyuan_first_advantage?.status === "active") advanceQuest(s, "fangyuan_first_advantage"); modify(s, { reputation: 12, will: -8, merit: 8 }); s.inventory.yuan = Math.max(0, s.inventory.yuan - 4); return result("你没有去抢最后一批蛊材，而是把凡人和方正推上后山窄道。身后的火光吞掉了山寨，至少有一部分人记得是谁替他们挡过第一道血浪。", "good"); } },
+      { label: "听从暗号，放弃蛊材撤入山外商路", tag: "撤退", description: "不带走血颅蛊残片，支付元石换取商队接应；若伤势过重，撤退也会失败。", next: "final", actionCost: 2, condition: (s) => (s.flags.rescuePath || s.flags.wolfTideRetreat || s.stats.will >= 35) && s.inventory.yuan >= 5 && s.stats.health >= Math.ceil(s.stats.maxHealth * 0.35), lockedReason: "你还没有接上救援暗号，或缺少五块元石与足够气血。", effect: (s) => { s.flags.ruinRetreat = true; s.flags.rescuePath = true; s.inventory.yuan -= 5; modify(s, { reputation: 6, will: -12, health: -12, demon: -2, merit: 6 }); setNpcSurvival(s, "guyue_fangzheng", "后山撤离", "血潮中沿商路暗号撤退"); setNpcSurvival(s, "weiyang", "山外接应", "血潮中接应撤退队伍"); return result("你放弃祭台下的蛊材，沿着三短一长的暗号穿过山外商路。身后没有带出完整的家族，至少带出了一条没有立即断掉的生路。", "warn"); } },
+      { label: "趁血潮混乱，夺走血颅蛊残片", tag: "魔道", description: "取得卷末资源和回溯线索，但会让正道关系与山寨声望恶化。", next: "final", actionCost: 2, effect: (s) => { s.flags.bloodSkullClue = true; s.inventory.materials += 3; modify(s, { insight: 10, demon: 7, reputation: -8, will: -10 }); setNpcSurvival(s, "guyue_fangzheng", "山寨失散", "血潮中夺取血颅蛊残片"); setNpcSurvival(s, "tie_ruonan", "山外追查", "血潮后追查血颅蛊残片"); updateRelationship(s, "tie_ruonan", { affinity: -6, trust: -3, relation: "血潮追查", event: "夺取血颅蛊残片" }); return result("你从坍塌的祭台下剜出一块血色残片。它没有立刻认主，却把血颅蛊的气息留在你的手上，也把铁家的追查引向了你。", "warn"); } },
+      { label: "与白凝冰并肩，斩开血鬼尸封锁", tag: "宿敌同盟", description: "正面承担血鬼尸的压力，换取白凝冰关系和临时同盟线；严重失误可能战死。", next: "final", actionCost: 2, condition: (s) => s.characterId === "bainingbing" || Boolean(s.npcs?.bainingbing), lockedReason: "你还没有在血潮中找到那个愿意把后背交给你的冰道蛊师。", effect: (s) => { const fight = resolveBattle(s, "血鬼尸封锁", 112, { exp: 32, merit: 12, materials: 2, yuan: 3, lethal: true, deathChance: 0.2, criticalFailureGap: 18 }); if (s.ending) return fight; s.flags.baiRuinAlliance = fight.tone === "good"; setNpcSurvival(s, "bainingbing", fight.tone === "good" ? "并肩突围" : "血潮失散", "青茅山毁灭前并肩"); updateRelationship(s, "bainingbing", { affinity: fight.tone === "good" ? 14 : -8, trust: fight.tone === "good" ? 8 : -4, relation: fight.tone === "good" ? "毁山临盟" : "血潮竞争", event: "青茅山毁灭前并肩" }); return result(`${fight.text} ${fight.tone === "good" ? "你们没有成为朋友，却在山寨毁灭前共享了一条活路。" : "血潮把你们隔开，白凝冰的目光却记住了你没有后退。"}`, fight.tone); } },
+      { label: "循着残玉回声，确认回溯退路", tag: "逆命伏笔", description: "只有方源能从残玉中辨出一条未完成的回溯脉络。", next: "final", actionCost: 2, condition: (s) => s.characterId === "fangyuan" && s.stats.insight >= 8, lockedReason: "残玉的回声还没有拼成一条能承受命数的退路。", effect: (s) => { s.flags.returnRoute = true; s.flags.fatePath = true; modify(s, { insight: 12, will: -18, demon: 2 }); setNpcSurvival(s, "guyue_fangzheng", "待确认", "残玉回声指向回溯退路"); setNpcSurvival(s, "bainingbing", "回溯知情", "残玉回声指向退路"); updateRelationship(s, "bainingbing", { affinity: 6, trust: 3, relation: "回溯知情", event: "残玉回声指向退路" }); return result("残玉在血雾里回应了一次。你没有看见完整的未来，只确认了一个事实：若山寨毁灭，仍有一条路能把某些东西带走。", "bad"); } }
     ]
   },
   final: {
@@ -2769,9 +3194,15 @@ ROLE_NODE_IDS.forEach((nodeId) => {
 const savedState = loadState();
 let state = savedState || freshState("fangyuan");
 let characterSelectionOpen = !savedState;
+let metaProgression = loadMetaProgression();
 let activeTab = "inventory";
 let choiceInteractionLocked = false;
 let animateLatestLogEntry = false;
+
+if (state.ending?.id === "death" && !state.deathLegacy?.settled) {
+  settleDeathLegacy(state);
+  saveState(false);
+}
 
 function loadState() {
   try {
@@ -2811,6 +3242,7 @@ function loadState() {
     saved.selectedFusion = saved.selectedFusion || [];
     saved.buffs = saved.buffs || { nextPower: 0 };
     saved.ownedGear = saved.ownedGear || ["boneKnife", "moonRobe", "jadeRing"];
+    ensureRunSystems(saved);
     return saved;
   } catch (error) {
     return null;
@@ -2898,6 +3330,8 @@ function handleChoice(index) {
   renderLog();
   window.setTimeout(() => {
     try {
+      const clockResult = advanceRunClock(state, Number(choice.actionCost) || 1);
+      clockResult.logs.forEach((text) => pushLog(text, "warn"));
       const outcome = choice.effect ? choice.effect(state) : null;
       if (outcome) pushLog(typeof outcome === "string" ? outcome : outcome.text, typeof outcome === "string" ? "" : outcome.tone);
       state.history.push({ node: state.currentNode, choice: choice.label });
@@ -2919,6 +3353,7 @@ function handleChoice(index) {
 }
 
 function useMove(id) {
+  if (state.ending) return;
   const move = getMove(id);
   if (!move.condition(state)) {
     pushLog(`杀招未成：${move.name} 的前置条件还未满足。`, "warn");
@@ -2932,6 +3367,8 @@ function useMove(id) {
     return;
   }
   state.stats.primeval -= move.cost;
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
   state.activeMove = id;
   state.buffs.nextPower += move.power;
   if (id === "wineReturn") modify(state, { health: 12, will: 5 });
@@ -2943,6 +3380,7 @@ function useMove(id) {
 }
 
 function equipGear(id) {
+  if (state.ending) return;
   if (!state.ownedGear.includes(id)) return;
   const gear = getGear(id);
   const slot = gear.slot === "兵刃" ? "weapon" : gear.slot === "护具" ? "armor" : "accessory";
@@ -2953,6 +3391,7 @@ function equipGear(id) {
 }
 
 function toggleFusion(id, checked) {
+  if (state.ending) return;
   if (checked && !state.selectedFusion.includes(id)) state.selectedFusion.push(id);
   if (!checked) state.selectedFusion = state.selectedFusion.filter((item) => item !== id);
   if (state.selectedFusion.length > 2) state.selectedFusion.shift();
@@ -2960,6 +3399,7 @@ function toggleFusion(id, checked) {
 }
 
 function fuseSelected() {
+  if (state.ending) return;
   if (state.selectedFusion.length !== 2) {
     pushLog("合炼需要先选中两只蛊虫。", "warn");
     render();
@@ -2967,13 +3407,19 @@ function fuseSelected() {
   }
   const fusion = performFusion(state, state.selectedFusion[0], state.selectedFusion[1]);
   pushLog(fusion.text, fusion.tone);
+  if (fusion.tone === "good") {
+    const clockResult = advanceRunClock(state, 1);
+    clockResult.logs.forEach((text) => pushLog(text, "warn"));
+  }
   checkAchievements();
   saveState(false);
   render();
 }
 
 function cultivate() {
+  if (state.ending) return;
   const volume = state.volumeState?.current || 1;
+  const rule = progressionRule(state);
   const cost = volume === 6 ? 12 : 4;
   if (state.inventory.yuan < cost) {
     pushLog("元石不足，无法维持闭关。", "warn");
@@ -2981,9 +3427,11 @@ function cultivate() {
     return;
   }
   state.inventory.yuan -= cost;
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
   const gains = volume === 6 ? { primeval: 7, will: 3, insight: 1 } : { primeval: 10, will: 5, insight: 1 };
   modify(state, gains);
-  gainExp(state, 10, "cultivation");
+  gainExp(state, rule.cultivationExp, "cultivation");
   pushLog(volume === 6
     ? "你在气潮余波中闭关一轮，先稳住仙窍裂纹。第六卷闭关消耗更高，只推进当前阶段的积累，不能替代九转炼道条件。"
     : "你闭关一轮，元海重新变得平滑，只推进当前阶段的积累，不能绕过卷内突破条件。", volume === 6 ? "warn" : "good");
@@ -2993,9 +3441,118 @@ function cultivate() {
 }
 
 function rest() {
-  const healed = Math.max(0, state.stats.maxHealth - state.stats.health);
-  modify(state, { health: Math.max(18, healed), will: 10, primeval: 10 });
-  pushLog("你在山寨屋檐下调息，伤口被草药和真元暂时压住。", "good");
+  if (state.ending) return;
+  if (state.inventory.yuan < 2) {
+    pushLog("元石不足，连一剂压住伤势的药汤都买不起。", "warn");
+    render();
+    return;
+  }
+  state.inventory.yuan -= 2;
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
+  const recovery = Math.max(18, Math.floor(state.stats.maxHealth * 0.45));
+  modify(state, { health: recovery, will: 7, primeval: 6 });
+  state.worldState.unresolvedFailures = Math.max(0, state.worldState.unresolvedFailures - 1);
+  state.worldState.enemyAlert = Math.max(0, state.worldState.enemyAlert - 1);
+  pushLog("你花元石煎了一剂药汤，在屋檐下调息。伤势缓了一层，但还没有恢复到可以无视代价的程度。", "good");
+  saveState(false);
+  render();
+}
+
+function visitLocation(id) {
+  if (state.ending) return;
+  const place = LOCATION_CATALOG[id];
+  if (!place || !place.condition(state)) {
+    pushLog("这个地点暂时没有向你开放。", "warn");
+    render();
+    return;
+  }
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
+  let message = "";
+  let tone = "good";
+  if (id === "school") {
+    state.flags.schoolVisited = true;
+    if (!state.flags.schoolLessonTaken) {
+      state.flags.schoolLessonTaken = true;
+      modify(state, { insight: 3, will: 3 });
+      if (state.characterId === "fangyuan") startQuest(state, "fangyuan_first_advantage");
+      if (state.characterId === "bainingbing") startQuest(state, "bai_ice_trial");
+      message = "你听完一堂关于蛊虫相生的课。先生没有替你增加一分修为，却指出了三处容易被忽略的代价。";
+    } else {
+      modify(state, { will: 2, insight: 1 });
+      message = "学堂里已经换了新的课表。你没有再追逐境界，只把一条关于资源和伤势的笔记补进自己的账。";
+    }
+  }
+  if (id === "clanVault") {
+    state.flags.clanVaultVisited = true;
+    if (!state.flags.clanVaultClaimed) {
+      state.flags.clanVaultClaimed = true;
+      state.inventory.materials += 1;
+      modify(state, { reputation: 2, merit: 2 });
+      message = "族库按你的权限发下一份蛊材。物资不多，却提醒你：家族给出的每一件东西都在等着回账。";
+    } else if (state.inventory.yuan >= 2) {
+      state.inventory.yuan -= 2;
+      state.inventory.materials += 1;
+      message = "你用两块元石换了一份普通蛊材。族库不会无限供养任何人，下一次兑换要等新的功绩。";
+    } else {
+      modify(state, { will: 2 });
+      message = "族库的门再次合上。你没有足够元石，也没有新的功绩，只能先把这次查访记在心里。";
+      tone = "warn";
+    }
+  }
+  if (id === "taskHall") {
+    state.flags.taskHallVisited = true;
+    if (state.characterId === "fangyuan") startQuest(state, "fangyuan_first_advantage");
+    if (state.characterId === "bainingbing") { startQuest(state, "bai_ice_trial"); startQuest(state, "bai_tie_pact"); }
+    if (state.characterId === "shangxinci") { startQuest(state, "shang_caravan_rescue"); startQuest(state, "shang_trade_pact"); }
+    modify(state, { insight: 2, reputation: 1 });
+    message = "任务阁没有给你一条必胜的路，只把当前区域的委托和失败后果摊在桌上。你终于知道该为哪一件事预留行动。";
+  }
+  if (id === "tradingGround") {
+    state.flags.tradingGroundVisited = true;
+    if (state.inventory.materials >= 1) {
+      state.inventory.materials -= 1;
+      state.inventory.yuan += 4;
+      modify(state, { reputation: 2, luck: 1 });
+      message = "你把一份蛊材换成四块元石和一条商路传闻。交易扩大了选择，不会替你提升境界。";
+    } else {
+      modify(state, { insight: 2 });
+      message = "你没有可供交换的蛊材，只在摊位间听见几句关于商队和魔道影子的传闻。";
+      tone = "warn";
+    }
+  }
+  if (id === "caravanCamp") {
+    state.flags.caravanCampVisited = true;
+    if (state.worldState.unresolvedFailures > 0 && state.inventory.materials >= 1) {
+      state.inventory.materials -= 1;
+      state.worldState.unresolvedFailures = Math.max(0, state.worldState.unresolvedFailures - 1);
+      state.worldState.enemyAlert = Math.max(0, state.worldState.enemyAlert - 1);
+      modify(state, { health: 20, will: 5 });
+      message = "商队药师用一份蛊材替你处理伤口。失败留下的账没有消失，但至少不再继续恶化。";
+    } else {
+      updateRelationship(state, "weiyang", { affinity: 3, trust: 2, event: "回访商队营地" });
+      modify(state, { reputation: 2, insight: 2 });
+      message = "你在商队营地听完一轮路线变更。有人愿意为你留一盏灯，但下一次求援仍要付出真正的代价。";
+    }
+  }
+  pushLog(message, tone);
+  saveState(false);
+  render();
+}
+
+function resolveLimitedEvent(eventId) {
+  if (state.ending) return;
+  if (!state.activeEvents.some((event) => event.id === eventId)) {
+    pushLog("这件限时事件已经离开当前时间线。", "warn");
+    render();
+    return;
+  }
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
+  const outcome = resolveRunEvent(state, eventId);
+  pushLog(outcome.text, outcome.tone);
+  checkAchievements();
   saveState(false);
   render();
 }
@@ -3010,6 +3567,7 @@ function openDungeon() {
 }
 
 function openLand() {
+  if (state.ending) return;
   if (!state.blessedLand) {
     pushLog("你的地图上还没有福地坐标。先去副本中探索青茅秘窟。", "warn");
     render();
@@ -3023,7 +3581,10 @@ function openLand() {
 }
 
 function landAction(action) {
+  if (state.ending) return;
   if (!state.blessedLand) return;
+  const clockResult = advanceRunClock(state, 1);
+  clockResult.logs.forEach((text) => pushLog(text, "warn"));
   if (action === "stabilize") {
     state.blessedLand.stability = clamp(state.blessedLand.stability + 10, 0, 100);
     state.blessedLand.spirit = clamp(state.blessedLand.spirit + 6, 0, 100);
@@ -3064,10 +3625,41 @@ function startCharacterGame(characterId) {
   const profile = getCharacterProfile(characterId);
   const name = $("#characterNameInput")?.value.trim().slice(0, 16) || profile.name;
   state = freshState(profile.id, name);
+  applyMetaUnlocks(state);
   characterSelectionOpen = false;
   activeTab = "inventory";
   pushLog(profile.welcome, "good");
   updateSaveHint("新局已开始 · 角色档案已建立");
+  saveState(false);
+  render();
+}
+
+function unlockMeta(id) {
+  if (!state.ending || state.ending.id !== "death") return;
+  const item = META_UNLOCK_CATALOG[id];
+  const settlement = state.deathLegacy;
+  if (!item || !settlement?.settled) return;
+  settlement.claimedUnlocks = settlement.claimedUnlocks || [];
+  if (isMetaUnlocked(id)) {
+    pushLog(`「${item.name}」已经在更早的旅程中解锁。`, "warn");
+    render();
+    return;
+  }
+  if (settlement.claimedUnlocks.length >= 1) {
+    pushLog("本次死亡结算只能带走一项遗产，下一次死亡后还可以继续选择。", "warn");
+    render();
+    return;
+  }
+  if (metaProgression.daoMarks < item.cost) {
+    pushLog(`道痕不足，解锁「${item.name}」还需要 ${item.cost - metaProgression.daoMarks} 道痕。`, "warn");
+    render();
+    return;
+  }
+  metaProgression.daoMarks -= item.cost;
+  metaProgression.unlocked.push(id);
+  settlement.claimedUnlocks.push(id);
+  saveMetaProgression();
+  pushLog(`跨局遗产已解锁：${item.name}。下一局开始时生效。`, "good");
   saveState(false);
   render();
 }
@@ -3102,6 +3694,8 @@ function renderCharacterSelect() {
   if (!overlay || !cards) return;
   overlay.classList.toggle("hidden", !characterSelectionOpen);
   if (!characterSelectionOpen) return;
+  const note = overlay.querySelector(".character-select-note");
+  if (note) note.textContent = `跨局道痕：${metaProgression.daoMarks} · 永久解锁：${metaProgression.unlocked.length} / ${Object.keys(META_UNLOCK_CATALOG).length}。死亡越深入，下一局可携带的遗产越多。`;
   cards.innerHTML = Object.values(CHARACTER_PROFILES).map((profile) => {
     const initial = profile.initial || {};
     const stats = initial.stats || {};
@@ -3143,20 +3737,21 @@ function renderStats() {
   $("#meritValue").textContent = s.merit;
   $("#yuanValue").textContent = state.inventory.yuan;
   $("#materialValue").textContent = state.inventory.materials;
-  $("#dungeonValue").textContent = `${state.dungeonClears.length} / 3`;
+  $("#dungeonValue").textContent = `${state.dungeonClears.length} / ${availableDungeonCount(state)}`;
 }
 
 function renderScene() {
   if (state.ending) {
+    const deathEnding = state.ending.id === "death";
     evaluateNpcEndings(state);
     const independentEndings = Object.values(state.npcEndings || {}).filter((ending) => ending.status === "achieved").length;
     const nextVolume = state.volumeState?.current;
     const nextVolumeInfo = VOLUME_CATALOG.find((volume) => volume.id === nextVolume);
-    const canContinue = (nextVolume === 2 && state.lastCompletedVolume === 1)
+    const canContinue = !deathEnding && ((nextVolume === 2 && state.lastCompletedVolume === 1)
       || (nextVolume === 3 && state.lastCompletedVolume === 2)
       || (nextVolume === 4 && state.lastCompletedVolume === 3)
       || (nextVolume === 5 && state.lastCompletedVolume === 4)
-      || (nextVolume === 6 && state.lastCompletedVolume === 5);
+      || (nextVolume === 6 && state.lastCompletedVolume === 5));
     const continuation = canContinue
       ? `<button class="choice-button" data-action="continueVolume"><span class="choice-number">→</span><span class="choice-content"><strong>进入第${nextVolume}卷 · ${escapeHtml(nextVolumeInfo?.subtitle || "下一段旅程")}</strong><small>继承本局的角色、资源、关系和上一卷战后状态。</small></span><span class="choice-tag">续卷</span></button>`
       : "";
@@ -3171,6 +3766,22 @@ function renderScene() {
     const canStartNinthRefinement = Boolean(state.progression?.originalEndpointReached && state.lastCompletedVolume === 6 && state.stats.rank >= 8 && !state.progression?.ninthTurnRefinementComplete);
     const ninthRefinementButton = canStartNinthRefinement
       ? `<button class="choice-button" data-action="startNinthRefinement"><span class="choice-number">✦</span><span class="choice-content"><strong>九转炼道试场·万道熔炉</strong><small>原创玩法，不改变第六卷原文收录终点；需要八转巅峰、资源和真实炼道代价。</small></span><span class="choice-tag">原创炼道</span></button>`
+      : "";
+    const deathLegacy = deathEnding ? state.deathLegacy : null;
+    const legacySources = deathLegacy?.sources?.map((source) => `${source.label} +${source.value}`).join(" · ") || "这段旅程留下了无法抹去的痕迹";
+    const claimedUnlocks = deathLegacy?.claimedUnlocks || [];
+    const legacyRows = deathLegacy?.settled
+      ? Object.values(META_UNLOCK_CATALOG).map((item) => {
+        const unlocked = isMetaUnlocked(item.id);
+        const chosen = claimedUnlocks.includes(item.id);
+        const roleLocked = item.role && item.role !== state.characterId;
+        const unavailable = unlocked || chosen || claimedUnlocks.length >= 1 || metaProgression.daoMarks < item.cost;
+        const status = unlocked ? "已永久解锁" : chosen ? "本局已选择" : claimedUnlocks.length >= 1 ? "本局已选其他遗产" : metaProgression.daoMarks < item.cost ? `还需 ${item.cost - metaProgression.daoMarks} 道痕` : roleLocked ? "其他角色开局生效" : `消耗 ${item.cost} 道痕`;
+        return `<button class="choice-button legacy-choice${unavailable ? " is-locked" : ""}" data-action="unlockMeta" data-unlock="${escapeHtml(item.id)}"><span class="choice-number">✦</span><span class="choice-content"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.description)} · ${status}</small></span><span class="choice-tag">${escapeHtml(item.type)}</span></button>`;
+      }).join("")
+      : "";
+    const deathLegacyPanel = deathLegacy?.settled
+      ? `<section class="death-legacy-panel"><div class="death-legacy-heading"><strong>死亡遗产 · 本局获得 ${deathLegacy.daoMarks} 道痕</strong><span>可用道痕 ${metaProgression.daoMarks}</span></div><p>你可以把这次旅程的一部分痕迹带到下一局。每次死亡结算只能选择一项，已解锁的遗产会永久保留。</p><small class="death-legacy-sources">留下痕迹：${escapeHtml(legacySources)}</small><div class="death-legacy-list">${legacyRows}</div></section>`
       : "";
     const packageStatus = state.progression?.continuationPack2Endpoint
       ? ` · ${CONTINUATION_PACKAGE_2.title}已完成`
@@ -3187,14 +3798,18 @@ function renderScene() {
         ? " · 原创九转炼道进行中"
         : "";
     $("#locationValue").textContent = state.location;
-    $("#locationMeta").textContent = "本轮旅程 · 结局已落子";
-    $("#chapterKicker").textContent = "终局 · 多分支结局";
+    $("#locationMeta").textContent = deathEnding ? "本轮旅程 · 角色已死亡" : "本轮旅程 · 结局已落子";
+    $("#chapterKicker").textContent = deathEnding ? "终局 · 死亡结算" : "终局 · 多分支结局";
     $("#sceneTitle").textContent = state.ending.title;
-    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p><p class="scene-emphasis">六卷进度：已完成第 ${state.lastCompletedVolume || 1} 卷，当前开放第 ${state.volumeState?.current || 1} 卷${packageStatus}${refinementStatus}。NPC 独立结局达成：${independentEndings} 个。</p>`;
-    $("#choices").innerHTML = `${continuation}${continuationPackageButton}${continuationPackage2Button}${ninthRefinementButton}<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
+    const volumeProgressText = state.lastCompletedVolume ? `已完成第 ${state.lastCompletedVolume} 卷` : "尚未完成任何一卷";
+    $("#sceneCopy").innerHTML = `<p>${escapeHtml(state.ending.subtitle)}</p><p>${escapeHtml(state.ending.text)}</p><p class="scene-emphasis">六卷进度：${volumeProgressText}，当前开放第 ${state.volumeState?.current || 1} 卷${packageStatus}${refinementStatus}。NPC 独立结局达成：${independentEndings} 个。</p>`;
+    $("#choices").innerHTML = `${continuation}${continuationPackageButton}${continuationPackage2Button}${ninthRefinementButton}${deathLegacyPanel}<button class="choice-button" data-action="newGame"><span class="choice-number">↻</span><span class="choice-content"><strong>带着本局记忆重新开局</strong><small>保留旧存档，尝试另一条路线。</small></span><span class="choice-tag">重开</span></button>`;
+    const quickActions = document.querySelector(".quick-actions");
+    if (quickActions) quickActions.classList.toggle("hidden", deathEnding);
     const banner = $("#endingBanner");
     banner.classList.remove("hidden");
     banner.innerHTML = `<h3>${escapeHtml(state.ending.title)}</h3><p>${escapeHtml(state.ending.subtitle)}</p><span class="ending-meta">${escapeHtml(state.ending.tone)} · NPC 独立结局 ${independentEndings} 个 · 已解锁成就 ${state.achievements.length} / ${ACHIEVEMENTS.length}</span>`;
+    renderConditionPanel([]);
     renderLog();
     return;
   }
@@ -3205,6 +3820,7 @@ function renderScene() {
   const title = resolveNodeField(node, "title", state);
   const intro = resolveNodeField(node, "intro", state);
   const choices = nodeChoices(node, state);
+  renderConditionPanel(choices);
   state.location = location;
   $("#locationValue").textContent = location;
   $("#locationMeta").textContent = meta;
@@ -3212,6 +3828,8 @@ function renderScene() {
   $("#sceneTitle").textContent = title;
   $("#sceneCopy").innerHTML = intro;
   $("#endingBanner").classList.add("hidden");
+  const quickActions = document.querySelector(".quick-actions");
+  if (quickActions) quickActions.classList.remove("hidden");
   $("#choices").innerHTML = choices.map((choice, index) => {
     const available = isChoiceAvailable(choice);
     return `<button class="choice-button${available ? "" : " is-locked"}" data-choice="${index}">
@@ -3327,7 +3945,10 @@ function renderVolumes() {
     const unlocked = volumeState.unlocked.includes(volume.id);
     const complete = volumeState.completed.includes(volume.id);
     const status = complete ? "已完成" : unlocked ? (volumeState.current === volume.id ? "当前卷" : "已开放") : "未开放";
-    return `<div class="volume-row ${complete ? "completed" : unlocked ? "active" : "locked"}"><div class="volume-top"><span class="volume-number">${volume.id}</span><div><strong>第${volume.id}卷 · ${escapeHtml(volume.title)}</strong><small>${escapeHtml(volume.subtitle)} · ${escapeHtml(volume.location)}</small></div><span class="volume-status">${status}</span></div><p>${escapeHtml(volume.goal)}</p><div class="volume-meta"><span>任务 ${completed} / ${quests.length} 完成</span><span>${escapeHtml(unlocked ? volume.gate : `前置：${volume.gate}`)}</span></div><div class="volume-progress"><span style="width:${quests.length ? (completed / quests.length) * 100 : 0}%"></span></div></div>`;
+    const pace = complete
+      ? `本卷行动 ${state.progression?.volumeActionCounts?.[volume.id] || 0} 次`
+      : volumeState.current === volume.id ? volumePaceHint(state, volume.id) : "";
+    return `<div class="volume-row ${complete ? "completed" : unlocked ? "active" : "locked"}"><div class="volume-top"><span class="volume-number">${volume.id}</span><div><strong>第${volume.id}卷 · ${escapeHtml(volume.title)}</strong><small>${escapeHtml(volume.subtitle)} · ${escapeHtml(volume.location)}</small></div><span class="volume-status">${status}</span></div><p>${escapeHtml(volume.goal)}</p><div class="volume-meta"><span>任务 ${completed} / ${quests.length} 完成</span><span>${escapeHtml(unlocked ? volume.gate : `前置：${volume.gate}`)}</span>${pace ? `<span>${escapeHtml(pace)}</span>` : ""}</div><div class="volume-progress"><span style="width:${quests.length ? (completed / quests.length) * 100 : 0}%"></span></div></div>`;
   }).join("");
   $("#systemPanel").innerHTML = `<div class="panel-title"><strong>六卷路线图</strong><span>当前第 ${volumeState.current} 卷</span></div><p class="panel-note">卷末存档会解锁下一卷任务包。第六卷只推进至原文收录的“三尊战星宿”检查点，不生成未经资料确认的后续结局。</p><div class="volume-list">${rows}</div>`;
 }
@@ -3340,6 +3961,47 @@ function renderAchievements() {
   $("#systemPanel").innerHTML = `<div class="panel-title"><strong>成就图谱</strong><span>${state.achievements.length} / ${ACHIEVEMENTS.length}</span></div><div class="item-list">${rows}</div>`;
 }
 
+function renderLocations() {
+  ensureRunSystems(state);
+  const rows = Object.values(LOCATION_CATALOG).map((place) => {
+    const available = place.condition(state);
+    const events = state.activeEvents.filter((event) => event.location === place.id);
+    const eventButtons = events.map((event) => `<button class="button button-small event-button" data-event-action="${escapeHtml(event.id)}">响应「${escapeHtml(event.title)}」 · ${Math.max(0, event.expiresAt - state.runClock.day + 1)}日内</button>`).join("");
+    return `<div class="location-row ${available ? "" : "locked"}"><div class="location-main"><div class="location-row-top"><strong>${escapeHtml(place.name)}</strong><span class="pill">${escapeHtml(place.tag)}</span></div><small>${escapeHtml(place.location)}</small><p>${escapeHtml(available ? place.description : "当前卷目还没有开放这里的往来。")}</p></div><div class="location-side">${available ? `<button class="button button-small button-ghost" data-location-action="${escapeHtml(place.id)}">访问</button>${eventButtons}` : "未开放"}</div></div>`;
+  }).join("");
+  const eventText = state.activeEvents.length ? `限时事件 ${state.activeEvents.length} 件 · 处理后会记录关系、资源与警戒变化` : "当前没有限时事件，行动日推进后会出现新的请求。";
+  $("#systemPanel").innerHTML = `<div class="panel-title"><strong>可回访地点</strong><span>第 ${state.runClock.day} 日 · ${state.runClock.action} / ${state.runClock.actionsPerDay} 行动</span></div><p class="panel-note">${eventText}</p><div class="location-alert">敌人警戒 ${state.worldState.enemyAlert} · 未处理失败 ${state.worldState.unresolvedFailures}</div><div class="location-list">${rows}</div>`;
+}
+
+function renderActionStatus() {
+  const element = $("#actionStatus");
+  if (!element) return;
+  if (state.ending) {
+    element.classList.add("hidden");
+    return;
+  }
+  ensureRunSystems(state);
+  const remaining = state.runClock.actionsPerDay - state.runClock.action;
+  element.classList.remove("hidden");
+  element.innerHTML = `<span>第 ${state.runClock.day} 日 · 行动 ${state.runClock.action} / ${state.runClock.actionsPerDay}</span><strong>还可行动 ${remaining} 次</strong><span>每次行动都会推进事件、警戒或关系状态。</span>`;
+}
+
+function renderConditionPanel(choices) {
+  const element = $("#conditionPanel");
+  if (!element) return;
+  if (state.ending) {
+    element.classList.add("hidden");
+    element.innerHTML = "";
+    return;
+  }
+  const locked = choices.filter((choice) => !isChoiceAvailable(choice)).slice(0, 2);
+  const eventHints = state.activeEvents.slice(0, 2).map((event) => `限时：${event.title} · ${Math.max(0, event.expiresAt - state.runClock.day + 1)}日内`).join("；");
+  const lockedHints = locked.map((choice) => choiceReason(choice)).join("；");
+  const hints = [eventHints, lockedHints ? `可推动方向：${lockedHints}` : "当前选项均可尝试"].filter(Boolean);
+  element.classList.remove("hidden");
+  element.innerHTML = `<span class="condition-label">当前推进</span><span>${escapeHtml(hints.join(" · "))}</span>`;
+}
+
 function renderPanel() {
   document.querySelectorAll(".tab-button").forEach((button) => button.classList.toggle("active", button.dataset.tab === activeTab));
   if (activeTab === "inventory") renderInventory();
@@ -3350,12 +4012,15 @@ function renderPanel() {
   if (activeTab === "quests") renderQuests();
   if (activeTab === "volumes") renderVolumes();
   if (activeTab === "achievements") renderAchievements();
+  if (activeTab === "locations") renderLocations();
 }
 
 function render() {
+  ensureRunSystems(state);
   evaluateNpcEndings(state);
   renderCharacterSelect();
   renderStats();
+  renderActionStatus();
   renderScene();
   renderPanel();
 }
@@ -3392,12 +4057,23 @@ document.addEventListener("click", (event) => {
     landAction(land.dataset.landAction);
     return;
   }
+  const location = event.target.closest("[data-location-action]");
+  if (location) {
+    visitLocation(location.dataset.locationAction);
+    return;
+  }
+  const eventAction = event.target.closest("[data-event-action]");
+  if (eventAction) {
+    resolveLimitedEvent(eventAction.dataset.eventAction);
+    return;
+  }
   const action = event.target.closest("[data-action]");
   if (!action) return;
   const name = action.dataset.action;
   if (name === "save") saveState();
   if (name === "load") loadSavedGame();
   if (name === "newGame") openCharacterSelect();
+  if (name === "unlockMeta") unlockMeta(action.dataset.unlock);
   if (name === "continueVolume") continueVolume();
   if (name === "startContinuation") startContinuationPackage();
   if (name === "startContinuation2") startContinuationPackage2();
