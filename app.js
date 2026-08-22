@@ -14,6 +14,11 @@ const RANK_NAMES = ["", "一转", "二转", "三转", "四转", "五转", "六�
 const STAGE_NAMES = ["初阶", "中阶", "高阶", "巅峰"];
 const RANK_ORBS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 
+const CONTENT = globalThis.CONTENT;
+if (!CONTENT || !CONTENT.gu || !CONTENT.immortalGu || !CONTENT.fusionRecipes || !CONTENT.gear || !CONTENT.endings || !CONTENT.npc || !CONTENT.metaUnlocks) {
+  throw new Error("内容数据缺失：请确认 content/*.js 已在 app.js 之前加载（index.html 脚本顺序）");
+}
+
 const PROGRESSION_RULES = {
   1: { maxRank: 3, maxStage: 3, expScale: 0.32, cultivationExp: 6 },
   2: { maxRank: 4, maxStage: 3, maxStageByRank: { 4: 0 }, expScale: 0.38, cultivationExp: 6 },
@@ -285,47 +290,13 @@ function stageExpFor(rank, stage) {
   return 80 + (rank - 1) * 22 + stage * 18;
 }
 
-const GU_CATALOG = {
-  moonlight: { name: "月光蛊", rank: 1, type: "凡蛊", school: "月道", icon: "月", power: 10, text: "月华凝刃，适合在青茅山夜战。" },
-  ironbone: { name: "铁骨蛊", rank: 1, type: "凡蛊", school: "力道", icon: "骨", power: 14, text: "炼骨淬身，提升近身搏杀的底气。" },
-  wine: { name: "酒虫", rank: 2, type: "凡蛊", school: "食道", icon: "酒", power: 12, text: "提纯真元，合炼与续航的关键蛊虫。" },
-  wind: { name: "旋风蛊", rank: 2, type: "凡蛊", school: "风道", icon: "风", power: 16, text: "借山风换位，能让月刃变得更快。" },
-  jade: { name: "白玉蛊", rank: 2, type: "凡蛊", school: "防御", icon: "玉", power: 15, text: "玉色护体，降低副本探索的损耗。" },
-  echo: { name: "回声蛊", rank: 2, type: "凡蛊", school: "音道", icon: "声", power: 13, text: "捕捉石壁中的残念，擅长寻路和侦查。" },
-  dream: { name: "梦蝶蛊", rank: 3, type: "凡蛊", school: "梦道", icon: "梦", power: 22, text: "短暂窥见可能性，但会消耗心志。" },
-  moonBlade: { name: "月刃蛊", rank: 3, type: "凡蛊", school: "月道·合炼", icon: "刃", power: 28, text: "月光与旋风合炼所得，锋锐而难驭。" },
-  drunkQi: { name: "醉元蛊", rank: 3, type: "凡蛊", school: "食道·合炼", icon: "醉", power: 26, text: "酒气化元，越是险境越能撑住一口真元。" },
-  jadeBone: { name: "玉骨蛊", rank: 3, type: "凡蛊", school: "力道·防御", icon: "甲", power: 30, text: "白玉入骨，令肉身与空窍互相承托。" },
-  shadowNeedle: { name: "影钉蛊", rank: 1, type: "凡蛊", school: "影道", icon: "钉", power: 12, text: "把一缕影子钉在地面，适合侦查、伏击与撤退。" },
-  frostThread: { name: "寒丝蛊", rank: 1, type: "凡蛊", school: "冰道", icon: "丝", power: 13, text: "凝住一线寒意，能在危险来临前替主人争取半步。" }
-};
+const GU_CATALOG = CONTENT.gu;
 
-const IMMORTAL_CATALOG = {
-  cicadaRemnant: { name: "春秋蝉残蜕", rank: 6, type: "仙蛊残蜕", school: "宙道", icon: "时", text: "不是完整仙蛊，却仍能在绝境中撬动一次命数。" },
-  residualMoon: { name: "残月仙蛊", rank: 6, type: "六转仙蛊", school: "月道", icon: "仙", text: "以残月福地的月华道痕为根，适合经营与杀伐。" },
-  fixedTravel: { name: "定仙游", rank: 6, type: "六转仙蛊", school: "宙道", icon: "游", text: "以空间锚点穿梭五域，但必须依靠仙元催动。" },
-  humanWill: { name: "人意蛊", rank: 7, type: "七转仙蛊", school: "人道", icon: "人", text: "将众生愿力汇成可用的意志，代价是背负因果。" }
-};
+const IMMORTAL_CATALOG = CONTENT.immortalGu;
 
-const GEAR_CATALOG = {
-  boneKnife: { name: "竹纹骨刃", slot: "兵刃", rank: 1, power: 9, text: "矛竹与兽骨磨成，适合一转蛊师。" },
-  moonRobe: { name: "青茅学徒袍", slot: "护具", rank: 1, power: 6, text: "能挡山雨，也能遮住一部分真元波动。" },
-  jadeRing: { name: "残玉指环", slot: "饰物", rank: 1, power: 3, text: "玉中留有一缕不明道痕，偶尔替你稳住心神。" },
-  windBoots: { name: "踏风短靴", slot: "护具", rank: 2, power: 14, text: "从青茅秘窟带出的轻身蛊器。" },
-  landBell: { name: "福地听泉铃", slot: "饰物", rank: 3, power: 20, text: "能够听见地灵在资源潮汐中的呼吸。" },
-  blackMantle: { name: "影鸦黑氅", slot: "护具", rank: 3, power: 21, text: "遮蔽气息，却会让魔意更容易滋长。" }
-};
+const GEAR_CATALOG = CONTENT.gear;
 
-const META_UNLOCK_CATALOG = {
-  shadowNeedle: { id: "shadowNeedle", name: "影钉蛊·开局候选", type: "新蛊虫", cost: 4, description: "下一局开局获得影钉蛊，增加侦查与撤退路线。" },
-  frostThread: { id: "frostThread", name: "寒丝蛊·开局候选", type: "新蛊虫", cost: 5, description: "下一局开局获得寒丝蛊，增加冰道与危险预警路线。" },
-  bloodShadowDungeon: { id: "bloodShadowDungeon", name: "血影古战场", type: "新副本", cost: 8, description: "在第一卷副本地图中开启第四条高危探索路线。" },
-  daoSeed: { id: "daoSeed", name: "道痕初积", type: "开局道痕", cost: 6, description: "下一局开局获得少量洞察与空窍稳定度。" },
-  openingSupply: { id: "openingSupply", name: "遗产物资箱", type: "开局资源", cost: 5, description: "下一局开局获得少量元石与蛊材。" },
-  fangzhengToken: { id: "fangzhengToken", name: "方正旧盟·开局线索", type: "角色专属", cost: 7, role: "fangyuan", description: "方源开局时获得古月方正的旧盟线索，提前开放一次人道回访。" },
-  iceDeadline: { id: "iceDeadline", name: "冰魄期限·开局线索", type: "角色专属", cost: 7, role: "bainingbing", description: "白凝冰开局时获得十绝体期限线索，减少一次试探成本。" },
-  merchantLedger: { id: "merchantLedger", name: "商路旧账·开局线索", type: "角色专属", cost: 7, role: "shangxinci", description: "商心慈开局时获得一份旧账，提前开放商队交易与救援回访。" }
-};
+const META_UNLOCK_CATALOG = CONTENT.metaUnlocks;
 
 const LOCATION_CATALOG = {
   school: { id: "school", name: "学堂", location: "古月山寨·学堂", tag: "洞察", description: "听一堂不增加修为的基础课，换取线索与心志。", condition: (s) => (s.volumeState?.current || 1) === 1 },
@@ -350,11 +321,7 @@ const MOVE_CATALOG = {
   refineWorld: { name: "炼道归真", rank: 9, cost: 30, power: 70, school: "炼道", text: "把手中蛊群视作一方天地，暂时重排其关系。", condition: (s) => s.stats.rank >= 9 }
 };
 
-const FUSION_RECIPES = [
-  { pair: ["moonlight", "wind"], output: "moonBlade", name: "月刃蛊" },
-  { pair: ["wine", "moonlight"], output: "drunkQi", name: "醉元蛊" },
-  { pair: ["ironbone", "jade"], output: "jadeBone", name: "玉骨蛊" }
-];
+const FUSION_RECIPES = CONTENT.fusionRecipes;
 
 const ACHIEVEMENTS = [
   { id: "firstStep", name: "第一步", text: "从开窍大典前夜走出第一步。", test: (s) => s.flags.opened },
@@ -372,35 +339,9 @@ const ACHIEVEMENTS = [
   { id: "demon", name: "魔道本色", text: "不问宿命，只问自己能拿到什么。", test: (s) => s.ending?.id === "demon" }
 ];
 
-const ENDINGS = {
-  guardian: { id: "guardian", title: "古月守望者", subtitle: "你没有成为最自由的人，却成为了山寨最难替代的一块基石。", text: "狼潮退去时，家主阁的灯还亮着。你知道古月山寨终究只是青茅山的一处牢笼，但有人愿意守住牢笼里的火，火就不算熄灭。", tone: "守序·人道" },
-  blessed: { id: "blessed", title: "残月福主", subtitle: "地灵称你为客人，众生却把你当作一方天地的主人。", text: "你没有把福地榨成一块死地，而是留出资源潮汐，让蛊师、凡人和异兽都能有一条活路。此路不一定最强，却足够长。", tone: "经营·大爱" },
-  refine: { id: "refine", title: "炼道尊者", subtitle: "你把每一次失败都炼成了下一次出手的材料。", text: "九转门影前，蛊群如星。你终于明白，所谓尊者并非永远正确，而是能在天地反噬之前，重新炼出一个答案。", tone: "炼道·九转" },
-  fate: { id: "fate", title: "宿命之外", subtitle: "春秋蝉只鸣了一声，你便从别人写好的结局里醒来。", text: "你没有完全掌握时间，只是在时间裂缝里留下了一枚自己的印。世间仍有宿命，但你的名字不再只属于它。", tone: "宙道·逆命" },
-  demon: { id: "demon", title: "青茅魔影", subtitle: "你带走了能带走的一切，连月光都没能照见你的回头。", text: "古月山寨的山门在身后缩成一粒尘。你知道这条路会越来越冷，但冷也有冷的好处：至少没有人能用温情替你做决定。", tone: "魔道·独行" },
-  death: { id: "death", title: "命陨途中", subtitle: "这条路没有替弱者保留第二次机会。", text: "你留下的不是一个可以继续推进的结局，而是一笔会改变山寨、商队和后来者的死亡记录。若想走到更远处，只能重新开始，并在下一局为每一次冒险准备足够的代价。", tone: "死亡·本局终止", location: "命数断崖" }
-};
+const ENDINGS = CONTENT.endings;
 
-const NPC_CATALOG = {
-  fangyuan: { id: "fangyuan", name: "方源", avatar: "源", faction: "古月山寨·游离者", stance: "冷静观望", text: "永远在把别人今天的选择，换算成自己明天的筹码。" },
-  bainingbing: { id: "bainingbing", name: "白凝冰", avatar: "冰", faction: "白家山寨·战斗者", stance: "危险游离", text: "她把每一次濒死都当作确认自我的方式。" },
-  shangxinci: { id: "shangxinci", name: "商心慈", avatar: "慈", faction: "商队与商家城·经营者", stance: "善意中立", text: "她相信人心可以成为一支队伍的护城河。" },
-  guyue_fangzheng: { id: "guyue_fangzheng", name: "古月方正", avatar: "正", faction: "古月山寨·学堂", stance: "家族成长", text: "他在兄长的阴影和家族的期待之间寻找自己的名字。" },
-  tie_ruonan: { id: "tie_ruonan", name: "铁若男", avatar: "铁", faction: "正道势力·铁家", stance: "追查真相", text: "她相信证据与责任，却也必须面对正道规则的裂缝。" },
-  weiyang: { id: "weiyang", name: "魏央", avatar: "魏", faction: "商家城·护卫", stance: "可靠审慎", text: "他会先观察你如何对待弱者，再决定是否把后背交给你。" },
-  heiloulan: { id: "heiloulan", name: "黑楼兰", avatar: "黑", faction: "北原·黑家与王庭", stance: "复仇强硬", text: "她把王庭当作复仇的棋盘，也把每一名盟友的底线记在心里。" },
-  taibai_yunsheng: { id: "taibai_yunsheng", name: "太白云生", avatar: "白", faction: "北原·散修", stance: "守护中立", text: "他不愿用别人的死换自己的仙途，却总被局势逼着选择先救谁。" },
-  mo_ya: { id: "mo_ya", name: "墨瑶意志", avatar: "墨", faction: "真阳楼·残意", stance: "执念利用", text: "她藏在真传与楼层之间，愿意用半真半假的记忆换取一次重见天日。" },
-  yingwuxie: { id: "yingwuxie", name: "影无邪", avatar: "影", faction: "影宗·魂道分魂", stance: "宿命筹谋", text: "他不把自己当作一个完整的人，只把每一段残魂都当作可以继续完成的任务。" },
-  wushuai: { id: "wushuai", name: "吴帅", avatar: "帅", faction: "东海·龙宫", stance: "梦道谋局", text: "他把龙宫当作一场等待醒来的梦，也把异人和人族的未来拆成可以重新组合的分身。" },
-  qihai_ancestor: { id: "qihai_ancestor", name: "气海老祖", avatar: "气", faction: "东海·气海洞天", stance: "异人共主", text: "他以气海为名聚拢异人，却不愿让任何人看清自己究竟代表哪一方天地。" },
-  longgong: { id: "longgong", name: "龙公", avatar: "龙", faction: "天庭·龙公", stance: "宿命守门", text: "他相信宿命应当归位，也相信自己可以替天地承担所有不容失败的命令。" },
-  fengjiuge: { id: "fengjiuge", name: "凤九歌", avatar: "凤", faction: "中洲·凤九歌", stance: "歌道观世", text: "他的歌声能替天庭压住一场战局，也能在某个无人注意的音节里留下自己的判断。" },
-  juyang_immortal: { id: "juyang_immortal", name: "巨阳仙尊", avatar: "阳", faction: "长生天·气运道", stance: "气运霸道", text: "他把北原和气运都视作可以下注的筹码，却不会轻易放弃任何一张底牌。" },
-  star_constellation: { id: "star_constellation", name: "星宿仙尊", avatar: "星", faction: "天庭·智道", stance: "秩序推演", text: "她把天庭的每一次补救都写进更大的推演，也必须面对宿命崩毁后的未知。" },
-  limitless_demon: { id: "limitless_demon", name: "无极魔尊", avatar: "极", faction: "疯魔窟·求真残响", stance: "推演求真", text: "他的遗留推演不承诺安全，只承诺把天地尚未回答的问题继续推到尽头。" },
-  paradise_earth: { id: "paradise_earth", name: "乐土仙尊", avatar: "乐", faction: "人道·异人遗志", stance: "众生救赎", text: "他的遗志不替众生决定方向，只想让异人和凡人都保留选择方向的机会。" }
-};
+const NPC_CATALOG = CONTENT.npc;
 
 const START_RELATIONSHIPS = {
   fangyuan: {
