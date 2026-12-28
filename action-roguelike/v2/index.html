@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>蛊真人：春秋重来 2.0</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-card player-panel">
+          <div class="rank-row">
+            <span class="char-name">古月方源</span>
+            <span class="rank-badge" id="ui-rank">一转初阶</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>气血</span><span id="ui-hp-text">120 / 120</span></div>
+            <div class="bar-track"><div class="bar-fill bar-hp" id="ui-hp-bar"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span id="ui-essence-label">真元</span><span id="ui-essence-text">100 / 100</span></div>
+            <div class="bar-track"><div class="bar-fill bar-essence" id="ui-essence-bar"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>感悟 Lv.<span id="ui-level">1</span></span><span id="ui-aptitude">未开窍</span></div>
+            <div class="bar-track thin"><div class="bar-fill bar-xp" id="ui-xp-bar"></div></div>
+          </div>
+          <div class="res-row"><span>元石 <b id="ui-stones">0</b></span><span>蛊材 <b id="ui-materials">0</b></span><span>重生 <b id="ui-rebirths">0</b></span></div>
+        </div>
+
+        <div class="hud-center">
+          <div class="room-title" id="ui-room-title">重生 · 青茅山月夜</div>
+          <div class="room-obj" id="ui-room-obj">走进传送门继续</div>
+          <div class="wave-pill" id="ui-wave">第一幕</div>
+        </div>
+
+        <div class="hud-right">
+          <button class="icon-btn" id="btn-mute" title="音效开关">♪</button>
+          <button class="icon-btn" id="btn-pause" title="暂停">Ⅱ</button>
+        </div>
+      </div>
+
+      <div class="boss-bar-wrap hidden" id="boss-bar-wrap">
+        <div class="bar-label"><span id="ui-boss-name">雷冠头狼</span><span id="ui-boss-hp">100%</span></div>
+        <div class="bar-track"><div class="bar-fill boss-bar-fill" id="ui-boss-bar"></div></div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="gu-slots" id="ui-gu-slots"></div>
+        <div class="key-hint">WASD 移动 · 鼠标瞄准 · Space 冲刺 · E 春秋蝉 · F 交互/传送 · P 暂停</div>
+      </div>
+    </div>
+
+    <!-- 触屏控件 -->
+    <div id="touch-controls">
+      <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
+      <div class="touch-btns">
+        <button class="touch-btn gold" id="touch-cicada"><span>蝉</span><small id="touch-cicada-pct">0%</small></button>
+        <button class="touch-btn" id="touch-dash"><span>冲刺</span></button>
+        <button class="touch-btn" id="touch-interact"><span>交互</span></button>
+      </div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div class="overlay" id="screen-title">
+      <div class="panel title-panel">
+        <div class="title-seal">南疆 · 青茅山</div>
+        <h1 class="game-title">蛊真人：春秋重来</h1>
+        <p class="poem-quote">“落魄谷中寒风吹，春秋蝉鸣少年归。”</p>
+        <p class="game-subtitle">2.0 · 第一幕垂直切片「魔性不改」<br />前世记忆为刃，蛊虫为道。走进房间，改写命运。</p>
+        <div class="title-actions">
+          <button class="primary-btn" id="btn-start-origin">开始轮回 · 原著模式</button>
+          <button class="primary-btn alt" id="btn-start-fate">开始轮回 · 逆命模式</button>
+          <button class="secondary-btn" id="btn-continue">继续修行</button>
+          <button class="secondary-btn" id="btn-archive">前世档案</button>
+          <button class="secondary-btn" id="btn-settings">设置</button>
+        </div>
+        <p class="save-hint" id="save-hint"></p>
+      </div>
+    </div>
+
+    <!-- 前世档案 -->
+    <div class="overlay hidden" id="screen-archive">
+      <div class="panel wide">
+        <div class="title-seal">前世档案</div>
+        <h2 class="game-title" style="font-size:28px;">轮回长卷</h2>
+        <div class="archive-list" id="archive-list"></div>
+        <button class="primary-btn" id="btn-archive-close">返回</button>
+      </div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="overlay hidden" id="screen-settings">
+      <div class="panel">
+        <div class="title-seal">设置</div>
+        <h2 class="game-title" style="font-size:28px;">道心所向</h2>
+        <label class="setting-row"><input type="checkbox" id="set-mute" /> 静音</label>
+        <p class="game-subtitle">存档使用独立命名空间，不影响旧版最高分记录。</p>
+        <button class="primary-btn" id="btn-settings-close">返回</button>
+      </div>
+    </div>
+
+    <!-- 开窍演出 -->
+    <div class="overlay hidden" id="screen-kaiqiao">
+      <div class="panel wide">
+        <div class="title-seal">开窍大典</div>
+        <h2 class="game-title" id="kq-name">丙等</h2>
+        <p class="game-subtitle" id="kq-desc">元海开窍，真元比例 44%。</p>
+        <div class="kq-bar-track"><div class="kq-bar-fill" id="kq-bar"></div></div>
+        <p class="kq-note" id="kq-note">希望蛊入体，元海如镜……</p>
+        <button class="primary-btn hidden" id="btn-kaiqiao-close">收功</button>
+      </div>
+    </div>
+
+    <!-- 对话 -->
+    <div class="overlay hidden" id="screen-dialogue">
+      <div class="dialogue-box">
+        <div class="dialogue-who" id="dlg-who">旁白</div>
+        <p class="dialogue-text" id="dlg-text"></p>
+        <div class="dialogue-foot">
+          <span class="dialogue-tip">点击 / 空格 继续</span>
+          <button class="primary-btn small" id="btn-dialogue-next">继续</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 选项 -->
+    <div class="overlay hidden" id="screen-choices">
+      <div class="panel wide">
+        <div class="title-seal" id="choice-seal">抉择</div>
+        <h2 class="game-title" style="font-size:26px;" id="choice-title">你要如何选择？</h2>
+        <div class="choice-list" id="choice-list"></div>
+      </div>
+    </div>
+
+    <!-- 炼蛊三选一 -->
+    <div class="overlay hidden" id="screen-refine">
+      <div class="panel wide">
+        <div class="title-seal" id="refine-seal">破境 · 炼蛊</div>
+        <h2 class="game-title" style="font-size:28px;" id="refine-title">择一蛊虫炼化</h2>
+        <p class="game-subtitle" id="refine-sub">感悟已满，请选择本命蛊道进境</p>
+        <div class="refine-grid" id="refine-grid"></div>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div class="overlay hidden" id="screen-pause">
+      <div class="panel">
+        <div class="title-seal">心神暂敛</div>
+        <h2 class="game-title" style="font-size:32px;">已暂停</h2>
+        <p class="game-subtitle">青茅山风声暂歇，随时可继续。</p>
+        <div class="pause-actions">
+          <button class="primary-btn" id="btn-resume">继续前行</button>
+          <button class="secondary-btn" id="btn-save">保存</button>
+          <button class="secondary-btn" id="btn-restart-pause">重开此局</button>
+          <button class="secondary-btn" id="btn-to-title">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 死亡 -->
+    <div class="overlay hidden" id="screen-dead">
+      <div class="panel">
+        <div class="title-seal danger">身死道消</div>
+        <h2 class="game-title" style="font-size:34px;">春秋难再挽</h2>
+        <p class="game-subtitle" id="dead-epitaph">光阴已尽，来世再争。</p>
+        <button class="primary-btn" id="btn-retry">再世为人</button>
+        <button class="secondary-btn" id="btn-dead-title">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 第一幕完成 -->
+    <div class="overlay hidden" id="screen-end">
+      <div class="panel">
+        <div class="title-seal">第一幕终</div>
+        <h2 class="game-title" style="font-size:32px;">魔性不改</h2>
+        <p class="game-subtitle" id="end-summary"></p>
+        <button class="primary-btn" id="btn-end-title">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+  </div>
+
+  <script src="data/gu.js"></script>
+  <script src="data/enemies.js"></script>
+  <script src="data/rooms.js"></script>
+  <script src="src/util.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/save.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

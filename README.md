@@ -4,10 +4,11 @@
 
 ## [action-roguelike/](action-roguelike/)
 
-《蛊真人：春秋重来》动作 Roguelike 原型（旧版 v1）与 2.0 设计文档。
+《蛊真人：春秋重来》动作 Roguelike：旧版 v1 原型、2.0 设计文档，以及已实现的第一幕垂直切片 `v2/`。
 
-- 单文件 HTML，原生 Canvas 2D，双击 `蛊真人：春秋重来.html` 即可运行。
-- 当前仅完成策划与旧版原型，2.0 尚未实现。
+- 旧版单文件 HTML，原生 Canvas 2D，双击 `蛊真人：春秋重来.html` 即可运行。
+- 2.0 第一幕已实现（开窍资质、剧情/战斗/奇遇房与传送门、真实春秋蝉重生、独立存档），双击 `action-roguelike/v2/index.html` 即可运行。详见 [action-roguelike/README.md](action-roguelike/README.md)。
+- 2.0 后续章节与完整构筑仍在开发中。
 
 ## [qingmao-mud/](qingmao-mud/)
 
