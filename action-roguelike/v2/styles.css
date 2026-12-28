@@ -185,6 +185,20 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
 .bb-level { font-size: 11px; color: var(--jade); }
 .bb-foot { font-size: 11px; color: var(--gold); margin-top: 2px; }
 .build-empty { font-size: 12px; color: var(--text-muted); padding: 12px 4px; }
+.build-kills { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.kill-card { border: 1px solid var(--border-ink); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.kill-card.ready { border-color: var(--gold); background: rgba(201, 166, 107, 0.08); }
+.kill-card.equipped { border-color: var(--crimson); background: rgba(189, 73, 75, 0.12); }
+.kill-card.locked { opacity: 0.6; }
+.kc-head { display: flex; justify-content: space-between; align-items: baseline; }
+.kc-name { font-family: var(--font-display); font-size: 16px; color: var(--gold-bright); letter-spacing: 0.05em; }
+.kc-school { font-size: 10px; color: var(--gold); border: 1px solid var(--border-ink); border-radius: 999px; padding: 1px 7px; }
+.kc-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.kc-req { font-size: 11px; color: var(--jade); }
+.kc-note { font-size: 11px; color: var(--gold); }
+.kc-missing { font-size: 11px; color: #ff8e9b; }
+.kc-btn { margin-top: 4px; align-self: flex-start; }
+.kc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .build-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
 .build-actions .secondary-btn.small, .build-actions .primary-btn.small { width: auto; margin: 0; display: inline-block; padding: 9px 20px; font-size: 13px; }
 .build-actions .secondary-btn.small:disabled, .build-actions .primary-btn.small:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -222,4 +236,40 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
   .player-panel { max-width: none; }
   .gu-slot { width: 54px; height: 54px; }
   .key-hint { display: none; }
+}
+
+/* 触屏横屏（矮屏幕）：收紧 HUD，避免摇杆与按钮压住蛊槽 */
+@media (max-height: 460px) {
+  #hud { padding: 8px 10px; }
+  .player-panel { padding: 6px 10px; min-width: 210px; max-width: 280px; }
+  .char-name { font-size: 15px; }
+  .bar-group { margin-bottom: 4px; }
+  .hud-center { align-self: flex-start; }
+  .room-title { font-size: 16px; }
+  .room-obj { font-size: 11px; }
+  .gu-slot { width: 48px; height: 48px; }
+  .gu-slot .gu-ico { font-size: 16px; }
+  .gu-slot .gu-nm { font-size: 9px; }
+  .hud-actions { gap: 6px; }
+  .hud-action-btn { padding: 4px 10px; font-size: 11px; }
+  .key-hint { display: none; }
+  .joy-base { width: 92px; height: 92px; left: 16px; bottom: 74px; }
+  .joy-knob { width: 38px; height: 38px; }
+  .touch-btns { right: 14px; bottom: 74px; gap: 6px; }
+  .touch-btn { width: 54px; height: 54px; font-size: 11px; }
+  .touch-btn small { font-size: 9px; }
+  .panel { padding: 14px 16px; }
+  .game-title { font-size: 22px; }
+  .game-subtitle { font-size: 12px; margin: 4px 0 8px; }
+  .poem-quote { margin: 2px 0 6px; font-size: 13px; }
+  .primary-btn, .secondary-btn { padding: 8px 14px; margin: 5px 0; font-size: 13px; }
+  .build-equipped { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .build-slot { min-height: 72px; padding: 5px 4px; }
+  .build-slot .bs-lv { display: none; }
+  .build-stats { grid-template-columns: repeat(4, 1fr); gap: 5px; font-size: 11px; }
+  .build-bag { max-height: 150px; }
+  .build-kills { gap: 6px; }
+  .kc-desc, .fc-desc, .bb-desc { font-size: 11px; }
+  .overlay { padding: 8px; }
+  #toast { bottom: 78px; font-size: 12px; padding: 6px 14px; }
 }

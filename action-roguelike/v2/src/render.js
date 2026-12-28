@@ -69,7 +69,10 @@
         var pr = projs[k];
         var pcol = '#9ef7e2', pglow = '#63b6a6';
         if (pr.kind === 'blood') { pcol = '#ff7d8a'; pglow = '#bd494b'; }
-        else if (pr.kind === 'bloodmoon') { pcol = '#ff9aa8'; pglow = '#bd494b'; }
+        else if (pr.kind === 'bloodmoon' || pr.kind === 'killmoon') { pcol = '#ff9aa8'; pglow = '#bd494b'; }
+        else if (pr.kind === 'moonmark') { pcol = '#e8dfc7'; pglow = '#c9a66b'; }
+        else if (pr.kind === 'mind' || pr.kind === 'moonmind') { pcol = '#f2e6c8'; pglow = '#c9a66b'; }
+        else if (pr.kind === 'shadow') { pcol = '#c8c2b0'; pglow = '#63b6a6'; }
         ctx.save();
         ctx.fillStyle = pcol;
         ctx.shadowColor = pglow; ctx.shadowBlur = 14;
@@ -269,6 +272,24 @@
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.arc(e.leapTargetX, e.leapTargetY, lr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      // 月痕层数标记
+      if (e.marks > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = 2;
+        for (var mk = 0; mk < e.marks; mk++) {
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4 + mk * 4, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // 念蛊标记（受伤加成）
+      if (e.marked) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(232,223,199,0.8)'; ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 10, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
       }

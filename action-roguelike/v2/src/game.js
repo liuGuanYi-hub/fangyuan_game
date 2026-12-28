@@ -25,6 +25,12 @@
       }
     },
 
+    /* 是否装备了指定杀招 */
+    hasKill: function (killId) {
+      var p = this.run && this.run.player;
+      return !!(p && p.killEquipped && p.killEquipped.indexOf(killId) >= 0);
+    },
+
     /* ---------- 局与开局 ---------- */
     newRun: function (mode) {
       mode = mode || 'origin';
@@ -328,19 +334,43 @@
       p.dashTimer = 0.19; p.dashCd = p.dashMaxCd || 1.8;
       p.invuln = Math.max(p.invuln || 0, 0.28);
       FY2.Audio.dash();
-      var boarLv = FY2.Build.level(p, 'boar');
-      if (boarLv > 0) {
-        var rad = 85 + boarLv * 22;
-        var dmg = (16 + boarLv * 12) * p.dmgMult;
-        var enemies = this.entities.enemies;
-        for (var i = enemies.length - 1; i >= 0; i--) {
-          var e = enemies[i];
-          if (U.dist(e.x, e.y, p.x, p.y) < rad + e.r) {
-            this.damageEnemy(e, dmg);
-            var d = U.dist(e.x, e.y, p.x, p.y) || 1;
-            e.x += (e.x - p.x) / d * 38;
-            e.y += (e.y - p.y) / d * 38;
+      // 力破千军：冲刺释放 180% 攻击范围伤害、击退与短暂无敌
+      if (this.hasKill('li_po_qian_jun')) {
+        this.runSkillDash();
+      } else {
+        var boarLv = FY2.Build.level(p, 'boar');
+        if (boarLv > 0) {
+          var rad = 85 + boarLv * 22 + (p.dashRadiusBonus || 0);
+          var dmg = (16 + boarLv * 12 + (p.dashDmgBonus || 0)) * p.dmgMult;
+          var enemies = this.entities.enemies;
+          for (var i = enemies.length - 1; i >= 0; i--) {
+            var e = enemies[i];
+            if (U.dist(e.x, e.y, p.x, p.y) < rad + e.r) {
+              this.damageEnemy(e, dmg);
+              var d = U.dist(e.x, e.y, p.x, p.y) || 1;
+              e.x += (e.x - p.x) / d * 38;
+              e.y += (e.y - p.y) / d * 38;
+            }
           }
+        }
+      }
+    },
+
+    /* 力破千军冲刺技：180% 攻击范围伤害 + 击退 + 短暂无敌 */
+    runSkillDash: function () {
+      var p = this.run.player, ent = this.entities;
+      var rad = 190 + (p.dashRadiusBonus || 0);
+      var dmg = 130 * p.dmgMult;
+      p.invuln = Math.max(p.invuln || 0, 0.7);
+      ent.particles.push({ x: p.x, y: p.y, r: rad * 0.5, life: 0.45, color: '#c9a66b' });
+      for (var i = ent.enemies.length - 1; i >= 0; i--) {
+        var e = ent.enemies[i];
+        var d = U.dist(e.x, e.y, p.x, p.y);
+        if (d < rad + e.r) {
+          this.damageEnemy(e, dmg, '#ffd966');
+          var dd = d || 1;
+          e.x += (e.x - p.x) / dd * 110;
+          e.y += (e.y - p.y) / dd * 110;
         }
       }
     },
@@ -435,9 +465,31 @@
       if (this.mode !== 'playing' || p.invuln > 0) return;
       var reduce = 1 - Math.min(0.6, p.damageReduce || 0);
       dmg = dmg * reduce;
+      var hadShield = p.shield > 0;
       if (p.shield > 0) {
         var absorbed = Math.min(p.shield, dmg);
         p.shield -= absorbed; dmg -= absorbed;
+      }
+      // 护盾破碎触发：岩甲蛊范围伤害；血甲逆命血爆
+      if (hadShield && p.shield <= 0) {
+        var yjLv = FY2.Build.level(p, 'yanjia');
+        if (yjLv > 0) {
+          for (var yi = this.entities.enemies.length - 1; yi >= 0; yi--) {
+            var eY = this.entities.enemies[yi];
+            if (U.dist(eY.x, eY.y, p.x, p.y) < 130 + eY.r) this.damageEnemy(eY, yjLv * 9 * p.dmgMult, '#c25d41');
+          }
+          this.entities.particles.push({ x: p.x, y: p.y, r: 60, life: 0.4, color: '#c25d41' });
+        }
+        if (this.hasKill('xue_jia_ni_ming')) {
+          for (var bi = this.entities.enemies.length - 1; bi >= 0; bi--) {
+            var eB = this.entities.enemies[bi];
+            if (U.dist(eB.x, eB.y, p.x, p.y) < 150 + eB.r) this.damageEnemy(eB, 30 * p.dmgMult, '#ff7d8a');
+          }
+          p.hp = Math.min(p.maxHp, p.hp + 8);
+          p.cd.bloodArmorActive = false;
+          p.cd.bloodArmorCd = 15;
+          this.entities.particles.push({ x: p.x, y: p.y, r: 70, life: 0.4, color: '#ff7d8a' });
+        }
       }
       if (dmg > 0) p.hp -= dmg;
       p.invuln = 0.65;
@@ -517,6 +569,21 @@
       FY2.Build.ensure(p);
       FY2.Build.refresh(p);
       this.emit('buildChanged');
+    },
+
+    /* 解锁/装备杀招（构筑面板 / 合炼房调用） */
+    unlockKill: function (killId) {
+      var p = this.run.player;
+      var res = FY2.Build.unlockKill(p, killId);
+      if (res.ok) { this.emit('killsChanged', res.kill); this.emit('buildChanged'); }
+      return res;
+    },
+
+    toggleKill: function (killId) {
+      var p = this.run.player;
+      var res = FY2.Build.toggleKill(p, killId);
+      if (res.ok) { this.emit('killsChanged', res.kill); this.emit('buildChanged'); }
+      return res;
     },
 
     /* 玩家主动合炼（休整房调用） */
@@ -753,9 +820,66 @@
       // 冷却与恢复
       if (p.invuln > 0) p.invuln -= dt;
       if (p.dashCd > 0) p.dashCd -= dt;
+      if (p.dashTimer > 0) { /* dashTimer 在移动段已递减 */ }
       p.essence = Math.min(p.maxEssence, p.essence + p.essenceRegen * dt);
       p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + dt * 0.85);
       if (!p.cd) p.cd = {};
+
+      // 生息蛊：周期回复气血
+      var regenLv = FY2.Build.level(p, 'shengxi');
+      if (regenLv > 0) {
+        p.cd.regen = (p.cd.regen || 0) - dt;
+        if (p.cd.regen <= 0) {
+          var interval = Math.max(4, 10 - regenLv * 0.8);
+          p.cd.regen = interval;
+          p.hp = Math.min(p.maxHp, p.hp + (2 + regenLv));
+        }
+      }
+
+      // 力道持续输出：白豕蛊 / 黑豕蛊提供周期性震荡（不占主动槽）
+      var boarPassiveLv = FY2.Build.level(p, 'boar');
+      var heiPassiveLv = FY2.Build.level(p, 'heishi');
+      if ((boarPassiveLv > 0 || heiPassiveLv > 0) && ent.enemies.length > 0) {
+        p.cd.boarPulse = (p.cd.boarPulse || 0) - dt;
+        if (p.cd.boarPulse <= 0) {
+          p.cd.boarPulse = 1.3;
+          var pulseRad = 55 + boarPassiveLv * 8 + heiPassiveLv * 7;
+          var pulseDmg = (4 + boarPassiveLv * 1.5 + heiPassiveLv * 1.8) * p.dmgMult;
+          for (var pi = ent.enemies.length - 1; pi >= 0; pi--) {
+            var eP = ent.enemies[pi];
+            if (U.dist(eP.x, eP.y, p.x, p.y) < pulseRad + eP.r) this.damageEnemy(eP, pulseDmg, '#d7fff6');
+          }
+        }
+      }
+
+      // 血道持续输出：血颅蛊 / 血气蛊提供周期性血环（不占主动槽）
+      var bloodPassiveLv = FY2.Build.level(p, 'bloodskull');
+      var xueqiPassiveLv = FY2.Build.level(p, 'xueqi');
+      if ((bloodPassiveLv > 0 || xueqiPassiveLv > 0) && ent.enemies.length > 0) {
+        p.cd.bloodPulse = (p.cd.bloodPulse || 0) - dt;
+        if (p.cd.bloodPulse <= 0) {
+          p.cd.bloodPulse = 1.0;
+          var bRad = 60 + bloodPassiveLv * 7 + xueqiPassiveLv * 6;
+          var bDmg = (5 + bloodPassiveLv * 2.2 + xueqiPassiveLv * 2.6) * p.dmgMult;
+          for (var bi2 = ent.enemies.length - 1; bi2 >= 0; bi2--) {
+            var eB2 = ent.enemies[bi2];
+            if (U.dist(eB2.x, eB2.y, p.x, p.y) < bRad + eB2.r) this.damageEnemy(eB2, bDmg, '#ff9aa8');
+          }
+        }
+      }
+
+      // 杀招：血甲逆命（低血获得血甲，破盾血爆）
+      var xjEquipped = this.hasKill('xue_jia_ni_ming');
+      if (xjEquipped && !p.cd.bloodArmorActive && (p.hp / p.maxHp) < 0.5 && (p.cd.bloodArmorCd || 0) <= 0) {
+        p.shield = Math.min((p.shield || 0) + 28 + (p.bag.bloodskull || 5) * 4, p.maxHp * 0.8);
+        p.cd.bloodArmorActive = true;
+        p.cd.bloodArmorCd = 15;
+        this.entities.floatTexts.push({ x: p.x, y: p.y - 26, text: '血甲逆命', life: 1.1, color: '#ff7d8a' });
+      }
+      if (p.cd.bloodArmorActive) {
+        p.cd.bloodArmorCd = Math.max(0, (p.cd.bloodArmorCd || 15) - dt);
+      }
+      if ((p.cd.bloodArmorCd || 0) <= 0) p.cd.bloodArmorActive = false;
 
       // 护盾类蛊：玉皮蛊 / 白玉蛊，消耗真元
       var skinLv = FY2.Build.level(p, 'jade_skin');
@@ -779,7 +903,7 @@
         }
       }
 
-      // 月道蛊：月光蛊 / 月芒蛊 / 血月蛊（同时只触发最高级的一只）
+      // 月道蛊：月光蛊 / 月芒蛊 / 血月蛊（同时只触发最高级的一只；被杀招占用时不触发）
       p.moonCd = (p.moonCd || 0) - dt;
       if (p.moonCd <= 0 && ent.enemies.length > 0) {
         var moonLv = FY2.Build.level(p, 'moonlight');
@@ -794,10 +918,11 @@
             p.essence -= costX;
             var dmgX = (48 + bloodMoonLv * 10) * p.dmgMult * (1 + xgBonus);
             for (var bx = -1; bx <= 1; bx++) {
-              var a2 = ang + bx * 0.16;
+              var a2 = ang + bx * 0.05;
               ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a2) * 560, vy: Math.sin(a2) * 560, r: 10, dmg: dmgX, life: 1.7, pierce: 3, hitIds: [], kind: 'bloodmoon', heal: 1 });
             }
-            p.moonCd = 0.65;
+            // 血月蛊：每次命中额外耗 2 真元（消耗较高，维持高输出代价）
+            p.moonCd = 0.7;
             FY2.Audio.moon();
           } else { p.moonCd = 0.2; }
         } else if (mangLv > 0) {
@@ -806,7 +931,7 @@
             p.essence -= costM;
             var dmgM = (34 + mangLv * 8) * p.dmgMult * (1 + xgBonus);
             for (var bm = -1; bm <= 1; bm += 2) {
-              var a3 = ang + bm * 0.1;
+              var a3 = ang + bm * 0.05;
               ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a3) * 560, vy: Math.sin(a3) * 560, r: 9, dmg: dmgM, life: 1.6, pierce: 2, hitIds: [] });
             }
             p.moonCd = 0.7;
@@ -844,6 +969,229 @@
         }
       }
 
+      /* ===== 自由构筑：扩展蛊虫与杀招 ===== */
+      // 月痕蛊：命中叠月痕，3 层引爆
+      var yuehenLv = FY2.Build.level(p, 'yuehen');
+      if (yuehenLv > 0 && ent.enemies.length > 0) {
+        p.cd.yuehen = (p.cd.yuehen || 0) - dt;
+        if (p.cd.yuehen <= 0) {
+          var cY = 3 * (p.costMult || 1);
+          if (p.essence >= cY) {
+            p.essence -= cY;
+            var tY = this.nearestEnemy(640);
+            var angY = tY ? Math.atan2(tY.y - p.y, tY.x - p.x) : p.facing;
+            ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angY) * 500, vy: Math.sin(angY) * 500, r: 8, dmg: (14 + yuehenLv * 3) * p.dmgMult, life: 1.5, pierce: 1, hitIds: [], kind: 'moonmark', markDmg: (26 + yuehenLv * 8) * p.dmgMult });
+            p.cd.yuehen = 1.5;
+          } else { p.cd.yuehen = 0.3; }
+        }
+      }
+      // 月影蛊：周期生成追踪月影
+      var yueyingLv = FY2.Build.level(p, 'yueying');
+      if (yueyingLv > 0 && ent.enemies.length > 0) {
+        p.cd.yueying = (p.cd.yueying || 0) - dt;
+        if (p.cd.yueying <= 0) {
+          var cYY = 7 * (p.costMult || 1);
+          if (p.essence >= cYY) {
+            p.essence -= cYY;
+            var countYY = yueyingLv >= 5 ? 2 : 1;
+            for (var yi = 0; yi < countYY; yi++) {
+              var tYY = this.nearestEnemy(700);
+              ent.projectiles.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: 8, dmg: (20 + yueyingLv * 7) * p.dmgMult, life: 2.8, pierce: 1, hitIds: [], kind: 'shadow', homing: tYY || null, speed: 420 });
+            }
+            p.cd.yueying = 5;
+          } else { p.cd.yueying = 0.4; }
+        }
+      }
+      // 岩甲蛊：周期护盾；破盾冲击
+      var yanjiaLv = FY2.Build.level(p, 'yanjia');
+      if (yanjiaLv > 0) {
+        p.cd.yanjia = (p.cd.yanjia || 0) - dt;
+        if (p.cd.yanjia <= 0) {
+          var cR = 6 * (p.costMult || 1);
+          if (p.essence >= cR) {
+            p.essence -= cR;
+            p.shield = Math.min((p.shield || 0) + yanjiaLv * 10, p.maxHp * 0.6);
+            p.cd.yanjia = 8;
+          } else p.cd.yanjia = 0.4;
+        }
+      }
+      // 血刃蛊：耗气血发血刃，低血增伤
+      var xuerenLv = FY2.Build.level(p, 'xueren');
+      if (xuerenLv > 0 && ent.enemies.length > 0) {
+        p.cd.xueren = (p.cd.xueren || 0) - dt;
+        if (p.cd.xueren <= 0) {
+          var hpCostR = p.maxHp * 0.025;
+          if (p.hp > hpCostR * 1.5) {
+            p.hp -= hpCostR;
+            var tR = this.nearestEnemy(640);
+            var angR = tR ? Math.atan2(tR.y - p.y, tR.x - p.x) : p.facing;
+            var lowBonus = (p.hp / p.maxHp) < 0.4 ? 1.5 : 1;
+            ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angR) * 540, vy: Math.sin(angR) * 540, r: 9, dmg: (34 + xuerenLv * 9) * p.dmgMult * lowBonus, life: 1.6, pierce: 2, hitIds: [], kind: 'blood' });
+            p.cd.xueren = 1.4;
+          } else p.cd.xueren = 0.4;
+        }
+      }
+      // 血雾蛊：6 秒持续血雾
+      var xuewuLv = FY2.Build.level(p, 'xuewu');
+      if (xuewuLv > 0) {
+        if (p.cd.xuewuCloud > 0) {
+          p.cd.xuewuCloud -= dt;
+          p.cd.xuewuTick = (p.cd.xuewuTick || 0) - dt;
+          if (p.cd.xuewuTick <= 0) {
+            p.cd.xuewuTick = 0.5;
+            var wuRad = 100 + xuewuLv * 10;
+            for (var wi = ent.enemies.length - 1; wi >= 0; wi--) {
+              var eW = ent.enemies[wi];
+              if (U.dist(eW.x, eW.y, p.x, p.y) < wuRad + eW.r) this.damageEnemy(eW, (8 + xuewuLv * 4) * p.dmgMult * 0.5, '#ff9aa8');
+            }
+          }
+        } else {
+          p.cd.xuewu2 = (p.cd.xuewu2 || 0) - dt;
+          if (p.cd.xuewu2 <= 0) {
+            var cW = 8 * (p.costMult || 1);
+            if (p.essence >= cW) {
+              p.essence -= cW;
+              p.cd.xuewuCloud = 6;
+              p.cd.xuewuTick = 0;
+              p.cd.xuewu2 = 9;
+            } else p.cd.xuewu2 = 0.4;
+          }
+        }
+      }
+      // 念蛊：念珠标记目标（受伤加成）
+      var nianguLv = FY2.Build.level(p, 'niangu');
+      if (nianguLv > 0 && ent.enemies.length > 0) {
+        p.cd.niangu = (p.cd.niangu || 0) - dt;
+        if (p.cd.niangu <= 0) {
+          var cN = 3 * (p.costMult || 1);
+          if (p.essence >= cN) {
+            p.essence -= cN;
+            var tN = this.nearestEnemy(640);
+            var angN = tN ? Math.atan2(tN.y - p.y, tN.x - p.x) : p.facing;
+            ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(angN) * 520, vy: Math.sin(angN) * 520, r: 8, dmg: (22 + nianguLv * 7) * p.dmgMult, life: 1.6, pierce: 1, hitIds: [], kind: 'mind', markPct: nianguLv * 0.04 });
+            p.cd.niangu = 1.6;
+          } else p.cd.niangu = 0.3;
+        }
+      }
+      // 迷魂蛊：近身减速
+      var mihunLv = FY2.Build.level(p, 'mihun');
+      if (mihunLv > 0 && ent.enemies.length > 0) {
+        p.cd.mihun = (p.cd.mihun || 0) - dt;
+        if (p.cd.mihun <= 0) {
+          var cMi = 6 * (p.costMult || 1);
+          if (p.essence >= cMi) {
+            p.essence -= cMi;
+            var mRad = 150;
+            var mDur = 1.5 + mihunLv * 0.3;
+            for (var mi = 0; mi < ent.enemies.length; mi++) {
+              var eM = ent.enemies[mi];
+              if (U.dist(eM.x, eM.y, p.x, p.y) < mRad + eM.r) {
+                eM.slowTimer = Math.max(eM.slowTimer || 0, mDur);
+                eM.marked = true;
+              }
+            }
+            ent.particles.push({ x: p.x, y: p.y, r: mRad * 0.45, life: 0.4, color: '#c9a66b' });
+            p.cd.mihun = 5;
+          } else p.cd.mihun = 0.4;
+        }
+      }
+
+      // 杀招：月华千刃（每 1 秒 5 道穿透月刃，命中叠月痕，3 层引爆）
+      if (this.hasKill('yue_hua_qian_ren')) {
+        p.cd.killMoon = (p.cd.killMoon || 0) - dt;
+        if (p.cd.killMoon <= 0 && ent.enemies.length > 0) {
+          var cK1 = 8 * (p.costMult || 1);
+          if (p.essence >= cK1) {
+            p.essence -= cK1;
+            var tK1 = this.nearestEnemy(700);
+            var aK1 = tK1 ? Math.atan2(tK1.y - p.y, tK1.x - p.x) : p.facing;
+            for (var kk = -2; kk <= 2; kk++) {
+              var ak = aK1 + kk * 0.03;
+              ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(ak) * 580, vy: Math.sin(ak) * 580, r: 10, dmg: (32 + (p.bag.moonlight || 5) * 6) * p.dmgMult, life: 1.8, pierce: 3, hitIds: [], kind: 'killmoon', markDmg: 48 * p.dmgMult });
+            }
+            p.cd.killMoon = 1.0;
+            FY2.Audio.moon();
+          } else p.cd.killMoon = 0.3;
+        }
+      }
+      // 杀招：万念囚笼（每 7 秒持续 3 秒控制领域，领域内敌人受控并持续受伤）
+      if (this.hasKill('wan_nian_qiu_long')) {
+        if (p.cd.killCage > 0) {
+          p.cd.killCage -= dt;
+          p.cd.killCageTick = (p.cd.killCageTick || 0) - dt;
+          if (p.cd.killCageTick <= 0) {
+            p.cd.killCageTick = 0.4;
+            for (var ci = ent.enemies.length - 1; ci >= 0; ci--) {
+              var eC = ent.enemies[ci];
+              if (U.dist(eC.x, eC.y, p.x, p.y) < 190 + eC.r) {
+                eC.slowTimer = Math.max(eC.slowTimer || 0, 0.8);
+                eC.marked = true;
+                this.damageEnemy(eC, 30 * p.dmgMult, '#c9a66b');
+              }
+            }
+            // 念珠追击：每秒向最近敌人追加一枚自动命中念珠
+            p.cd.killCageBolt = (p.cd.killCageBolt || 0) - dt;
+            if (p.cd.killCageBolt <= 0) {
+              p.cd.killCageBolt = 0.4;
+              var tC = this.nearestEnemy(700);
+              if (tC) this.damageEnemy(tC, 34 * p.dmgMult, '#e8dfc7');
+            }
+          }
+        } else {
+          p.cd.killCage2 = (p.cd.killCage2 || 0) - dt;
+          if (p.cd.killCage2 <= 0 && ent.enemies.length > 0) {
+            var cK4 = 10 * (p.costMult || 1);
+            if (p.essence >= cK4) {
+              p.essence -= cK4;
+              p.cd.killCage = 3;
+              p.cd.killCageTick = 0;
+              p.cd.killCage2 = 7;
+              ent.particles.push({ x: p.x, y: p.y, r: 80, life: 0.5, color: '#c9a66b' });
+            } else p.cd.killCage2 = 0.4;
+          }
+        }
+      }
+      // 杀招：血海狂潮（每 3 秒消耗当前气血 5% 释放血刃，击杀蓄血气，满额回血）
+      if (this.hasKill('xue_hai_kuang_chao')) {
+        p.cd.killBlood = (p.cd.killBlood || 0) - dt;
+        if (p.cd.killBlood <= 0 && ent.enemies.length > 0) {
+          var costBlood = (p.hp || 1) * 0.05;
+          if (p.hp > costBlood * 2) {
+            p.hp -= costBlood;
+            var tB = this.nearestEnemy(700);
+            var aB = tB ? Math.atan2(tB.y - p.y, tB.x - p.x) : p.facing;
+            for (var bb = -1; bb <= 1; bb++) {
+              var ab = aB + bb * 0.05;
+              ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(ab) * 560, vy: Math.sin(ab) * 560, r: 10, dmg: (70 + (p.bag.xueqi || 5) * 10) * p.dmgMult, life: 1.7, pierce: 3, hitIds: [], kind: 'blood' });
+            }
+            // 满额回血爆发：每 5 次释放触发一次蓄血回复
+            p.cd.killBloodCharge = (p.cd.killBloodCharge || 0) + 1;
+            if (p.cd.killBloodCharge >= 5) {
+              p.cd.killBloodCharge = 0;
+              p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03);
+            }
+            p.cd.killBlood = 2.2;
+          } else p.cd.killBlood = 0.5;
+        }
+      }
+      // 杀招：月照万念（每 1.3 秒月刃命中生成念珠，在附近敌人间跳跃）
+      if (this.hasKill('yue_zhao_wan_nian')) {
+        p.cd.killMoonMind = (p.cd.killMoonMind || 0) - dt;
+        if (p.cd.killMoonMind <= 0 && ent.enemies.length > 0) {
+          var cKM = 7 * (p.costMult || 1);
+          if (p.essence >= cKM) {
+            p.essence -= cKM;
+            var tKM = this.nearestEnemy(700);
+            var aKM = tKM ? Math.atan2(tKM.y - p.y, tKM.x - p.x) : p.facing;
+            for (var kmj = -1; kmj <= 1; kmj++) {
+              var aKM2 = aKM + kmj * 0.04;
+              ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(aKM2) * 540, vy: Math.sin(aKM2) * 540, r: 9, dmg: (36 + (p.bag.moonlight || 5) * 6.5) * p.dmgMult, life: 1.7, pierce: 2, hitIds: [], kind: 'moonmind', chainDmg: 34 * p.dmgMult });
+            }
+            p.cd.killMoonMind = 1.5;
+          } else p.cd.killMoonMind = 0.3;
+        }
+      }
+
       // 刷怪
       if (ent.spawnQueue.length > 0) {
         ent.spawnTimer -= dt;
@@ -873,9 +1221,33 @@
           if (pr.hitIds.indexOf(e) >= 0) continue;
           if (U.dist(pr.x, pr.y, e.x, e.y) < e.r + pr.r) {
             pr.hitIds.push(e);
-            this.damageEnemy(e, pr.dmg, pr.kind === 'blood' ? '#ff7d8a' : pr.kind === 'bloodmoon' ? '#ff9aa8' : undefined);
+            var finalDmg = pr.dmg;
+            // 标记增伤（念蛊）与慧心蛊：对受控/标记敌人伤害提升
+            if (e.slowTimer > 0 || e.marked) {
+              finalDmg *= 1 + (p.controlledBonus || 0) + (e.markPct || 0);
+            }
+            this.damageEnemy(e, finalDmg, pr.kind === 'blood' ? '#ff7d8a' : pr.kind === 'bloodmoon' || pr.kind === 'killmoon' ? '#ff9aa8' : pr.kind === 'moonmark' ? '#c9a66b' : pr.kind === 'mind' || pr.kind === 'moonmind' ? '#e8dfc7' : undefined);
             if (pr.kind === 'bloodmoon' && pr.heal) {
               p.hp = Math.min(p.maxHp, p.hp + pr.heal);
+            }
+            // 月痕 / 月华千刃：命中叠层，3 层引爆
+            if (pr.kind === 'moonmark' || pr.kind === 'killmoon' || pr.kind === 'moonmind') {
+              e.marks = (e.marks || 0) + 1;
+              if (e.marks >= 3) {
+                e.marks = 0;
+                this.damageEnemy(e, (pr.markDmg || 30) * 1.0, '#ffd966');
+              }
+            }
+            // 月照万念：命中时念珠跳跃至附近敌人
+            if (pr.kind === 'moonmind' && pr.chainDmg && !pr.chained) {
+              pr.chained = true;
+              var near = this.nearestEnemyExcept(e, 260);
+              if (near) this.damageEnemy(near, pr.chainDmg, '#e8dfc7');
+            }
+            // 念蛊标记
+            if (pr.kind === 'mind' && pr.markPct) {
+              e.marked = true;
+              e.markPct = Math.max(e.markPct || 0, pr.markPct);
             }
             pr.pierce -= 1;
             if (pr.pierce <= 0) { ent.projectiles.splice(i, 1); break; }
@@ -1004,14 +1376,15 @@
         if (U.dist(en.x, en.y, p.x, p.y) < en.r + 17 - 4) this.damagePlayer(en.dmg);
       }
 
-      // 经验球
+      // 经验球（聚灵蛊提升拾取范围与感悟）
       for (var o = ent.orbs.length - 1; o >= 0; o--) {
         var orb = ent.orbs[o];
         var odx = p.x - orb.x, ody = p.y - orb.y;
         var od = Math.hypot(odx, ody);
-        if (od < 155) { var pull = (1 - od / 155) * 440 + 120; orb.x += (odx / (od || 1)) * pull * dt; orb.y += (ody / (od || 1)) * pull * dt; }
+        var pRange = 155 * (1 + ((p.pickupRange || 1) - 1));
+        if (od < pRange) { var pull = (1 - od / pRange) * 440 + 120; orb.x += (odx / (od || 1)) * pull * dt; orb.y += (ody / (od || 1)) * pull * dt; }
         if (od < 17 + 12) {
-          this.addXp(orb.xp);
+          this.addXp(orb.xp * (p.xpMult || 1));
           FY2.Audio.pickup();
           ent.orbs.splice(o, 1);
         }
@@ -1030,14 +1403,19 @@
       if (!ent.portal.open) ent.portal.open = this.checkPortalOpen();
     },
 
-    nearestEnemy: function (maxRange) {
+    nearestEnemy: function (maxRange, exclude) {
       var best = null, bestD = maxRange || 640;
       var arr = this.entities.enemies, p = this.run.player;
       for (var i = 0; i < arr.length; i++) {
+        if (exclude && arr[i] === exclude) continue;
         var d = U.dist(arr[i].x, arr[i].y, p.x, p.y);
         if (d < bestD) { bestD = d; best = arr[i]; }
       }
       return best;
+    },
+
+    nearestEnemyExcept: function (exclude, maxRange) {
+      return this.nearestEnemy(maxRange || 640, exclude);
     }
   };
 

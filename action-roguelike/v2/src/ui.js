@@ -339,7 +339,51 @@
         '<span>减伤 <b>' + Math.round(st.damageReduce * 100) + '%</b></span>' +
         '<span>真元消耗 <b>×' + st.costMult.toFixed(2) + '</b></span>' +
         '<span>伤害倍率 <b>×' + st.dmgMult.toFixed(2) + '</b></span>' +
-        '<span>月道加成 <b>+' + Math.round(st.moonDmgBonus * 100) + '%</b></span>';
+        '<span>月道加成 <b>+' + Math.round(st.moonDmgBonus * 100) + '%</b></span>' +
+        '<span>控场增伤 <b>+' + Math.round(st.controlledBonus * 100) + '%</b></span>' +
+        '<span>拾取范围 <b>×' + (st.pickupRange || 1).toFixed(2) + '</b></span>' +
+        '<span>感悟获取 <b>×' + (st.xpMult || 1).toFixed(2) + '</b></span>' +
+        '<span>回血 <b>' + (st.regenHp ? st.regenHp + ' 每 ' + st.regenInterval.toFixed(1) + ' 秒' : '—') + '</b></span>';
+
+      // 杀招区块（若 DOM 存在）
+      var killSection = $('build-kills');
+      if (killSection) {
+        killSection.innerHTML = '';
+        FY2.KILLS.forEach(function (kill) {
+          var unlocked = p.kills.indexOf(kill.id) >= 0;
+          var equipped = p.killEquipped.indexOf(kill.id) >= 0;
+          var canUnlock = !unlocked && FY2.Build.canUnlockKill(p, kill);
+          var missed = [];
+          if (!unlocked) {
+            if ((p.bag[kill.main] || 0) < 5) missed.push((FY2.GU_DEFS[kill.main] || {}).name + ' Lv.' + (p.bag[kill.main] || 0) + '/5');
+            if ((p.bag[kill.off] || 0) < 3) missed.push((FY2.GU_DEFS[kill.off] || {}).name + ' Lv.' + (p.bag[kill.off] || 0) + '/3');
+            if ((p.stones || 0) < kill.stones) missed.push('元石 ' + (p.stones || 0) + '/' + kill.stones);
+            if ((p.materials || 0) < kill.materials) missed.push('蛊材 ' + (p.materials || 0) + '/' + kill.materials);
+          }
+          var kc = document.createElement('div');
+          kc.className = 'kill-card' + (equipped ? ' equipped' : unlocked ? ' unlocked' : canUnlock ? ' ready' : ' locked');
+          kc.dataset.kill = kill.id;
+          var mainDef = FY2.GU_DEFS[kill.main] || { name: kill.main };
+          var offDef = FY2.GU_DEFS[kill.off] || { name: kill.off };
+          kc.innerHTML = '<div class="kc-head"><span class="kc-name">' + kill.name + '</span><span class="kc-school">' + kill.school + '</span></div>' +
+            '<div class="kc-desc">' + kill.desc + '</div>' +
+            '<div class="kc-req">' + mainDef.name + ' Lv.5 + ' + offDef.name + ' Lv.3 · 元石 ' + kill.stones + ' · 蛊材 ' + kill.materials + '</div>' +
+            (equipped ? '<div class="kc-note">已装备 · 占杀招位（最多 2 个），材料蛊的普通效果被替换</div>' :
+              (unlocked ? '<div class="kc-note">已解锁，点击装备</div>' :
+                (missed.length ? '<div class="kc-missing">缺少：' + missed.join('、') + '</div>' : '<div class="kc-note">条件已满足，可解锁</div>'))) +
+            '<button type="button" class="primary-btn small kc-btn" ' + ((unlocked || canUnlock) ? '' : 'disabled') + '>' + (equipped ? '卸下' : unlocked ? '装备' : '解锁') + '</button>';
+          var kb = kc.querySelector('.kc-btn');
+          if (kb) kb.addEventListener('click', function () {
+            var res;
+            if (!unlocked) res = G.unlockKill(kill.id);
+            else res = G.toggleKill(kill.id);
+            if (res && !res.ok) self.toast(res.reason || '操作失败');
+            else if (res && res.ok) self.toast(unlocked ? (res.equipped ? '已装备杀招：' + kill.name : '已卸下杀招：' + kill.name) : '已解锁杀招：' + kill.name);
+            self.showBuild();
+          });
+          killSection.appendChild(kc);
+        });
+      }
 
       // 背包
       var bagWrap = $('build-bag');
@@ -363,7 +407,7 @@
         card.className = 'build-bag-card' + (equipped ? ' equipped' : '');
         card.dataset.gu = id;
         card.innerHTML = '<div class="bb-head"><span class="bb-ico">' + def.icon + '</span><span class="bb-name">' + def.name + '</span><span class="bb-lv">Lv.' + lv + '/' + def.maxLv + '</span>' + (equipped ? '<span class="bb-tag">已装备</span>' : '') + '</div>' +
-          '<div class="bb-desc">' + def.desc + '</div><div class="bb-level">' + def.levelDesc(lv) + '</div>' +
+          '<div class="bb-desc">' + def.desc + (def.origin === 'original' ? '（游戏原创）' : def.origin === 'game' ? '（游戏化）' : '') + '</div><div class="bb-level">' + def.levelDesc(lv) + '</div>' +
           '<div class="bb-foot">' + (equipped ? '点击卸下' : (p.equipped.length >= FY2.Build.SLOTS ? '槽位已满 · 点击选择替换' : '点击装备')) + '</div>';
         card.addEventListener('click', function () {
           if (equipped) {

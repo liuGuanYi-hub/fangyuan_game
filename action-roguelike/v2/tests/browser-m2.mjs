@@ -138,6 +138,19 @@ try {
   check(bagCards >= 4, '构筑面板背包显示蛊虫卡片', bagCards);
   const statsText = await cdp.eval('document.getElementById("build-stats").textContent');
   check(statsText.includes('真元恢复') && statsText.includes('减伤'), '构筑面板显示属性面板', statsText.slice(0, 40));
+  const killCards = await cdp.eval('document.querySelectorAll("#build-kills .kill-card").length');
+  check(killCards === 6, '构筑面板显示 6 种原创杀招', killCards);
+  // 杀招解锁与装备（补足材料后）
+  await cdp.eval(`(() => { const p = window.__FY2.Game.run.player; FY2.Build.give(p,'moonlight',4); p.bag.moonlight=5; p.bag.yuehen=3; FY2.Build.give(p,'yuehen',3); p.stones=200; p.materials=60; FY2.Build.refresh(p); window.__FY2.UI.showBuild(); })()`);
+  await sleep(180);
+  await cdp.eval('document.querySelector("#build-kills .kill-card[data-kill=yue_hua_qian_ren] .kc-btn").click()');
+  await sleep(180);
+  const unlocked = await cdp.eval('window.__FY2.Game.run.player.kills.indexOf("yue_hua_qian_ren") >= 0');
+  check(unlocked, '点击解锁月华千刃');
+  await cdp.eval('document.querySelector("#build-kills .kill-card[data-kill=yue_hua_qian_ren] .kc-btn").click()');
+  await sleep(180);
+  const killEquipped = await cdp.eval('window.__FY2.Game.run.player.killEquipped.indexOf("yue_hua_qian_ren") >= 0');
+  check(killEquipped, '点击装备月华千刃');
 
   // 卸下一只已装备蛊虫
   await cdp.eval('document.querySelector("#build-equipped .build-slot:not(.empty)").click()');
@@ -152,9 +165,10 @@ try {
   check(afterEquip === 4, '点击背包装备蛊虫回槽位', afterEquip);
 
   // 槽满时尝试装备第 5 只蛊 -> 进入替换选择状态
-  await cdp.eval(`(() => { const p = window.__FY2.Game.run.player; FY2.Build.give(p, 'lotus'); window.__FY2.UI.showBuild(); })()`);
+  // 先把之前为杀招测试加入的蛊虫从背包移除，保证唯一未装备蛊虫是 lotus
+  await cdp.eval(`(() => { const p = window.__FY2.Game.run.player; ['moonlight','xiaoguang','boar','liquor','yuehen','yuemang'].forEach(id => { if (id !== 'lotus' && id !== 'moonlight' && id !== 'xiaoguang' && id !== 'boar' && id !== 'liquor') delete p.bag[id]; }); FY2.Build.give(p, 'lotus'); window.__FY2.UI.showBuild(); })()`);
   await sleep(120);
-  await cdp.eval('document.querySelector("#build-bag .build-bag-card:not(.equipped)").click()');
+  await cdp.eval('document.querySelector("#build-bag .build-bag-card:not(.equipped)[data-gu=lotus]").click()');
   await sleep(150);
   const swapHint = await cdp.eval('(document.querySelector("#build-swap .build-swap-hint") || {}).textContent || ""');
   check(swapHint.includes('替换'), '槽满时点击背包蛊虫提示替换槽位', swapHint);

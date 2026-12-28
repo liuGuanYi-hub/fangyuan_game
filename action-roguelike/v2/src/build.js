@@ -7,6 +7,17 @@
   var FY2 = root.FY2 = root.FY2 || {};
   var U = FY2.util;
 
+  function hasKill(id) {
+    var ks = FY2.KILLS || [];
+    for (var i = 0; i < ks.length; i++) if (ks[i].id === id) return true;
+    return false;
+  }
+  function getKill(id) {
+    var ks = FY2.KILLS || [];
+    for (var i = 0; i < ks.length; i++) if (ks[i].id === id) return ks[i];
+    return null;
+  }
+
   var Build = FY2.Build = {
     SLOTS: 4,
 
@@ -40,9 +51,24 @@
       }
       if (!p.cd) p.cd = {};
       if (!p.crafted) p.crafted = {};
+      if (!p.kills) p.kills = [];            // 已解锁的杀招 id
+      if (!Array.isArray(p.killEquipped)) p.killEquipped = []; // 已装备的杀招 id（最多 2）
       if (p.damageReduce === undefined) p.damageReduce = 0;
       if (p.costMult === undefined) p.costMult = 1;
       if (p.moonDmgBonus === undefined) p.moonDmgBonus = 0;
+      // 清理已失效的杀招（避免旧档引用不存在/重复）
+      p.kills = p.kills.filter(function (id, i, arr) { return id && arr.indexOf(id) === i && hasKill(id); });
+      p.killEquipped = p.killEquipped.filter(function (id, i, arr) { return id && arr.indexOf(id) === i && p.kills.indexOf(id) >= 0; });
+      if (p.killEquipped.length > 2) p.killEquipped.length = 2;
+      // 根据已装备杀招刷新占用蛊虫（供 level() 判断沉默）
+      var consumed = [];
+      p.killEquipped.forEach(function (kid) {
+        var k = getKill(kid);
+        if (!k) return;
+        if (consumed.indexOf(k.main) < 0) consumed.push(k.main);
+        if (consumed.indexOf(k.off) < 0) consumed.push(k.off);
+      });
+      p.consumedGu = consumed;
     },
 
     /* 给玩家一只蛊：若槽位未满且不在装备中则自动装备 */
@@ -89,8 +115,8 @@
       return { ok: true, replaced: old };
     },
 
-    /* 装备效果查询：只有已装备的蛊才生效 */
-    has: function (p, id) { return this.ensure(p), p.equipped.indexOf(id) >= 0 && (p.bag[id] || 0) > 0; },
+    /* 装备效果查询：只有已装备且未被杀招占用的蛊才生效 */
+    has: function (p, id) { return this.ensure(p), p.equipped.indexOf(id) >= 0 && (p.bag[id] || 0) > 0 && !this.suppressed(p, id); },
     level: function (p, id) { return this.has(p, id) ? (p.bag[id] || 0) : 0; },
 
     /* 根据当前装备计算派生属性（护盾/回复等在进房或更换装备时刷新） */
@@ -104,7 +130,14 @@
         dmgMult: p.baseDmgMult || 1,
         damageReduce: 0,
         costMult: 1,
-        moonDmgBonus: 0
+        moonDmgBonus: 0,
+        pickupRange: 1,
+        xpMult: 1,
+        controlledBonus: 0,
+        regenHp: 0,
+        regenInterval: 0,
+        dashRadiusBonus: 0,
+        dashDmgBonus: 0
       };
       // 等级成长（每级 +16 气血 +10 真元，与旧逻辑一致）
       var levelBonus = Math.max(0, (p.level || 1) - 1);
@@ -112,7 +145,16 @@
       st.maxEssence += levelBonus * 10;
 
       var self = this;
+      // 先根据已装备杀招计算被占用的蛊虫（原蛊效果被替换）
+      var consumed = [];
+      (p.killEquipped || []).forEach(function (kid) {
+        var k = getKill(kid);
+        if (!k) return;
+        if (consumed.indexOf(k.main) < 0) consumed.push(k.main);
+        if (consumed.indexOf(k.off) < 0) consumed.push(k.off);
+      });
       p.equipped.forEach(function (id) {
+        if (consumed.indexOf(id) >= 0) return; // 被杀招占用：原蛊效果不再触发
         var lv = p.bag[id] || 0;
         if (!lv) return;
         if (id === 'boar') { st.maxHp += lv * 16; st.speed += lv * 14; }
@@ -123,11 +165,18 @@
         else if (id === 'baiyu') { st.damageReduce = Math.min(0.6, st.damageReduce + 0.15 + lv * 0.02); }
         else if (id === 'bloodskull') { st.maxHp += lv * 12; }
         else if (id === 'xiaoguang') { st.moonDmgBonus += lv * 0.12; }
+        else if (id === 'heishi') { st.maxHp += 15 + lv * 5; st.dashRadiusBonus += lv * 10; st.dashDmgBonus += lv * 4; }
+        else if (id === 'yanjia') { st.dashDmgBonus += 0; /* 护盾由 game.js 处理 */ }
+        else if (id === 'huixin') { st.controlledBonus += lv * 0.08; }
+        else if (id === 'shengxi') { st.regenHp += 2 + lv; st.regenInterval = Math.max(4, 10 - lv * 0.8); }
+        else if (id === 'juling') { st.pickupRange += lv * 0.2; st.xpMult += lv * 0.05; }
       });
       st.costMult = Math.max(0.35, st.costMult);
       // 昭示：已装备蛊虫提供攻击加成（白豕力道 +3%/级）
       var boarOn = p.equipped.indexOf('boar') >= 0 ? (p.bag.boar || 0) : 0;
       if (boarOn > 0) st.dmgMult *= 1 + boarOn * 0.03;
+      // 杀招占槽：记录被替换的蛊虫
+      st._consumed = consumed;
       return st;
     },
 
@@ -144,8 +193,75 @@
       p.damageReduce = st.damageReduce;
       p.costMult = st.costMult;
       p.moonDmgBonus = st.moonDmgBonus;
+      p.pickupRange = st.pickupRange;
+      p.xpMult = st.xpMult;
+      p.controlledBonus = st.controlledBonus;
+      p.regenHp = st.regenHp;
+      p.regenInterval = st.regenInterval;
+      p.dashRadiusBonus = st.dashRadiusBonus;
+      p.dashDmgBonus = st.dashDmgBonus;
+      p.consumedGu = st._consumed || [];
       p.hp = U.clamp(Math.round(p.maxHp * hpRatio), 1, p.maxHp);
       p.essence = U.clamp(esRatio * p.maxEssence, 0, p.maxEssence);
+    },
+
+    /* ---------- 原创杀招 ---------- */
+    getKill: function (id) { return getKill(id); },
+
+    /* 是否已被装备的杀招占用（占用后原蛊不再触发） */
+    suppressed: function (p, id) {
+      this.ensure(p);
+      return (p.consumedGu || []).indexOf(id) >= 0;
+    },
+
+    /* 杀招是否可解锁：主蛊 Lv5 + 辅蛊 Lv3 + 元石/蛊材 */
+    canUnlockKill: function (p, kill) {
+      this.ensure(p);
+      if (p.kills.indexOf(kill.id) >= 0) return false;
+      if ((p.bag[kill.main] || 0) < 5) return false;
+      if ((p.bag[kill.off] || 0) < 3) return false;
+      if ((p.stones || 0) < kill.stones) return false;
+      if ((p.materials || 0) < kill.materials) return false;
+      return true;
+    },
+
+    /* 解锁杀招：消耗元石与蛊材（不消耗蛊虫本身，蛊虫仍可在双槽中保留） */
+    unlockKill: function (p, killId) {
+      this.ensure(p);
+      var k = getKill(killId);
+      if (!k) return { ok: false, reason: '未知杀招' };
+      if (p.kills.indexOf(killId) >= 0) return { ok: false, reason: '该杀招已解锁' };
+      if (!this.canUnlockKill(p, k)) {
+        var miss = [];
+        if ((p.bag[k.main] || 0) < 5) miss.push((FY2.GU_DEFS[k.main] || {}).name + ' Lv.5');
+        if ((p.bag[k.off] || 0) < 3) miss.push((FY2.GU_DEFS[k.off] || {}).name + ' Lv.3');
+        if ((p.stones || 0) < k.stones) miss.push('元石 ' + k.stones);
+        if ((p.materials || 0) < k.materials) miss.push('蛊材 ' + k.materials);
+        return { ok: false, reason: '条件不足：' + miss.join('、') };
+      }
+      p.stones -= k.stones;
+      p.materials -= k.materials;
+      p.kills.push(killId);
+      this.refresh(p);
+      return { ok: true, kill: k };
+    },
+
+    /* 装备/卸下杀招：最多同时装备 2 个 */
+    toggleKill: function (p, killId) {
+      this.ensure(p);
+      var k = getKill(killId);
+      if (!k) return { ok: false, reason: '未知杀招' };
+      if (p.kills.indexOf(killId) < 0) return { ok: false, reason: '尚未解锁该杀招' };
+      var i = p.killEquipped.indexOf(killId);
+      if (i >= 0) {
+        p.killEquipped.splice(i, 1);
+        this.refresh(p);
+        return { ok: true, equipped: false };
+      }
+      if (p.killEquipped.length >= 2) return { ok: false, reason: '最多同时装备 2 个杀招' };
+      p.killEquipped.push(killId);
+      this.refresh(p);
+      return { ok: true, equipped: true };
     },
 
     /* 配方是否满足 */
