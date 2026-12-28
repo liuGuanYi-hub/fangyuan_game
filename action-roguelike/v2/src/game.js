@@ -31,6 +31,64 @@
       return !!(p && p.killEquipped && p.killEquipped.indexOf(killId) >= 0);
     },
 
+    /* ---------- 学堂考核 ---------- */
+    openExamConfirm: function (examId, npc) {
+      if (this.run.cleared['exam:' + examId]) { this.emit('toast', '此项考核已完成'); return; }
+      this.pendingExam = { examId: examId, npc: npc };
+      this.mode = 'exam';
+      this.emit('examConfirm', { examId: examId, npc: npc });
+    },
+
+    cancelExam: function () {
+      this.pendingExam = null;
+      if (this.mode === 'exam') this.mode = 'playing';
+      this.emit('examCancel');
+    },
+
+    startExam: function (examId) {
+      var def = this.room;
+      if (!def || !def.examId) return;
+      var run = this.run;
+      if (run.cleared['exam:' + examId]) { this.emit('toast', '此项考核已完成'); return; }
+      this.pendingExam = null;
+      var ent = this.entities;
+      ent.activeExam = { id: examId, startedAt: this.time, finished: false };
+      this.mode = 'playing';
+      // 月刃考核：刷出石靶与游狼；拳脚演武：刷出石猴
+      if (examId === 'moon_blade') {
+        for (var i = 0; i < 4; i++) this.spawnEnemy('target');
+        for (var j = 0; j < 2; j++) this.spawnEnemy('wolf');
+      } else if (examId === 'fist_ring') {
+        this.spawnEnemy('monkey');
+        this.spawnEnemy('monkey');
+      } else {
+        this.entities.waves = [[{ type: 'target', count: 3 }]];
+        this.startNextWave();
+      }
+      this.emit('examStart', { examId: examId });
+    },
+
+    finishExam: function (exam) {
+      if (exam.finished) return;
+      exam.finished = true;
+      var run = this.run, p = run.player;
+      var timeUsed = this.time - exam.startedAt;
+      // 评级：用时越短奖励越高
+      var grade = timeUsed <= 18 ? '甲' : timeUsed <= 35 ? '乙' : '丙';
+      var rewardStones = grade === '甲' ? 25 : grade === '乙' ? 15 : 10;
+      if (exam.id === 'moon_blade') rewardStones = grade === '甲' ? 10 : grade === '乙' ? 7 : 5;
+      if (exam.id === 'fist_ring') rewardStones = grade === '甲' ? 20 : grade === '乙' ? 14 : 10;
+      if (!run.cleared['exam:' + exam.id]) {
+        run.cleared['exam:' + exam.id] = true;
+        p.stones += rewardStones;
+        this.addXp(grade === '甲' ? 60 : grade === '乙' ? 40 : 25);
+        run.examResults = run.examResults || {};
+        run.examResults[exam.id] = grade;
+      }
+      this.emit('examEnd', { examId: exam.id, grade: grade, time: timeUsed, stones: rewardStones });
+      this.entities.portal.open = this.checkPortalOpen();
+    },
+
     /* ---------- 局与开局 ---------- */
     newRun: function (mode) {
       mode = mode || 'origin';
@@ -188,7 +246,17 @@
 
     /* ---------- 房间生命周期 ---------- */
     roomDef: function (id) {
-      return FY2.ACT1.rooms[id];
+      return (FY2.roomById ? FY2.roomById(id) : null) || (FY2.ACT1.rooms[id]) || ((FY2.ACT2 && FY2.ACT2.rooms[id]) || null);
+    },
+
+    currentAct: function () {
+      return this.room ? (this.room.act || 1) : 1;
+    },
+
+    /* 房间地图序列（HUD 显示） */
+    actMap: function () {
+      var act = this.currentAct();
+      return (FY2.ACT_MAP && FY2.ACT_MAP[act]) || [];
     },
 
     enterRoom: function (roomId) {
@@ -197,6 +265,7 @@
       var def = this.roomDef(roomId);
       if (!def) return;
       run.roomId = roomId;
+      if (def.act) run.actId = def.act;
       this.room = def;
       this.time = 0;
 
@@ -208,8 +277,14 @@
         spawnQueue: [],
         spawnTimer: 0,
         roomCleared: false,
-        clearedRewardGiven: false
+        clearedRewardGiven: false,
+        nonLethal: !!def.nonLethal,
+        activeExam: null,
+        encounter: null
       };
+
+      // 存档节点：进入带 checkpoint 的房间或初始安全房时建立检查点
+      if (def.checkpoint && run.player.aptitude) this.saveCheckpoint();
 
       // 首次进入：记录 visited、执行 onEnter
       if (run.visited.indexOf(roomId) < 0) run.visited.push(roomId);
@@ -223,9 +298,10 @@
       run.player.x = sp[0]; run.player.y = sp[1];
       run.player.vx = 0; run.player.vy = 0;
       run.player.facing = 0; run.player.invuln = 0.6;
+      run.player.dashTimer = 0; run.player.dashCd = 0;
 
       // 已清场房间直接开门（重复进入不重复结算）
-      var isCombat = def.type === 'combat' || def.type === 'boss' || def.type === 'elite';
+      var isCombat = def.type === 'combat' || def.type === 'boss' || def.type === 'elite' || def.type === 'duel';
       if (isCombat && run.cleared[roomId]) {
         this.entities.roomCleared = true;
         this.entities.portal.open = true;
@@ -239,18 +315,47 @@
       this.mode = 'playing';
       this.emit('roomEnter', def);
 
-      // 剧情房首次进入自动播放开场对话
-      if (def.intro && def.intro.length && !run.cleared['intro:' + roomId]) {
+      // 奇遇房：按种子从奇遇池抽取并展示选项（在 mode/emit 之后启动对话，避免被覆盖）
+      if (def.type === 'encounter' && !run.cleared['encounter:' + roomId]) {
+        run.cleared['encounter:' + roomId] = true;
+        var enc = this.rollEncounter();
+        this.entities.encounter = enc;
+        def.encounterId = enc.id;
+        var encLines = enc.lines || [{ who: '旁白', text: enc.name }];
+        var self2 = this;
+        this.startDialogue(encLines, function () { self2.openChoices({ name: enc.name }, enc.choices); });
+      } else if (def.type === 'encounter') {
+        // 重进奇遇房：不再对话/选择，出口直接开放
+        this.entities.portal.open = this.checkPortalOpen();
+      }
+
+      // 剧情房首次进入自动播放开场对话（奇遇房已由上面的 encounter 对话接管）
+      if (def.type !== 'encounter' && def.intro && def.intro.length && !run.cleared['intro:' + roomId]) {
         run.cleared['intro:' + roomId] = true;
         this.startDialogue(def.intro, null);
       }
     },
 
+    /* 从奇遇池按种子抽取一个（避免与上次重复） */
+    rollEncounter: function () {
+      var pool = FY2.ENCOUNTERS || [];
+      if (!pool.length) return null;
+      var run = this.run;
+      var idx = U.randInt(run, pool.length);
+      var enc = pool[idx];
+      // 去重只针对同一房间/局内连续出现；用 run 内部游标实现，不影响纯函数式重放
+      run._lastEncounter = enc.id;
+      return enc;
+    },
+
     checkPortalOpen: function () {
       var def = this.room;
       if (!def) return false;
-      if (def.type === 'combat' || def.type === 'boss' || def.type === 'elite') {
+      if (def.type === 'combat' || def.type === 'boss' || def.type === 'elite' || def.type === 'duel') {
         return this.entities.roomCleared;
+      }
+      if (def.type === 'exam') {
+        return !!this.run.cleared['exam:' + def.examId];
       }
       var flags = def.portalFlags || [];
       for (var i = 0; i < flags.length; i++) {
@@ -308,13 +413,15 @@
       ent.portal.open = true;
       if (!run.cleared[def.id]) {
         run.cleared[def.id] = true;
-        if (def.reward) {
+        if (def.reward && !ent.duelLost) {
           if (def.reward.xp) this.addXp(def.reward.xp);
           if (def.reward.stones) run.player.stones += def.reward.stones;
           if (def.reward.materials) run.player.materials += def.reward.materials;
         }
         this.emit('roomCleared', def);
       }
+      // 考核房奖励/记录
+      if (ent.activeExam) this.finishExam(ent.activeExam);
     },
 
     /* ---------- 玩家动作 ---------- */
@@ -494,6 +601,18 @@
       if (dmg > 0) p.hp -= dmg;
       p.invuln = 0.65;
       FY2.Audio.hurt();
+      // 非致命切磋/考核：气血归零时判负（不死亡、不触发重生），回满气血并结束切磋
+      if (p.hp <= 0 && this.entities && this.entities.nonLethal) {
+        p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
+        this.emit('toast', '点到为止 · 切磋落败');
+        if (this.room && this.room.type === 'duel') {
+          this.entities.duelLost = true;
+          this.entities.enemies = [];
+          this.entities.spawnQueue = [];
+          this.clearRoom();
+        }
+        return;
+      }
       if (p.hp <= 0) {
         if ((p.cicadaCharge || 0) >= 100 && this.run.rebirths < 2) {
           this.tryCicada();
@@ -682,8 +801,20 @@
         else if (ef.type === 'heal') p.hp = Math.min(p.maxHp, p.hp + ef.amount);
         else if (ef.type === 'essence') p.essence = Math.min(p.maxEssence, p.essence + ef.amount);
         else if (ef.type === 'xp') this.addXp(ef.amount);
+        else if (ef.type === 'event') this.resolveEvent(ef.id);
       }
       if (this.entities) this.entities.portal.open = this.checkPortalOpen();
+    },
+
+    /* 解石等随机事件：按种子掷骰并应用结果，界面提示 */
+    resolveEvent: function (eventId) {
+      var ev = FY2.EVENTS && FY2.EVENTS[eventId];
+      if (!ev) return;
+      var res = ev.roll(this.run, U);
+      if (res.effects) this.applyEffects(res.effects);
+      this.lastEventResult = res.text;
+      this.emit('eventResult', { id: eventId, text: res.text });
+      this.emit('toast', res.text);
     },
 
     condOk: function (cond) {
@@ -710,11 +841,16 @@
       if (this.entities.portal.open && U.dist(p.x, p.y, this.entities.portal.x, this.entities.portal.y) < 70) {
         var exit = this.pickExit(def);
         if (exit) {
-          if (exit.to === run.roomId) { this.emit('toast', '第一幕已完成，敬请期待后续'); return; }
+          if (exit.to === run.roomId) {
+            var msg = run.flags.act2Done ? '第二幕已完成，敬请期待第三幕' : '本幕已完成，敬请期待后续';
+            this.emit('toast', msg);
+            return;
+          }
           this.saveCheckpoint();
           FY2.Audio.portal();
           this.emit('portal');
           this.enterRoom(exit.to);
+          // 进入后若为新存档节点会再存一次；否则保留进入前的检查点状态
           this.saveCheckpoint();
         }
         return;
@@ -737,6 +873,17 @@
             this.openForge();
             return;
           }
+          if (n.kind === 'exam') {
+            var linesE = (n.lines || []).slice();
+            var selfE = this;
+            if (linesE.length) this.startDialogue(linesE, function () { selfE.openExamConfirm(n.examId, n); });
+            else this.openExamConfirm(n.examId, n);
+            return;
+          }
+          if (n.kind === 'shop') {
+            this.openShop(n);
+            return;
+          }
           var lines = (n.lines || []).slice();
           if (!lines.length && n.choices && n.choices.length) {
             var avail = n.choices.filter(function (c) {
@@ -757,6 +904,33 @@
         }
       }
       this.emit('toast', '附近没有可交互的对象');
+    },
+
+    /* ---------- 商队商店 ---------- */
+    openShop: function (npc) {
+      this.shopNpc = npc;
+      this.mode = 'shop';
+      this.emit('shopOpen', { npc: npc, items: npc.shopItems || [], shopId: npc.id });
+    },
+
+    buyShopItem: function (shopNpcId, itemId) {
+      var def = this.room;
+      var npc = null;
+      (def.npcs || []).forEach(function (n) { if (n.id === shopNpcId) npc = n; });
+      if (!npc) return { ok: false, reason: '找不到商人' };
+      var item = null;
+      (npc.shopItems || []).forEach(function (it) { if (it.id === itemId) item = it; });
+      if (!item) return { ok: false, reason: '找不到商品' };
+      if ((this.run.player.stones || 0) < item.cost) return { ok: false, reason: '元石不足' };
+      this.run.player.stones -= item.cost;
+      this.applyEffects(item.effects || []);
+      return { ok: true, item: item };
+    },
+
+    closeShop: function () {
+      if (this.mode !== 'shop') return;
+      this.mode = 'playing';
+      this.emit('shopClose');
     },
 
     openChoices: function (npc, choices) {
@@ -1199,9 +1373,13 @@
           this.spawnEnemy(ent.spawnQueue.shift());
           ent.spawnTimer = 0.5;
         }
-      } else if (ent.enemies.length === 0 && !ent.roomCleared && def.waves) {
-        if (ent.waveIndex < def.waves.length - 1) this.startNextWave();
-        else this.clearRoom();
+      } else if (ent.enemies.length === 0 && !ent.roomCleared) {
+        if (def.type === 'exam') {
+          if (ent.activeExam && !ent.activeExam.finished) this.clearRoom();
+        } else if (def.waves) {
+          if (ent.waveIndex < def.waves.length - 1) this.startNextWave();
+          else this.clearRoom();
+        }
       }
 
       // 投射物
@@ -1270,11 +1448,41 @@
         var en = ent.enemies[n];
         if (en.hitFlash > 0) en.hitFlash -= dt;
         if (en.shield > 0) en.shield = Math.max(0, en.shield - dt * 2);
+        if (en.def.ai === 'static') continue; // 石靶：不移动、不攻击
         var dx = p.x - en.x, dy = p.y - en.y;
         var d = Math.hypot(dx, dy) || 1;
         var nx = dx / d, ny = dy / d;
         var ai = en.def.ai;
-        if (ai === 'charge' || ai === 'boss') {
+        if (ai === 'ranged' || ai === 'ranged_elite') {
+          // 同窗/方正：远程射击 + 保持距离
+          if (!en.shootTimer) en.shootTimer = 1 + U.nextRand(run) * 1.2;
+          en.shootTimer -= dt;
+          if (d > 210) { en.x += nx * en.speed * dt; en.y += ny * en.speed * dt; }
+          else if (d < 130) { en.x -= nx * en.speed * 0.7 * dt; en.y -= ny * en.speed * 0.7 * dt; }
+          if (en.shootTimer <= 0 && d < 520) {
+            en.shootTimer = en.def.shootCd || 1.6;
+            ent.enemyProjectiles.push({ x: en.x, y: en.y, vx: nx * (en.def.projectileSpeed || 260), vy: ny * (en.def.projectileSpeed || 260), r: 6, dmg: en.def.projectileDmg || 10, life: 2.4, color: '#c9a66b' });
+          }
+          if (ai === 'ranged_elite') {
+            // 方正：周期性蓄力冲锋
+            en.aiTimer -= dt;
+            if (en.aiTimer <= 0 && en.chargeState === 0) {
+              en.chargeState = 1; en.chargeTimer = en.def.chargeWindup || 0.6;
+              en.chargeVx = nx; en.chargeVy = ny; en.aiTimer = en.def.chargeCd || 4.5;
+            }
+            if (en.chargeState === 1) {
+              en.chargeTimer -= dt;
+              if (en.chargeTimer <= 0) {
+                en.chargeState = 2; en.chargeTimer = 0.45;
+                en.chargeVx *= en.def.chargeSpeed || 420; en.chargeVy *= en.def.chargeSpeed || 420;
+              }
+            } else if (en.chargeState === 2) {
+              en.x += en.chargeVx * dt; en.y += en.chargeVy * dt;
+              en.chargeTimer -= dt;
+              if (en.chargeTimer <= 0) en.chargeState = 0;
+            }
+          }
+        } else if (ai === 'charge' || ai === 'boss') {
           if (en.chargeState === 0) {
             en.aiTimer -= dt;
             if (en.aiTimer <= 0) {

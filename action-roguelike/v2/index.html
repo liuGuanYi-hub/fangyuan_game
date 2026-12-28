@@ -43,6 +43,7 @@
           <div class="room-title" id="ui-room-title">重生 · 青茅山月夜</div>
           <div class="room-obj" id="ui-room-obj">走进传送门继续</div>
           <div class="wave-pill" id="ui-wave">第一幕</div>
+          <div class="room-map" id="ui-room-map"></div>
         </div>
 
         <div class="hud-right">
@@ -245,6 +246,28 @@
       </div>
     </div>
 
+    <!-- 考核确认 -->
+    <div class="overlay hidden" id="screen-exam">
+      <div class="panel">
+        <div class="title-seal" id="exam-seal">学堂考核</div>
+        <h2 class="game-title" style="font-size:28px;" id="exam-title">开始考核？</h2>
+        <p class="game-subtitle" id="exam-desc"></p>
+        <button class="primary-btn" id="btn-exam-start">开始考核</button>
+        <button class="secondary-btn" id="btn-exam-cancel">稍后再来</button>
+      </div>
+    </div>
+
+    <!-- 商队商店 -->
+    <div class="overlay hidden" id="screen-shop">
+      <div class="panel wide">
+        <div class="title-seal">蛤蟆商队</div>
+        <h2 class="game-title" style="font-size:26px;" id="shop-title">商心慈的货摊</h2>
+        <div class="shop-res" id="shop-res"></div>
+        <div class="shop-list" id="shop-list"></div>
+        <button class="primary-btn" id="btn-shop-close">离开货摊</button>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast"></div>
   </div>
@@ -252,6 +275,7 @@
   <script src="data/gu.js"></script>
   <script src="data/enemies.js"></script>
   <script src="data/rooms.js"></script>
+  <script src="data/act2.js"></script>
   <script src="src/util.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/save.js"></script>

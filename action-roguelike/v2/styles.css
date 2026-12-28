@@ -45,6 +45,20 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
 .hud-center { text-align: center; flex: 1 1 200px; min-width: 180px; }
 .room-title { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.06em; color: var(--gold-bright); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
 .room-obj { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.room-map { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; }
+.rm-node { font-size: 10px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(201, 166, 107, 0.18); color: var(--text-muted); background: rgba(10, 16, 20, 0.55); white-space: nowrap; }
+.rm-node.visited { color: var(--gold); border-color: rgba(201, 166, 107, 0.4); }
+.rm-node.current { color: #101719; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.rm-node.done { color: var(--jade); border-color: rgba(99, 182, 166, 0.45); }
+.shop-res { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+.shop-res b { color: var(--gold-bright); }
+.shop-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; text-align: left; }
+.shop-card { border: 1px solid var(--border-ink); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.shop-card .sc-name { font-family: var(--font-display); font-size: 16px; color: var(--gold-bright); }
+.shop-card .sc-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.shop-card .sc-cost { font-size: 12px; color: var(--gold); }
+.shop-card .sc-btn { align-self: flex-start; }
+.shop-card .sc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .wave-pill { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--gold); border: 1px solid var(--border-ink); border-radius: 999px; padding: 2px 12px; background: rgba(10, 16, 20, 0.6); }
 
 .hud-right { display: flex; gap: 8px; pointer-events: auto; }

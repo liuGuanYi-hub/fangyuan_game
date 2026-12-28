@@ -357,7 +357,8 @@
         onEnter: [{ type: 'flag', key: 'act1Done', value: true }],
         npcs: [],
         portalFlags: ['act1Done'],
-        exits: [{ to: 'act_end', label: '第一幕已完成' }]
+        checkpoint: true,
+        exits: [{ to: 'school_gate', label: '下一幕 · 学堂争锋' }]
       }
     }
   };

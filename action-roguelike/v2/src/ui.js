@@ -15,7 +15,7 @@
     hideAllOverlays: function () {
       ['screen-archive', 'screen-settings', 'screen-kaiqiao', 'screen-dialogue', 'screen-choices',
         'screen-refine', 'screen-pause', 'screen-dead', 'screen-end', 'screen-title',
-        'screen-build', 'screen-forge'].forEach(function (id) {
+        'screen-build', 'screen-forge', 'screen-exam', 'screen-shop'].forEach(function (id) {
           UI.hide(id);
         });
     },
@@ -79,6 +79,16 @@
       bind('btn-forge-close-2', function () { G.closeForge(); });
       bind('btn-forge-build', function () { G.closeForge(); G.openBuild(); });
 
+      // 考核 / 商店按钮
+      bind('btn-exam-start', function () {
+        var exam = G.pendingExam || self.pendingExam;
+        self.hide('screen-exam');
+        self.pendingExam = null;
+        if (exam) { G.startExam(exam.examId); self.refreshHud(true); }
+      });
+      bind('btn-exam-cancel', function () { self.hide('screen-exam'); self.pendingExam = null; G.cancelExam(); });
+      bind('btn-shop-close', function () { G.closeShop(); });
+
       // 键盘事件（对话/选择中空格也可推进）
       root.addEventListener('keydown', function (e) {
         if (e.key === ' ' && G.mode === 'dialogue') { e.preventDefault(); G.advanceDialogue(); }
@@ -99,6 +109,19 @@
       G.on('buildClose', function () { self.hide('screen-build'); self.swapPick = null; });
       G.on('forgeOpen', function () { self.showForge(); });
       G.on('forgeClose', function () { self.hide('screen-forge'); });
+      G.on('killsChanged', function () {});
+      G.on('examStart', function (d) { self.toast('考核开始：' + d.examId); });
+      G.on('examEnd', function (d) {
+        self.toast('考核完成：评级 ' + d.grade + '，获得 ' + d.stones + ' 元石');
+      });
+      G.on('examConfirm', function (d) { self.showExamConfirm(d); });
+      G.on('examCancel', function () { self.hide('screen-exam'); self.pendingExam = null; });
+      G.on('shopOpen', function (d) { self.showShop(d.npc); });
+      G.on('shopClose', function () { self.hide('screen-shop'); });
+      G.on('eventResult', function (d) {
+        var res = $('event-result');
+        if (res) { res.textContent = d.text; res.classList.remove('hidden'); }
+      });
       G.on('buildChanged', function () {
         if (G.mode === 'build') self.showBuild();
         else if (G.mode === 'forge') self.showForge();
@@ -479,8 +502,52 @@
       this.show('screen-forge');
     },
 
-    /* ---------- 开窍 ---------- */
-    showKaiqiao: function (ap) {
+    /* ---------- 学堂考核确认 ---------- */
+    showExamConfirm: function (d) {
+      var def = G.room;
+      this.pendingExam = d;
+      G.mode = 'exam';
+      var titles = { moon_blade: '月刃考核', fist_ring: '拳脚演武' };
+      var descs = {
+        moon_blade: '限时清除 4 个石靶与 2 头电狼。用时越短评级越高：18 秒内甲等（10 元石）、35 秒内乙等（7 元石）、否则丙等（5 元石）。',
+        fist_ring: '击败 2 只石猴。18 秒内甲等（20 元石）、35 秒内乙等（14 元石）、否则丙等（10 元石）。'
+      };
+      $('exam-seal').textContent = '学堂考核';
+      $('exam-title').textContent = (titles[d.examId] || '学堂考核') + ' · 开始？';
+      $('exam-desc').textContent = descs[d.examId] || '考核期间无法离开，完成可得评级奖励。';
+      this.show('screen-exam');
+    },
+
+    /* ---------- 商队商店 ---------- */
+    showShop: function (npc) {
+      var self = this;
+      var p = G.run.player;
+      $('shop-title').textContent = (npc.name || '商人') + '的货摊';
+      $('shop-res').innerHTML = '<span>元石 <b>' + (p.stones || 0) + '</b></span><span>蛊材 <b>' + (p.materials || 0) + '</b></span>';
+      var list = $('shop-list');
+      list.innerHTML = '';
+      (npc.shopItems || []).forEach(function (item) {
+        var can = (p.stones || 0) >= item.cost;
+        var card = document.createElement('div');
+        card.className = 'shop-card';
+        card.dataset.item = item.id;
+        card.innerHTML = '<div class="sc-name">' + item.label + '</div><div class="sc-desc">' + (item.desc || '') + '</div>' +
+          '<div class="sc-cost">价格：' + item.cost + ' 元石</div>' +
+          '<button type="button" class="primary-btn small sc-btn" ' + (can ? '' : 'disabled') + '>购买</button>';
+        var btn = card.querySelector('.sc-btn');
+        if (btn) btn.addEventListener('click', function () {
+          var res = G.buyShopItem(npc.id, item.id);
+          if (!res.ok) self.toast(res.reason || '购买失败');
+          else self.toast('购得：' + item.label);
+          self.showShop(npc);
+          self.refreshHud(true);
+        });
+        list.appendChild(card);
+      });
+      this.show('screen-shop');
+    },
+
+    /* ---------- 开窍 ---------- */    showKaiqiao: function (ap) {
       $('kq-name').textContent = ap.name;
       $('kq-desc').textContent = '元海开窍，真元比例 ' + ap.ratio + '%（' + U.ratioText(ap.ratio) + '）。';
       $('kq-note').textContent = '希望蛊入体，元海如镜……';
@@ -531,7 +598,27 @@
       $('ui-rebirths').textContent = run.rebirths;
       $('ui-room-title').textContent = def.title;
       $('ui-room-obj').textContent = this.objectiveText(def);
-      $('ui-wave').textContent = '第一幕 · 魔性不改';
+      var actNo = (G.currentAct ? G.currentAct() : (def.act || 1));
+      $('ui-wave').textContent = (actNo === 2 ? '第二幕 · 学堂争锋' : '第一幕 · 魔性不改');
+      // 房间地图
+      var mapEl = $('ui-room-map');
+      if (mapEl) {
+        var seq = G.actMap ? G.actMap() : [];
+        if (!seq.length) { mapEl.innerHTML = ''; }
+        else {
+          mapEl.innerHTML = '';
+          seq.forEach(function (node) {
+            var span = document.createElement('span');
+            var visited = run.visited.indexOf(node.id) >= 0;
+            var current = node.id === run.roomId;
+            var done = !!run.cleared[node.id];
+            span.className = 'rm-node' + (current ? ' current' : done ? ' done' : visited ? ' visited' : '');
+            span.textContent = node.label;
+            span.dataset.room = node.id;
+            mapEl.appendChild(span);
+          });
+        }
+      }
       // M2 构筑摘要
       if ($('ui-essence-regen')) $('ui-essence-regen').textContent = (p.essenceRegen || 0).toFixed(1);
       if ($('ui-damage-reduce')) $('ui-damage-reduce').textContent = Math.round((p.damageReduce || 0) * 100) + '%';
@@ -591,14 +678,23 @@
     objectiveText: function (def) {
       if (!G.entities) return '';
       var ent = G.entities;
+      if (def.type === 'exam') {
+        if (ent.activeExam && !ent.activeExam.finished) return '考核进行中：清除目标';
+        if (G.run.cleared['exam:' + def.examId]) {
+          var res = G.run.examResults && G.run.examResults[def.examId];
+          return '考核已完成' + (res ? '（评级 ' + res + '）' : '');
+        }
+        return '与 ' + (def.npcs && def.npcs[0] ? def.npcs[0].name : '考核官') + ' 交互开始考核（F）';
+      }
       if (ent.roomCleared) {
         var exit = G.pickExit(def);
         return exit ? '出口已开启：' + (exit.label || '继续') : '';
       }
-      if (def.type === 'combat' || def.type === 'boss') {
+      if (def.type === 'combat' || def.type === 'boss' || def.type === 'elite' || def.type === 'duel') {
         var left = ent.enemies.length + ent.spawnQueue.length;
         return (def.objective || '清除敌人') + '（剩余 ' + left + '）';
       }
+      if (def.type === 'shop') return '与商队交易，或前往紫金石摊';
       if (def.npcs && def.npcs.length) return '与 ' + def.npcs[0].name + ' 交互（F）';
       return '探索房间';
     },

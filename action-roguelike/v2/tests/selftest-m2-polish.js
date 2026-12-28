@@ -8,7 +8,7 @@ const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const files = [
-  'data/gu.js', 'data/enemies.js', 'data/rooms.js',
+  'data/gu.js', 'data/enemies.js', 'data/rooms.js', 'data/act2.js',
   'src/util.js', 'src/audio.js', 'src/save.js', 'src/build.js', 'src/game.js'
 ];
 const store = {};
