@@ -9,7 +9,7 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const files = [
   'data/gu.js', 'data/enemies.js', 'data/rooms.js',
-  'src/util.js', 'src/audio.js', 'src/save.js', 'src/game.js'
+  'src/util.js', 'src/audio.js', 'src/save.js', 'src/build.js', 'src/game.js'
 ];
 
 // 最小 localStorage 桩

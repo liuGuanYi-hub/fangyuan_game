@@ -67,18 +67,25 @@
       var projs = G.entities.projectiles;
       for (var k = 0; k < projs.length; k++) {
         var pr = projs[k];
+        var pcol = '#9ef7e2', pglow = '#63b6a6';
+        if (pr.kind === 'blood') { pcol = '#ff7d8a'; pglow = '#bd494b'; }
+        else if (pr.kind === 'bloodmoon') { pcol = '#ff9aa8'; pglow = '#bd494b'; }
         ctx.save();
-        ctx.fillStyle = '#9ef7e2';
-        ctx.shadowColor = '#63b6a6'; ctx.shadowBlur = 14;
+        ctx.fillStyle = pcol;
+        ctx.shadowColor = pglow; ctx.shadowBlur = 14;
         ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill();
+        if (pr.kind === 'bloodmoon') {
+          ctx.strokeStyle = 'rgba(232,223,199,0.5)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r + 4, 0, Math.PI * 2); ctx.stroke();
+        }
         ctx.restore();
       }
       var eprojs = G.entities.enemyProjectiles;
       for (var m = 0; m < eprojs.length; m++) {
         var ep = eprojs[m];
         ctx.save();
-        ctx.fillStyle = '#8cc8e8';
-        ctx.shadowColor = '#8cc8e8'; ctx.shadowBlur = 12;
+        ctx.fillStyle = ep.color || '#8cc8e8';
+        ctx.shadowColor = ep.color || '#8cc8e8'; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
@@ -166,9 +173,10 @@
     drawRoomFloor: function (ctx, def) {
       var map = def.map;
       ctx.save();
+      var floorTint = { combat: 'rgba(26,44,44,0.92)', boss: 'rgba(44,30,30,0.92)', rest: 'rgba(36,40,30,0.92)', event: 'rgba(34,32,42,0.92)' }[def.type] || null;
       if (map.shape === 'circle') {
         var g = ctx.createRadialGradient(0, 0, 80, 0, 0, map.r);
-        g.addColorStop(0, 'rgba(30,48,52,0.9)');
+        g.addColorStop(0, floorTint || 'rgba(30,48,52,0.9)');
         g.addColorStop(1, 'rgba(12,20,24,0.95)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(0, 0, map.r, 0, Math.PI * 2); ctx.fill();
@@ -178,7 +186,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
       } else {
-        ctx.fillStyle = 'rgba(22,34,38,0.92)';
+        ctx.fillStyle = floorTint || 'rgba(22,34,38,0.92)';
         ctx.fillRect(-map.w, -map.h, map.w * 2, map.h * 2);
         ctx.strokeStyle = 'rgba(201,166,107,0.35)';
         ctx.lineWidth = 3;
@@ -252,11 +260,29 @@
 
     drawEnemy: function (ctx, e) {
       ctx.save();
+      // 石猴 / 石猴王：蓄力落点预警圈
+      if (e.leapState === 1) {
+        var lr = (e.def.leapRadius || 70);
+        ctx.save();
+        ctx.fillStyle = 'rgba(189,73,75,0.16)';
+        ctx.strokeStyle = 'rgba(189,73,75,0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(e.leapTargetX, e.leapTargetY, lr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
       ctx.shadowColor = e.color; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.fillStyle = '#101719';
+      // 阶段护盾环
+      if (e.shield > 0) {
+        ctx.strokeStyle = 'rgba(201,166,107,0.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI * 2); ctx.stroke();
+      }
+      var nameColor = e.def.ai === 'boss' || e.def.ai === 'monkey_king' ? '#e8dfc7' : '#101719';
+      ctx.fillStyle = (e.def.ai === 'boss' || e.def.ai === 'monkey_king') ? '#101719' : nameColor;
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(e.def.name.charAt(0), e.x, e.y + 1);
@@ -268,6 +294,13 @@
         ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w, 4);
         ctx.fillStyle = '#bd494b';
         ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w * Math.max(0, e.hp / e.maxHp), 4);
+      }
+      // Boss / 石猴王阶段标识
+      if ((e.def.ai === 'boss' || e.def.ai === 'monkey_king') && e.phase > 0) {
+        ctx.fillStyle = e.phase >= 2 ? '#ff8e9b' : '#ffd966';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(e.phase >= 2 ? '狂暴' : '二阶段', e.x, e.y - e.r - 20);
       }
       // 冲锋预警
       if (e.chargeState === 1) {

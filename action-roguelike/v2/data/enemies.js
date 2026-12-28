@@ -1,4 +1,4 @@
-/* 蛊真人：春秋重来 2.0 — 敌人定义（第一幕）
+/* 蛊真人：春秋重来 2.0 — 敌人定义（第一幕 + M2 扩展）
  * 通过全局 FY2.ENEMY_DEFS 暴露。
  */
 (function (root) {
@@ -16,6 +16,34 @@
       xp: 12,
       color: '#5a8fb8',
       ai: 'chase'
+    },
+    boar: {
+      id: 'boar',
+      name: '野猪',
+      hp: 58,
+      speed: 135,
+      dmg: 14,
+      radius: 18,
+      xp: 18,
+      color: '#8a6a4a',
+      ai: 'charge',
+      chargeCd: 2.4,
+      chargeWindup: 0.45,
+      chargeSpeed: 470
+    },
+    monkey: {
+      id: 'monkey',
+      name: '石猴',
+      hp: 46,
+      speed: 128,
+      dmg: 15,
+      radius: 16,
+      xp: 16,
+      color: '#9aa59f',
+      ai: 'leap',
+      leapCd: 2.8,
+      leapWindup: 0.55,
+      leapRadius: 70
     },
     elite_wolf: {
       id: 'elite_wolf',
@@ -45,6 +73,22 @@
       chargeWindup: 0.6,
       chargeSpeed: 420,
       ringCd: 4.2
+    },
+    monkey_king: {
+      id: 'monkey_king',
+      name: '石猴王',
+      hp: 460,
+      speed: 120,
+      dmg: 24,
+      radius: 32,
+      xp: 140,
+      color: '#c7c2b4',
+      ai: 'monkey_king',
+      leapCd: 2.6,
+      leapWindup: 0.6,
+      leapRadius: 95,
+      rockCd: 2.4,
+      rockSpeed: 300
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

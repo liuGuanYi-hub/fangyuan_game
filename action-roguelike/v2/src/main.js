@@ -27,8 +27,16 @@
         if (k === 'e' || k === 'q') G.tryCicada();
         if (k === 'f') G.interact();
         if (k === 'p' || k === 'escape') FY2.UI.togglePause();
+        if (k === 'b') G.openBuild();
+        if (k === 'g') G.openForge();
       } else if (G.mode === 'paused') {
         if (k === 'p' || k === 'escape') FY2.UI.togglePause();
+        if (k === 'b') G.openBuild();
+      } else if (G.mode === 'build') {
+        if (k === 'escape' || k === 'b') G.closeBuild();
+        if (k === 'g') G.openForge();
+      } else if (G.mode === 'forge') {
+        if (k === 'escape' || k === 'g') G.closeForge();
       }
       G.setKey(k, true);
     });

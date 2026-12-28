@@ -93,6 +93,13 @@
                 desc: '减少真元消耗、加快恢复，需另寻攻伐蛊虫。',
                 once: true,
                 effects: [{ type: 'gu', id: 'liquor' }, { type: 'flag', key: 'guChosen', value: 'liquor' }]
+              },
+              {
+                id: 'pick_xiaoguang',
+                label: '小光蛊（月道辅材）',
+                desc: '增幅月刃威力，可与月光蛊合炼二转月芒蛊。',
+                once: true,
+                effects: [{ type: 'gu', id: 'xiaoguang' }, { type: 'flag', key: 'guChosen', value: 'xiaoguang' }]
               }
             ]
           }
@@ -145,6 +152,18 @@
                   { type: 'stones', amount: 20 },
                   { type: 'flag', key: 'tavernDone', value: 'save' }
                 ]
+              },
+              {
+                id: 'buy_xueqi',
+                label: '以血换蛊 · 血气蛊',
+                desc: '花费 15 元石，从游方蛊师处换得血气蛊（血道，可合炼血月蛊）。',
+                cond: { stonesAtLeast: 15 },
+                once: true,
+                effects: [
+                  { type: 'stones', amount: -15 },
+                  { type: 'gu', id: 'xueqi' },
+                  { type: 'flag', key: 'tavernDone', value: 'xueqi' }
+                ]
               }
             ]
           }
@@ -164,7 +183,7 @@
         spawn: { x: 0, y: 320 },
         portal: { x: 0, y: -430 },
         waves: [
-          [{ type: 'wolf', count: 4 }],
+          [{ type: 'wolf', count: 3 }, { type: 'boar', count: 1 }],
           [{ type: 'wolf', count: 5 }]
         ],
         reward: { xp: 70, stones: 15, materials: 2 },
@@ -238,15 +257,69 @@
           {
             id: 'rest_fire',
             name: '篝火',
-            x: 0, y: -120,
+            x: -110, y: -120,
             label: '调息',
             lines: [
               { who: '方源', text: '伤势已复，真元已满。石门后的守门之兽，该去会一会了。' }
             ]
+          },
+          {
+            id: 'forge_cauldron',
+            name: '合炼鼎',
+            x: 110, y: -120,
+            kind: 'forge',
+            label: '合炼',
+            lines: []
+          },
+          {
+            id: 'monkey_cave',
+            name: '石猴洞',
+            x: 0, y: -250,
+            label: '探索',
+            lines: [
+              { who: '旁白', text: '洞口乱石嶙峋，隐约传来石猴的啼叫与碎石声。洞中似有遗落的蛊材。' }
+            ],
+            choices: [
+              {
+                id: 'enter_monkey_cave',
+                label: '深入石猴洞 · 挑战石猴王',
+                desc: '可选精英战：石猴王多阶段跳砸、投石与护盾，胜则获得额外蛊材与元石。',
+                once: true,
+                effects: [{ type: 'flag', key: 'restPath', value: 'stone_cave' }, { type: 'flag', key: 'monkeyCaveDone', value: true }]
+              },
+              {
+                id: 'skip_monkey_cave',
+                label: '不节外生枝 · 直接去初炼考核',
+                desc: '保留状态，前往石门挑战雷冠头狼。',
+                once: true,
+                effects: [{ type: 'flag', key: 'restPath', value: 'trial' }]
+              }
+            ]
           }
         ],
         portalFlags: ['rested'],
-        exits: [{ to: 'trial', label: '返回石门 · 初炼考核' }]
+        exits: [{
+          toByFlag: { flag: 'restPath', default: 'trial' },
+          labels: { trial: '返回石门 · 初炼考核', stone_cave: '进入石猴洞 · 石猴王' }
+        }]
+      },
+
+      /* ---------- 7.5 石猴洞（可选精英房） ---------- */
+      stone_cave: {
+        id: 'stone_cave',
+        act: 1,
+        type: 'boss',
+        title: '石猴洞 · 石猴王',
+        objective: '击败石猴王，取得洞中蛊材',
+        map: { shape: 'circle', r: 480 },
+        spawn: { x: 0, y: 300 },
+        portal: { x: 0, y: -400 },
+        waves: [
+          [{ type: 'monkey', count: 2 }, { type: 'boar', count: 1 }],
+          [{ type: 'monkey_king', count: 1 }]
+        ],
+        reward: { xp: 120, stones: 35, materials: 5 },
+        exits: [{ to: 'trial', label: '前往石门 · 初炼考核' }]
       },
 
       /* ---------- 8. 初炼考核（Boss 战斗房） ---------- */

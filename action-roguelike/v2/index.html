@@ -32,6 +32,11 @@
             <div class="bar-track thin"><div class="bar-fill bar-xp" id="ui-xp-bar"></div></div>
           </div>
           <div class="res-row"><span>元石 <b id="ui-stones">0</b></span><span>蛊材 <b id="ui-materials">0</b></span><span>重生 <b id="ui-rebirths">0</b></span></div>
+          <div class="res-row build-row" id="ui-build-brief">
+            <span>真元恢复 <b id="ui-essence-regen">8</b>/s</span>
+            <span>减伤 <b id="ui-damage-reduce">0%</b></span>
+            <span>伤害 <b id="ui-dmg-mult">×1.00</b></span>
+          </div>
         </div>
 
         <div class="hud-center">
@@ -52,8 +57,12 @@
       </div>
 
       <div class="hud-bottom">
+        <div class="hud-actions">
+          <button class="hud-action-btn" id="btn-open-build" type="button" title="打开构筑面板 (B)">构筑(B)</button>
+          <button class="hud-action-btn" id="btn-open-forge" type="button" title="打开合炼面板 (G)">合炼(G)</button>
+        </div>
         <div class="gu-slots" id="ui-gu-slots"></div>
-        <div class="key-hint">WASD 移动 · 鼠标瞄准 · Space 冲刺 · E 春秋蝉 · F 交互/传送 · P 暂停</div>
+        <div class="key-hint">WASD 移动 · 鼠标瞄准 · Space 冲刺 · E 春秋蝉 · F 交互/传送 · B 构筑 · G 合炼 · P 暂停</div>
       </div>
     </div>
 
@@ -149,6 +158,53 @@
       </div>
     </div>
 
+    <!-- 构筑 -->
+    <div class="overlay hidden" id="screen-build">
+      <div class="panel wide build-panel">
+        <div class="panel-head">
+          <div class="title-seal">蛊道 · 构筑</div>
+          <button class="icon-btn panel-close" id="btn-build-close" type="button" title="关闭 (Esc)">×</button>
+        </div>
+        <h2 class="game-title" style="font-size:28px;">本命蛊阵</h2>
+        <p class="game-subtitle">四槽同开，蛊道相生。点击已装备的蛊虫可卸下，点击背包蛊虫可装备或替换槽位。</p>
+        <div class="build-section">
+          <div class="section-label"><span>装备槽</span><span class="section-hint" id="build-slot-hint">0 / 4</span></div>
+          <div class="build-equipped" id="build-equipped"></div>
+          <div class="build-swap" id="build-swap"></div>
+        </div>
+        <div class="build-section">
+          <div class="section-label"><span>当前属性</span><span class="section-hint">仅已装备蛊虫生效</span></div>
+          <div class="build-stats" id="build-stats"></div>
+        </div>
+        <div class="build-section">
+          <div class="section-label"><span>蛊虫背包</span><span class="section-hint" id="build-bag-hint"></span></div>
+          <div class="build-bag" id="build-bag"></div>
+        </div>
+        <div class="build-actions">
+          <button class="primary-btn small" id="btn-build-forge" type="button">前往合炼</button>
+          <button class="secondary-btn small" id="btn-build-close-2" type="button">返回战斗</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 合炼 -->
+    <div class="overlay hidden" id="screen-forge">
+      <div class="panel wide forge-panel">
+        <div class="panel-head">
+          <div class="title-seal">蛊道 · 合炼</div>
+          <button class="icon-btn panel-close" id="btn-forge-close" type="button" title="关闭 (Esc)">×</button>
+        </div>
+        <h2 class="game-title" style="font-size:28px;">合炼蛊方</h2>
+        <p class="game-subtitle">以蛊为材，以石为引。合炼消耗材料蛊、元石与蛊材，产出的二转、三转蛊虫自动入阵。</p>
+        <div class="forge-res" id="forge-res"></div>
+        <div class="forge-list" id="forge-list"></div>
+        <div class="build-actions">
+          <button class="primary-btn small" id="btn-forge-build" type="button">返回构筑</button>
+          <button class="secondary-btn small" id="btn-forge-close-2" type="button">离开合炼</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 暂停 -->
     <div class="overlay hidden" id="screen-pause">
       <div class="panel">
@@ -195,6 +251,7 @@
   <script src="src/util.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/save.js"></script>
+  <script src="src/build.js"></script>
   <script src="src/game.js"></script>
   <script src="src/render.js"></script>
   <script src="src/ui.js"></script>

@@ -14,7 +14,8 @@
     hide: function (id) { var el = $(id); if (el) el.classList.add('hidden'); },
     hideAllOverlays: function () {
       ['screen-archive', 'screen-settings', 'screen-kaiqiao', 'screen-dialogue', 'screen-choices',
-        'screen-refine', 'screen-pause', 'screen-dead', 'screen-end', 'screen-title'].forEach(function (id) {
+        'screen-refine', 'screen-pause', 'screen-dead', 'screen-end', 'screen-title',
+        'screen-build', 'screen-forge'].forEach(function (id) {
           UI.hide(id);
         });
     },
@@ -61,6 +62,23 @@
       $('btn-pause').addEventListener('click', function () { self.togglePause(); });
       $('btn-mute').addEventListener('click', function () { self.toggleMute(!self.settings.muted); });
 
+      // 构筑 / 合炼
+      this.swapPick = null;
+      var bind = function (id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); };
+      bind('btn-open-build', function () { if (G.run && (G.mode === 'playing' || G.mode === 'paused')) G.openBuild(); });
+      bind('btn-open-forge', function () {
+        if (!G.run || (G.mode !== 'playing' && G.mode !== 'paused' && G.mode !== 'build')) return;
+        if (G.mode === 'build') { G.closeBuild(); }
+        if (!G.canForge()) { self.toast('战斗之中无法合炼，需在休整或安全房间进行'); return; }
+        G.openForge();
+      });
+      bind('btn-build-close', function () { G.closeBuild(); });
+      bind('btn-build-close-2', function () { G.closeBuild(); });
+      bind('btn-build-forge', function () { G.closeBuild(); G.openForge(); });
+      bind('btn-forge-close', function () { G.closeForge(); });
+      bind('btn-forge-close-2', function () { G.closeForge(); });
+      bind('btn-forge-build', function () { G.closeForge(); G.openBuild(); });
+
       // 键盘事件（对话/选择中空格也可推进）
       root.addEventListener('keydown', function (e) {
         if (e.key === ' ' && G.mode === 'dialogue') { e.preventDefault(); G.advanceDialogue(); }
@@ -77,6 +95,16 @@
       G.on('toast', function (msg) { self.toast(msg); });
       G.on('roomCleared', function (def) { self.toast('房间已清场'); });
       G.on('saved', function () { self.refreshSaveHint(); });
+      G.on('buildOpen', function () { self.showBuild(); });
+      G.on('buildClose', function () { self.hide('screen-build'); self.swapPick = null; });
+      G.on('forgeOpen', function () { self.showForge(); });
+      G.on('forgeClose', function () { self.hide('screen-forge'); });
+      G.on('buildChanged', function () {
+        if (G.mode === 'build') self.showBuild();
+        else if (G.mode === 'forge') self.showForge();
+        self.refreshHud(true);
+      });
+      G.on('crafted', function (recipe) { self.toast('合炼成功：' + recipe.name); });
 
       this.refreshSaveHint();
       this.refreshHud(true);
@@ -207,6 +235,8 @@
     /* ---------- 炼蛊三选一 ---------- */
     showRefine: function (d) {
       var self = this;
+      var p = G.run.player;
+      FY2.Build.ensure(p);
       $('refine-sub').textContent = d.subtitle;
       $('refine-seal').textContent = '破境 · 炼蛊';
       var grid = $('refine-grid');
@@ -221,7 +251,8 @@
         } else {
           var def = FY2.GU_DEFS[pick.id];
           var tag = pick.cur === 0 ? '新炼蛊虫' : '精炼 Lv.' + pick.cur + ' → Lv.' + (pick.cur + 1);
-          card.innerHTML = '<div class="rc-tag">' + tag + '</div><div class="rc-title">' + def.icon + ' ' + def.name + '</div><div class="rc-desc">' + def.levelDesc(pick.cur + 1) + '</div><div class="rc-foot">点击炼化</div>';
+          var swapNote = (p.equipped && p.equipped.length >= FY2.Build.SLOTS && p.equipped.indexOf(pick.id) < 0) ? ' · 槽位已满，可在构筑面板替换' : '';
+          card.innerHTML = '<div class="rc-tag">' + tag + '</div><div class="rc-title">' + def.icon + ' ' + def.name + '</div><div class="rc-desc">' + def.levelDesc(pick.cur + 1) + '</div><div class="rc-foot">点击炼化' + swapNote + '</div>';
         }
         card.addEventListener('click', function () {
           G.applyUpgrade(pick.id);
@@ -231,6 +262,177 @@
         grid.appendChild(card);
       });
       this.show('screen-refine');
+    },
+
+    /* ---------- 构筑面板 ---------- */
+    showBuild: function () {
+      var self = this;
+      var p = G.run.player;
+      FY2.Build.ensure(p);
+      var eqWrap = $('build-equipped');
+      eqWrap.innerHTML = '';
+      for (var i = 0; i < FY2.Build.SLOTS; i++) {
+        var id = p.equipped[i];
+        var slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'build-slot' + (id ? '' : ' empty');
+        slot.dataset.slot = String(i);
+        slot.dataset.gu = id || '';
+        if (id) {
+          var def = FY2.GU_DEFS[id] || { name: id, icon: '?', desc: '', levelDesc: function () { return ''; } };
+          var lv = p.bag[id] || 0;
+          slot.innerHTML = '<span class="bs-idx">槽 ' + (i + 1) + '</span><span class="bs-ico">' + def.icon + '</span><span class="bs-name">' + def.name + ' Lv.' + lv + '</span><span class="bs-lv">' + def.levelDesc(lv) + '</span><span class="bs-hint">点击卸下</span>';
+          (function (guId) {
+            slot.addEventListener('click', function () {
+              if (self.swapPick) return; // 由替换捕获监听处理
+              G.unequipGu(guId);
+              self.showBuild();
+            });
+          })(id);
+        } else {
+          slot.innerHTML = '<span class="bs-idx">槽 ' + (i + 1) + '</span><span class="bs-ico">＋</span><span class="bs-name">空槽</span><span class="bs-hint">从下方背包装备</span>';
+          slot.disabled = true;
+        }
+        eqWrap.appendChild(slot);
+      }
+      $('build-slot-hint').textContent = p.equipped.length + ' / ' + FY2.Build.SLOTS + (this.swapPick ? ' · 选择替换槽位' : '');
+
+      // 替换槽提示
+      var swapEl = $('build-swap');
+      if (swapEl) {
+        swapEl.innerHTML = '';
+        if (this.swapPick) {
+          var info = document.createElement('div');
+          info.className = 'build-swap-hint';
+          info.textContent = '槽位已满：点击上方一个已装备的槽位，用「' + (FY2.GU_DEFS[this.swapPick] || {}).name + '」替换它。';
+          swapEl.appendChild(info);
+          var cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'secondary-btn small';
+          cancel.textContent = '取消替换';
+          cancel.addEventListener('click', function () { self.swapPick = null; self.showBuild(); });
+          swapEl.appendChild(cancel);
+          // 点击已装备槽位完成替换
+          Array.prototype.forEach.call(eqWrap.children, function (child) {
+            var idx = Number(child.dataset.slot);
+            var oldId = p.equipped[idx];
+            if (!oldId) return;
+            child.addEventListener('click', function (ev) {
+              ev.stopImmediatePropagation();
+              var pick = self.swapPick;
+              self.swapPick = null;
+              var res = G.equipGu(pick, idx);
+              if (!res.ok) self.toast(res.reason || '装备失败');
+              self.showBuild();
+            }, true);
+          });
+        }
+      }
+
+      // 属性
+      var st = FY2.Build.computeStats(p);
+      $('build-stats').innerHTML =
+        '<span>气血上限 <b>' + Math.round(st.maxHp) + '</b></span>' +
+        '<span>真元上限 <b>' + Math.round(st.maxEssence) + '</b></span>' +
+        '<span>真元恢复 <b>' + st.essenceRegen.toFixed(1) + '/s</b></span>' +
+        '<span>移速 <b>' + Math.round(st.speed) + '</b></span>' +
+        '<span>减伤 <b>' + Math.round(st.damageReduce * 100) + '%</b></span>' +
+        '<span>真元消耗 <b>×' + st.costMult.toFixed(2) + '</b></span>' +
+        '<span>伤害倍率 <b>×' + st.dmgMult.toFixed(2) + '</b></span>' +
+        '<span>月道加成 <b>+' + Math.round(st.moonDmgBonus * 100) + '%</b></span>';
+
+      // 背包
+      var bagWrap = $('build-bag');
+      bagWrap.innerHTML = '';
+      var ids = Object.keys(p.bag).filter(function (id) { return p.bag[id] > 0; });
+      $('build-bag-hint').textContent = '共 ' + ids.length + ' 种' + (p.bag && Object.keys(p.bag).length ? '' : '，升级后可获得蛊虫');
+      if (!ids.length) {
+        var empty = document.createElement('div');
+        empty.className = 'build-empty';
+        empty.textContent = '背包空空。击败敌人、拾取经验升级后，可以在三选一里炼化蛊虫。';
+        bagWrap.appendChild(empty);
+      }
+      ids.sort(function (a, b) { return (p.equipped.indexOf(b) >= 0 ? 1 : 0) - (p.equipped.indexOf(a) >= 0 ? 1 : 0); });
+      ids.forEach(function (id) {
+        var def = FY2.GU_DEFS[id];
+        if (!def) return;
+        var lv = p.bag[id];
+        var equipped = p.equipped.indexOf(id) >= 0;
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'build-bag-card' + (equipped ? ' equipped' : '');
+        card.dataset.gu = id;
+        card.innerHTML = '<div class="bb-head"><span class="bb-ico">' + def.icon + '</span><span class="bb-name">' + def.name + '</span><span class="bb-lv">Lv.' + lv + '/' + def.maxLv + '</span>' + (equipped ? '<span class="bb-tag">已装备</span>' : '') + '</div>' +
+          '<div class="bb-desc">' + def.desc + '</div><div class="bb-level">' + def.levelDesc(lv) + '</div>' +
+          '<div class="bb-foot">' + (equipped ? '点击卸下' : (p.equipped.length >= FY2.Build.SLOTS ? '槽位已满 · 点击选择替换' : '点击装备')) + '</div>';
+        card.addEventListener('click', function () {
+          if (equipped) {
+            self.swapPick = null;
+            G.unequipGu(id);
+            self.showBuild();
+          } else if (p.equipped.length < FY2.Build.SLOTS) {
+            var res = G.equipGu(id);
+            if (!res.ok) self.toast(res.reason || '装备失败');
+            self.showBuild();
+          } else {
+            self.swapPick = id;
+            self.toast('槽位已满，请点击上方要替换的槽位');
+            self.showBuild();
+          }
+        });
+        bagWrap.appendChild(card);
+      });
+
+      // 合炼入口状态
+      var forgeBtn = $('btn-build-forge');
+      if (forgeBtn) forgeBtn.disabled = !G.canForge();
+      this.show('screen-build');
+    },
+
+    /* ---------- 合炼面板 ---------- */
+    showForge: function () {
+      var self = this;
+      var p = G.run.player;
+      FY2.Build.ensure(p);
+      $('forge-res').innerHTML = '<span>元石 <b>' + (p.stones || 0) + '</b></span><span>蛊材 <b>' + (p.materials || 0) + '</b></span><span>已合炼 <b>' + Object.keys(p.crafted || {}).length + '</b> 种</span>';
+      var list = $('forge-list');
+      list.innerHTML = '';
+      FY2.RECIPES.forEach(function (recipe) {
+        var done = !!(p.crafted && p.crafted[recipe.id]);
+        var can = !done && FY2.Build.canCraft(p, recipe);
+        var resultDef = FY2.GU_DEFS[recipe.result] || { name: recipe.name, desc: '', levelDesc: function () { return ''; } };
+        var needsHtml = '';
+        for (var gid in recipe.needs) {
+          if (!recipe.needs.hasOwnProperty(gid)) continue;
+          var gd = FY2.GU_DEFS[gid] || { name: gid, icon: '?' };
+          var cur = p.bag[gid] || 0;
+          var need = recipe.needs[gid];
+          var okCls = cur >= need ? 'ok' : 'lack';
+          needsHtml += '<span class="forge-need ' + okCls + '">' + gd.name + ' Lv.' + cur + '/' + need + '</span>';
+        }
+        var missing = done ? [] : FY2.Build.missing(p, recipe);
+        var card = document.createElement('div');
+        card.className = 'forge-card' + (done ? ' done' : can ? ' ready' : ' locked');
+        card.dataset.recipe = recipe.id;
+        card.innerHTML = '<div class="fc-head"><span class="fc-name">' + recipe.name + '</span><span class="fc-state">' + (done ? '已合炼' : can ? '可合炼' : '材料不足') + '</span></div>' +
+          '<div class="fc-desc">' + recipe.desc + '</div>' +
+          '<div class="fc-result">产出：' + resultDef.name + ' ' + resultDef.levelDesc(1) + '</div>' +
+          '<div class="fc-needs">' + needsHtml + '<span class="forge-need ' + ((p.stones || 0) >= recipe.stones ? 'ok' : 'lack') + '">元石 ' + (p.stones || 0) + '/' + recipe.stones + '</span>' +
+          '<span class="forge-need ' + ((p.materials || 0) >= recipe.materials ? 'ok' : 'lack') + '">蛊材 ' + (p.materials || 0) + '/' + recipe.materials + '</span></div>' +
+          (missing.length && !done ? '<div class="fc-missing">缺少：' + missing.join('、') + '</div>' : '') +
+          '<button type="button" class="primary-btn small fc-btn" ' + (can ? '' : 'disabled') + '>' + (done ? '已合炼' : '合炼') + '</button>';
+        var btn = card.querySelector('.fc-btn');
+        if (btn) {
+          btn.addEventListener('click', function () {
+            var res = G.craftRecipe(recipe.id);
+            if (!res.ok) self.toast(res.reason || '合炼失败');
+            self.showForge();
+            self.refreshHud(true);
+          });
+        }
+        list.appendChild(card);
+      });
+      this.show('screen-forge');
     },
 
     /* ---------- 开窍 ---------- */
@@ -286,6 +488,16 @@
       $('ui-room-title').textContent = def.title;
       $('ui-room-obj').textContent = this.objectiveText(def);
       $('ui-wave').textContent = '第一幕 · 魔性不改';
+      // M2 构筑摘要
+      if ($('ui-essence-regen')) $('ui-essence-regen').textContent = (p.essenceRegen || 0).toFixed(1);
+      if ($('ui-damage-reduce')) $('ui-damage-reduce').textContent = Math.round((p.damageReduce || 0) * 100) + '%';
+      if ($('ui-dmg-mult')) $('ui-dmg-mult').textContent = '×' + (p.dmgMult || 1).toFixed(2);
+      var forgeBtn = $('btn-open-forge');
+      if (forgeBtn) {
+        var canForge = G.mode === 'playing' || G.mode === 'paused';
+        forgeBtn.classList.toggle('disabled', !G.canForge());
+        forgeBtn.disabled = !G.canForge();
+      }
 
       // Boss 血条
       var boss = null;
@@ -302,17 +514,26 @@
         $('boss-bar-wrap').classList.add('hidden');
       }
 
-      // 蛊槽
+      // 蛊槽：4 个装备槽 + 春秋蝉槽（独立第五槽）
       var slots = $('ui-gu-slots');
       slots.innerHTML = '';
-      Object.keys(p.gu).forEach(function (id) {
-        var g = FY2.GU_DEFS[id];
-        if (!g) return;
-        var el = document.createElement('div');
-        el.className = 'gu-slot';
-        el.innerHTML = '<span class="gu-lv">Lv.' + p.gu[id] + '</span><span class="gu-ico">' + g.icon + '</span><span class="gu-nm">' + g.name + '</span>';
+      FY2.Build.ensure(p);
+      for (var si = 0; si < FY2.Build.SLOTS; si++) {
+        var slotId = p.equipped[si];
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'gu-slot' + (slotId ? '' : ' empty');
+        if (slotId && FY2.GU_DEFS[slotId]) {
+          var g = FY2.GU_DEFS[slotId];
+          el.innerHTML = '<span class="gu-lv">Lv.' + (p.bag[slotId] || 0) + '</span><span class="gu-ico">' + g.icon + '</span><span class="gu-nm">' + g.name + '</span>';
+          el.title = g.name + '：' + g.levelDesc(p.bag[slotId] || 0) + '（点击打开构筑）';
+          el.addEventListener('click', function () { if (G.run && (G.mode === 'playing' || G.mode === 'paused')) G.openBuild(); });
+        } else {
+          el.innerHTML = '<span class="gu-lv">空</span><span class="gu-ico">＋</span><span class="gu-nm">装蛊</span>';
+          el.addEventListener('click', function () { if (G.run && (G.mode === 'playing' || G.mode === 'paused')) G.openBuild(); });
+        }
         slots.appendChild(el);
-      });
+      }
       var cicada = document.createElement('button');
       cicada.type = 'button';
       var pct2 = Math.floor(p.cicadaCharge || 0);

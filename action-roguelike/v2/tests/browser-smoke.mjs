@@ -179,6 +179,12 @@ try {
   const room3 = await cdp.eval('window.__FY2.Game.run.roomId');
   check(room3 === 'kaiqiao', '继续修行回到存档房间', room3);
 
+  // M2：HUD 显示 4 个装备槽（共 5 槽含春秋蝉）
+  const slotCount = await cdp.eval('document.querySelectorAll("#ui-gu-slots .gu-slot").length');
+  check(slotCount === 5, 'HUD 显示 4 装备槽 + 春秋蝉槽', slotCount);
+  const equipSlotCount = await cdp.eval('document.querySelectorAll("#ui-gu-slots .gu-slot:not(.cicada)").length');
+  check(equipSlotCount === 4, 'HUD 装备槽为 4 个', equipSlotCount);
+
   cdp.close();
   console.log('\n浏览器冒烟结果: ' + passed + ' 通过, ' + failed + ' 失败');
   child.kill();

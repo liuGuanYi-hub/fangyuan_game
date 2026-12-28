@@ -57,9 +57,22 @@
           stones: 20,
           materials: 0,
           dmgMult: 1,
+          damageReduce: 0,
+          costMult: 1,
+          moonDmgBonus: 0,
           shield: 0, shieldTimer: 0,
           gu: {},
-          slots: 4
+          bag: {},
+          equipped: [],
+          crafted: {},
+          slots: 4,
+          /* 基础属性（资质开窍与等级成长前） */
+          baseMaxHp: 120,
+          baseMaxEssence: 100,
+          baseEssenceRegen: 8,
+          baseSpeed: 248,
+          baseDmgMult: 1,
+          cd: {}
         },
         cleared: {},
         ended: false,
@@ -67,6 +80,8 @@
         act1Done: false
       };
       run.rngState = (run.seed ^ 0x9E3779B9) | 0;
+      FY2.Build.ensure(run.player);
+      FY2.Build.refresh(run.player);
       this.run = run;
       return run;
     },
@@ -90,9 +105,14 @@
       var ap = this.rollAptitude();
       run.player.aptitude = ap;
       run.player.aptitudeRatio = ap.ratio;
-      run.player.maxEssence = Math.round(200 * ap.ratio / 100);
+      run.player.baseMaxEssence = Math.round(200 * ap.ratio / 100);
+      run.player.baseEssenceRegen = 7 + Math.round(ap.ratio * 0.02);
+      run.player.essence = run.player.baseMaxEssence;
+      run.player.maxEssence = run.player.baseMaxEssence;
+      run.player.essenceRegen = run.player.baseEssenceRegen;
+      FY2.Build.ensure(run.player);
+      FY2.Build.refresh(run.player);
       run.player.essence = run.player.maxEssence;
-      run.player.essenceRegen = 7 + Math.round(ap.ratio * 0.02);
       this.emit('aptitude', ap);
       return ap;
     },
@@ -154,6 +174,9 @@
       if (!saved) return false;
       this.run = U.clone(saved.run);
       this.run.checkpoint = U.clone(saved.checkpoint);
+      // 兼容旧存档（M1 无 bag/equipped/cd 等字段）
+      FY2.Build.ensure(this.run.player);
+      FY2.Build.refresh(this.run.player);
       return true;
     },
 
@@ -265,7 +288,11 @@
         hitFlash: 0, slowTimer: 0,
         aiTimer: 1 + U.nextRand(run) * 1.5,
         chargeState: 0, chargeTimer: 0, chargeVx: 0, chargeVy: 0,
-        ringTimer: 2 + U.nextRand(run) * 2
+        ringTimer: 2 + U.nextRand(run) * 2,
+        phase: 0, shield: 0,
+        leapState: 0, leapTimer: 0, leapTargetX: 0, leapTargetY: 0, leapTimerCd: def.leapCd || 2.8,
+        rockTimer: def.rockCd || 2.4,
+        telegraph: 0
       });
     },
 
@@ -301,7 +328,7 @@
       p.dashTimer = 0.19; p.dashCd = p.dashMaxCd || 1.8;
       p.invuln = Math.max(p.invuln || 0, 0.28);
       FY2.Audio.dash();
-      var boarLv = p.gu.boar || 0;
+      var boarLv = FY2.Build.level(p, 'boar');
       if (boarLv > 0) {
         var rad = 85 + boarLv * 22;
         var dmg = (16 + boarLv * 12) * p.dmgMult;
@@ -337,12 +364,51 @@
       this.saveCheckpoint();
     },
 
-    damageEnemy: function (e, dmg) {
+    damageEnemy: function (e, dmg, color) {
+      // 石猴王 / Boss 阶段护盾：减伤并消耗护盾
+      if (e.shield > 0) {
+        var absorbed = Math.min(e.shield, dmg * 0.6);
+        e.shield -= absorbed;
+        dmg -= absorbed;
+      }
       e.hp -= dmg;
       e.hitFlash = 0.1;
-      this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 6, text: String(Math.round(dmg)), life: 0.7, color: '#9effea' });
+      this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 6, text: String(Math.round(dmg)), life: 0.7, color: color || '#9effea' });
       FY2.Audio.hit();
       if (e.hp <= 0) this.killEnemy(e);
+      else this.onEnemyPhase(e);
+    },
+
+    /* Boss 阶段切换：血量阈值触发新招式/护盾 */
+    onEnemyPhase: function (e) {
+      if (e.type === 'boss_wolf') {
+        var pct = e.hp / e.maxHp;
+        if (pct <= 0.7 && e.phase < 1) {
+          e.phase = 1;
+          e.ringCd = 2.6; e.chargeCd = 2.2; e.speed = Math.round(e.speed * 1.12);
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '雷冠怒 · 二阶段', life: 1.2, color: '#ffd966' });
+        }
+        if (pct <= 0.35 && e.phase < 2) {
+          e.phase = 2;
+          e.speed = Math.round(e.speed * 1.18);
+          e.ringCd = 1.8;
+          e.shield = Math.round(e.maxHp * 0.15);
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '狂雷 · 三阶段', life: 1.2, color: '#ff7b8a' });
+        }
+      } else if (e.type === 'monkey_king') {
+        var pct2 = e.hp / e.maxHp;
+        if (pct2 <= 0.6 && e.phase < 1) {
+          e.phase = 1;
+          e.shield = Math.round(e.maxHp * 0.18);
+          e.leapCd = 1.9;
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '石甲护体', life: 1.2, color: '#ffd966' });
+        }
+        if (pct2 <= 0.3 && e.phase < 2) {
+          e.phase = 2;
+          e.rockCd = 1.3; e.leapCd = 1.5;
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '乱石崩 · 狂暴', life: 1.2, color: '#ff7b8a' });
+        }
+      }
     },
 
     killEnemy: function (e) {
@@ -351,13 +417,14 @@
       if (idx < 0) return;
       arr.splice(idx, 1);
       var p = this.run.player;
-      p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + (e.type === 'boss_wolf' ? 35 : e.type === 'elite_wolf' ? 8 : 2));
-      if (p.gu.bloodskull) {
-        var heal = 1 + Math.floor(p.gu.bloodskull * 0.8);
+      p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + (e.type === 'boss_wolf' ? 35 : e.type === 'monkey_king' ? 35 : e.type === 'elite_wolf' ? 8 : 2));
+      var bloodLv = FY2.Build.level(p, 'bloodskull');
+      if (bloodLv > 0) {
+        var heal = 1 + Math.floor(bloodLv * 0.8);
         p.hp = Math.min(p.maxHp, p.hp + heal);
       }
-      for (var i = 0; i < (e.type === 'boss_wolf' ? 6 : 1); i++) {
-        this.entities.orbs.push({ x: e.x + (U.nextRand(this.run) - 0.5) * 20, y: e.y + (U.nextRand(this.run) - 0.5) * 20, xp: Math.ceil(e.xp / (e.type === 'boss_wolf' ? 6 : 1)) });
+      for (var i = 0; i < (e.type === 'boss_wolf' || e.type === 'monkey_king' ? 6 : 1); i++) {
+        this.entities.orbs.push({ x: e.x + (U.nextRand(this.run) - 0.5) * 20, y: e.y + (U.nextRand(this.run) - 0.5) * 20, xp: Math.ceil(e.xp / (e.type === 'boss_wolf' || e.type === 'monkey_king' ? 6 : 1)) });
       }
       this.entities.particles.push({ x: e.x, y: e.y, r: 20, life: 0.4, color: e.color });
       this.emit('enemyKilled', e);
@@ -366,7 +433,7 @@
     damagePlayer: function (dmg) {
       var p = this.run.player;
       if (this.mode !== 'playing' || p.invuln > 0) return;
-      var reduce = 1 - Math.min(0.5, (p.gu.jade_skin || 0) * 0.04);
+      var reduce = 1 - Math.min(0.6, p.damageReduce || 0);
       dmg = dmg * reduce;
       if (p.shield > 0) {
         var absorbed = Math.min(p.shield, dmg);
@@ -395,11 +462,9 @@
         p.xpNext = Math.floor(p.xpNext * 1.32 + 28);
         if (p.level % 2 === 1) {
           p.rank += 1;
-          p.maxEssence += 20;
-          p.essence = p.maxEssence;
-          p.maxHp += 16;
-          p.hp = Math.min(p.maxHp, p.hp + 26);
         }
+        FY2.Build.refresh(p);
+        p.hp = Math.min(p.maxHp, p.hp + 26);
         FY2.Audio.levelUp();
         this.openRefine('境界精进 · Lv.' + p.level);
         break; // 一次只处理一个升级，避免弹窗覆盖
@@ -409,6 +474,7 @@
     openRefine: function (subtitle) {
       if (this.mode !== 'playing') return;
       var p = this.run.player;
+      FY2.Build.ensure(p);
       var picks = [];
       var pool = FY2.GU_POOL.slice();
       var run = this.run;
@@ -416,7 +482,7 @@
       for (var i = 0; i < pool.length && picks.length < 3; i++) {
         var id = pool[i], def = FY2.GU_DEFS[id];
         if (!def) continue;
-        var cur = p.gu[id] || 0;
+        var cur = p.bag[id] || 0;
         if (cur < def.maxLv) picks.push({ id: id, cur: cur });
       }
       // 兜底：全部满级时给元石/治疗，绝不空白
@@ -431,14 +497,11 @@
 
     applyUpgrade: function (id) {
       var p = this.run.player;
+      FY2.Build.ensure(p);
       if (id === '_fallback_stones') { p.stones += 12; }
       else if (id === '_fallback_heal') { p.hp = Math.min(p.maxHp, p.hp + 35); }
       else {
-        p.gu[id] = (p.gu[id] || 0) + 1;
-        if (id === 'liquor') { p.essenceRegen += 2; p.maxEssence += 10; }
-        if (id === 'boar') { p.maxHp += 16; p.hp += 16; p.speed += 14; }
-        if (id === 'lotus') { p.maxEssence += 18; p.essenceRegen += 3; }
-        if (id === 'bloodskull') { p.maxHp += 12; p.hp = Math.min(p.maxHp, p.hp + 12); }
+        FY2.Build.upgrade(p, id);
       }
       FY2.Audio.pickup();
       this.mode = 'playing';
@@ -446,6 +509,78 @@
       this.emit('upgraded', id);
       // 若还有溢出经验，继续弹出下一次炼蛊
       if (p.xp >= p.xpNext) this.addXp(0);
+    },
+
+    /* 玩家更换装备/合炼后刷新属性并保持比例 */
+    refreshBuild: function () {
+      var p = this.run.player;
+      FY2.Build.ensure(p);
+      FY2.Build.refresh(p);
+      this.emit('buildChanged');
+    },
+
+    /* 玩家主动合炼（休整房调用） */
+    craftRecipe: function (recipeId) {
+      var p = this.run.player;
+      var res = FY2.Build.craft(p, recipeId);
+      if (res.ok) {
+        this.emit('crafted', res.recipe);
+        this.emit('buildChanged');
+      }
+      return res;
+    },
+
+    /* ---------- 构筑面板 / 合炼面板 ---------- */
+    canForge: function () {
+      var def = this.room;
+      if (!def) return false;
+      return def.type === 'rest' || def.type === 'story' || def.type === 'event';
+    },
+
+    openBuild: function () {
+      if (!this.run || (this.mode !== 'playing' && this.mode !== 'paused')) return;
+      this.prevMode = this.mode;
+      this.mode = 'build';
+      this.emit('buildOpen');
+    },
+
+    closeBuild: function () {
+      if (this.mode !== 'build') return;
+      this.mode = 'playing';
+      this.emit('buildClose');
+    },
+
+    openForge: function () {
+      if (!this.run || (this.mode !== 'playing' && this.mode !== 'paused' && this.mode !== 'build')) return;
+      if (!this.canForge()) { this.emit('toast', '战斗之中无法合炼，需在休整或安全房间进行'); return; }
+      this.prevMode = this.mode;
+      this.mode = 'forge';
+      this.emit('forgeOpen');
+    },
+
+    closeForge: function () {
+      if (this.mode !== 'forge') return;
+      this.mode = 'playing';
+      this.emit('forgeClose');
+    },
+
+    /* 装备背包中的蛊；槽满时可指定替换槽位 */
+    equipGu: function (id, replaceIndex) {
+      var p = this.run.player;
+      var res = FY2.Build.equip(p, id, replaceIndex);
+      if (res.ok) {
+        FY2.Build.refresh(p);
+        this.emit('buildChanged');
+      }
+      return res;
+    },
+
+    unequipGu: function (id) {
+      var p = this.run.player;
+      FY2.Build.unequip(p, id);
+      FY2.Build.refresh(p);
+      this.emit('buildChanged');
+      return { ok: true };
     },
 
     /* ---------- 剧情/效果 ---------- */
@@ -476,7 +611,7 @@
         else if (ef.type === 'knowledge') run.knowledge[ef.key] = true;
         else if (ef.type === 'stones') p.stones = Math.max(0, p.stones + ef.amount);
         else if (ef.type === 'materials') p.materials = Math.max(0, p.materials + ef.amount);
-        else if (ef.type === 'gu') { p.gu[ef.id] = (p.gu[ef.id] || 0) + 1; }
+        else if (ef.type === 'gu') { FY2.Build.give(p, ef.id, 1); }
         else if (ef.type === 'heal') p.hp = Math.min(p.maxHp, p.hp + ef.amount);
         else if (ef.type === 'essence') p.essence = Math.min(p.maxEssence, p.essence + ef.amount);
         else if (ef.type === 'xp') this.addXp(ef.amount);
@@ -531,7 +666,18 @@
             this.emit('kaiqiao', ap);
             return;
           }
+          if (n.kind === 'forge') {
+            this.openForge();
+            return;
+          }
           var lines = (n.lines || []).slice();
+          if (!lines.length && n.choices && n.choices.length) {
+            var avail = n.choices.filter(function (c) {
+              if (c.once && run.cleared['choice:' + c.id]) return false;
+              return true;
+            });
+            if (avail.length) { this.openChoices(n, avail); return; }
+          }
           var choices = (n.choices || []).filter(function (c) {
             if (c.once && run.cleared['choice:' + c.id]) return false;
             return true;
@@ -609,25 +755,92 @@
       if (p.dashCd > 0) p.dashCd -= dt;
       p.essence = Math.min(p.maxEssence, p.essence + p.essenceRegen * dt);
       p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + dt * 0.85);
-      var skinLv = p.gu.jade_skin || 0;
-      if (skinLv > 0) {
-        p.shieldTimer = (p.shieldTimer || 0) - dt;
-        if (p.shieldTimer <= 0) { p.shieldTimer = 8; p.shield = Math.min(skinLv * 9, (p.shield || 0) + skinLv * 9); }
+      if (!p.cd) p.cd = {};
+
+      // 护盾类蛊：玉皮蛊 / 白玉蛊，消耗真元
+      var skinLv = FY2.Build.level(p, 'jade_skin');
+      var baiyuLv = FY2.Build.level(p, 'baiyu');
+      p.cd.shield = (p.cd.shield || 0) - dt;
+      if (p.cd.shield <= 0) {
+        if (baiyuLv > 0) {
+          var bCost = 5 * (p.costMult || 1);
+          if (p.essence >= bCost) {
+            p.essence -= bCost;
+            p.shield = Math.min((p.shield || 0) + 18 + baiyuLv * 5, p.maxHp * 0.6);
+            p.cd.shield = 6;
+          } else { p.cd.shield = 0.4; }
+        } else if (skinLv > 0) {
+          var sCost = 6 * (p.costMult || 1);
+          if (p.essence >= sCost) {
+            p.essence -= sCost;
+            p.shield = Math.min((p.shield || 0) + skinLv * 9, p.maxHp * 0.6);
+            p.cd.shield = 8;
+          } else { p.cd.shield = 0.4; }
+        }
       }
 
-      // 月刃自动索敌
+      // 月道蛊：月光蛊 / 月芒蛊 / 血月蛊（同时只触发最高级的一只）
       p.moonCd = (p.moonCd || 0) - dt;
-      if (p.moonCd <= 0) {
-        var moonLv = p.gu.moonlight || 0;
-        var cost = Math.max(1.5, 4 - (p.gu.liquor || 0) * 0.2);
-        if (moonLv > 0 && p.essence >= cost && ent.enemies.length > 0) {
-          p.essence -= cost;
-          var target = this.nearestEnemy(640);
-          var ang = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.facing;
-          var dmg = (22 + moonLv * 6) * p.dmgMult;
-          ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, r: 9, dmg: dmg, life: 1.6, pierce: moonLv >= 5 ? 3 : 1, hitIds: [] });
-          p.moonCd = 0.62;
-          FY2.Audio.moon();
+      if (p.moonCd <= 0 && ent.enemies.length > 0) {
+        var moonLv = FY2.Build.level(p, 'moonlight');
+        var mangLv = FY2.Build.level(p, 'yuemang');
+        var bloodMoonLv = FY2.Build.level(p, 'xueyue');
+        var target = this.nearestEnemy(640);
+        var ang = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.facing;
+        var xgBonus = p.moonDmgBonus || 0;
+        if (bloodMoonLv > 0) {
+          var costX = 10 * (p.costMult || 1);
+          if (p.essence >= costX) {
+            p.essence -= costX;
+            var dmgX = (48 + bloodMoonLv * 10) * p.dmgMult * (1 + xgBonus);
+            for (var bx = -1; bx <= 1; bx++) {
+              var a2 = ang + bx * 0.16;
+              ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a2) * 560, vy: Math.sin(a2) * 560, r: 10, dmg: dmgX, life: 1.7, pierce: 3, hitIds: [], kind: 'bloodmoon', heal: 1 });
+            }
+            p.moonCd = 0.65;
+            FY2.Audio.moon();
+          } else { p.moonCd = 0.2; }
+        } else if (mangLv > 0) {
+          var costM = 7 * (p.costMult || 1);
+          if (p.essence >= costM) {
+            p.essence -= costM;
+            var dmgM = (34 + mangLv * 8) * p.dmgMult * (1 + xgBonus);
+            for (var bm = -1; bm <= 1; bm += 2) {
+              var a3 = ang + bm * 0.1;
+              ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(a3) * 560, vy: Math.sin(a3) * 560, r: 9, dmg: dmgM, life: 1.6, pierce: 2, hitIds: [] });
+            }
+            p.moonCd = 0.7;
+            FY2.Audio.moon();
+          } else { p.moonCd = 0.2; }
+        } else if (moonLv > 0) {
+          var cost = Math.max(1.5, 4 * (p.costMult || 1));
+          if (p.essence >= cost) {
+            p.essence -= cost;
+            var dmg = (22 + moonLv * 6) * p.dmgMult * (1 + xgBonus);
+            ent.projectiles.push({ x: p.x, y: p.y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, r: 9, dmg: dmg, life: 1.6, pierce: moonLv >= 5 ? 3 : 1, hitIds: [] });
+            p.moonCd = 0.62;
+            FY2.Audio.moon();
+          } else { p.moonCd = 0.2; }
+        }
+      }
+
+      // 血气蛊：消耗自身气血发射追踪血刃，气血不足不发动
+      var xueqiLv = FY2.Build.level(p, 'xueqi');
+      if (xueqiLv > 0 && ent.enemies.length > 0) {
+        p.cd.xueqi = (p.cd.xueqi || 0) - dt;
+        if (p.cd.xueqi <= 0) {
+          var hpCost = p.maxHp * 0.03;
+          if (p.hp > hpCost * 1.5) {
+            p.hp -= hpCost;
+            var t2 = this.nearestEnemy(700);
+            var ang2 = t2 ? Math.atan2(t2.y - p.y, t2.x - p.x) : p.facing;
+            ent.projectiles.push({
+              x: p.x, y: p.y, vx: Math.cos(ang2) * 480, vy: Math.sin(ang2) * 480,
+              r: 8, dmg: (18 + xueqiLv * 5) * p.dmgMult, life: 2.0, pierce: 1, hitIds: [], kind: 'blood', homing: t2 || null, speed: 480
+            });
+            p.cd.xueqi = 2.0;
+            FY2.Audio.hit();
+          } else { p.cd.xueqi = 0.5; }
         }
       }
 
@@ -646,6 +859,13 @@
       // 投射物
       for (var i = ent.projectiles.length - 1; i >= 0; i--) {
         var pr = ent.projectiles[i];
+        // 追踪（血气蛊血刃）
+        if (pr.homing && pr.homing.hp > 0) {
+          var ha = Math.atan2(pr.homing.y - pr.y, pr.homing.x - pr.x);
+          var hvx = Math.cos(ha) * (pr.speed || 480), hvy = Math.sin(ha) * (pr.speed || 480);
+          pr.vx += (hvx - pr.vx) * Math.min(1, dt * 6);
+          pr.vy += (hvy - pr.vy) * Math.min(1, dt * 6);
+        }
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
         if (pr.life <= 0) { ent.projectiles.splice(i, 1); continue; }
         for (var j = ent.enemies.length - 1; j >= 0; j--) {
@@ -653,7 +873,10 @@
           if (pr.hitIds.indexOf(e) >= 0) continue;
           if (U.dist(pr.x, pr.y, e.x, e.y) < e.r + pr.r) {
             pr.hitIds.push(e);
-            this.damageEnemy(e, pr.dmg);
+            this.damageEnemy(e, pr.dmg, pr.kind === 'blood' ? '#ff7d8a' : pr.kind === 'bloodmoon' ? '#ff9aa8' : undefined);
+            if (pr.kind === 'bloodmoon' && pr.heal) {
+              p.hp = Math.min(p.maxHp, p.hp + pr.heal);
+            }
             pr.pierce -= 1;
             if (pr.pierce <= 0) { ent.projectiles.splice(i, 1); break; }
           }
@@ -674,10 +897,12 @@
       for (var n = ent.enemies.length - 1; n >= 0; n--) {
         var en = ent.enemies[n];
         if (en.hitFlash > 0) en.hitFlash -= dt;
+        if (en.shield > 0) en.shield = Math.max(0, en.shield - dt * 2);
         var dx = p.x - en.x, dy = p.y - en.y;
         var d = Math.hypot(dx, dy) || 1;
         var nx = dx / d, ny = dy / d;
-        if (en.def.ai === 'charge' || en.def.ai === 'boss') {
+        var ai = en.def.ai;
+        if (ai === 'charge' || ai === 'boss') {
           if (en.chargeState === 0) {
             en.aiTimer -= dt;
             if (en.aiTimer <= 0) {
@@ -700,15 +925,75 @@
             en.chargeTimer -= dt;
             if (en.chargeTimer <= 0) { en.chargeState = 0; en.aiTimer = en.def.chargeCd || 3; }
           }
-          if (en.def.ai === 'boss') {
+          if (ai === 'boss') {
             en.ringTimer -= dt;
             if (en.ringTimer <= 0) {
-              en.ringTimer = en.def.ringCd || 4.2;
-              var bolts = 10;
+              en.ringTimer = (en.phase >= 2 ? 1.8 : en.phase >= 1 ? 2.8 : (en.def.ringCd || 4.2));
+              var bolts = en.phase >= 2 ? 14 : 10;
               for (var b = 0; b < bolts; b++) {
                 var ba = (b / bolts) * Math.PI * 2 + this.time;
-                ent.enemyProjectiles.push({ x: en.x, y: en.y, vx: Math.cos(ba) * 230, vy: Math.sin(ba) * 230, r: 7, dmg: 14 + run.player.rank * 2, life: 2.4 });
+                ent.enemyProjectiles.push({ x: en.x, y: en.y, vx: Math.cos(ba) * 230, vy: Math.sin(ba) * 230, r: 7, dmg: 14 + run.player.rank * 2, life: 2.4, color: '#8cc8e8' });
               }
+              if (en.phase >= 1) {
+                // 第二阶段：十字弹幕
+                for (var cb = 0; cb < 4; cb++) {
+                  var ca = cb * Math.PI / 2 + this.time * 0.5;
+                  ent.enemyProjectiles.push({ x: en.x, y: en.y, vx: Math.cos(ca) * 300, vy: Math.sin(ca) * 300, r: 8, dmg: 16 + run.player.rank * 2, life: 2.0, color: '#c9a66b' });
+                }
+              }
+            }
+          }
+        } else if (ai === 'leap') {
+          // 石猴：蓄力后跳到玩家位置，落地范围伤害
+          if (en.leapState === 0) {
+            en.leapTimerCd -= dt;
+            if (en.leapTimerCd <= 0 && d < 300) {
+              en.leapState = 1;
+              en.leapTimer = en.def.leapWindup || 0.55;
+              en.leapTargetX = p.x; en.leapTargetY = p.y;
+            } else {
+              en.x += nx * en.speed * dt; en.y += ny * en.speed * dt;
+            }
+          } else if (en.leapState === 1) {
+            en.leapTimer -= dt;
+            if (en.leapTimer <= 0) {
+              en.x = en.leapTargetX; en.y = en.leapTargetY;
+              en.leapState = 0;
+              en.leapTimerCd = en.def.leapCd || 2.8;
+              var lr = en.def.leapRadius || 70;
+              if (U.dist(en.x, en.y, p.x, p.y) < lr + 17) this.damagePlayer(en.dmg);
+              ent.particles.push({ x: en.x, y: en.y, r: lr * 0.5, life: 0.4, color: '#c7c2b4' });
+            }
+          }
+        } else if (ai === 'monkey_king') {
+          // 石猴王：跳砸 + 投石 + 阶段护盾
+          if (en.leapState === 0) {
+            en.leapTimerCd -= dt;
+            en.rockTimer -= dt;
+            if (en.rockTimer <= 0) {
+              en.rockTimer = en.phase >= 2 ? 1.3 : (en.def.rockCd || 2.4);
+              var rocks = en.phase >= 2 ? 5 : 3;
+              for (var rb = 0; rb < rocks; rb++) {
+                var ra = Math.atan2(p.y - en.y, p.x - en.x) + (rb - (rocks - 1) / 2) * 0.28;
+                ent.enemyProjectiles.push({ x: en.x, y: en.y, vx: Math.cos(ra) * (en.def.rockSpeed || 300), vy: Math.sin(ra) * (en.def.rockSpeed || 300), r: 10, dmg: 16 + run.player.rank * 2, life: 2.2, color: '#9aa59f' });
+              }
+            }
+            if (en.leapTimerCd <= 0 && d < 340) {
+              en.leapState = 1;
+              en.leapTimer = en.def.leapWindup || 0.6;
+              en.leapTargetX = p.x; en.leapTargetY = p.y;
+            } else {
+              en.x += nx * en.speed * dt; en.y += ny * en.speed * dt;
+            }
+          } else {
+            en.leapTimer -= dt;
+            if (en.leapTimer <= 0) {
+              en.x = en.leapTargetX; en.y = en.leapTargetY;
+              en.leapState = 0;
+              en.leapTimerCd = en.phase >= 2 ? 1.5 : (en.def.leapCd || 2.6);
+              var lr2 = en.def.leapRadius || 95;
+              if (U.dist(en.x, en.y, p.x, p.y) < lr2 + 17) this.damagePlayer(en.dmg);
+              ent.particles.push({ x: en.x, y: en.y, r: lr2 * 0.5, life: 0.4, color: '#c7c2b4' });
             }
           }
         } else {
