@@ -204,6 +204,11 @@ try {
   const shotEnd = await cdp.send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(v2, 'tests', 'browser-act-end.png'), Buffer.from(shotEnd.data, 'base64'));
 
+  check(await cdp.eval('window.__FY2.Game.mode === "chapter" && document.getElementById("end-summary").textContent.includes("秒")'), '第一幕结算与用时');
+  await cdp.eval('document.getElementById("btn-end-next").click()');
+  await finishDialogue(cdp);
+  check(await cdp.eval('window.__FY2.Game.run.roomId === "school_gate"'), '结算后进入第二幕');
+
   // 春秋蝉重生（回到检查点）
   const roomBefore = await cdp.eval('window.__FY2.Game.run.roomId');
   const stonesBefore = await cdp.eval('window.__FY2.Game.run.player.stones');

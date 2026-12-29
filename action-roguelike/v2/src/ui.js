@@ -38,6 +38,8 @@
       $('btn-mute').textContent = this.settings.muted ? '×' : '♪';
 
       // 标题菜单
+      $('btn-start-clan').addEventListener('click', function () { self.startRun('fate', 'clan'); });
+      $('btn-heal').addEventListener('click', function () { G.tryHeal(); });
       $('btn-start-origin').addEventListener('click', function () { self.startRun('origin'); });
       $('btn-start-fate').addEventListener('click', function () { self.startRun('fate'); });
       $('btn-continue').addEventListener('click', function () { self.continueRun(); });
@@ -53,11 +55,29 @@
 
       $('btn-resume').addEventListener('click', function () { self.togglePause(); });
       $('btn-save').addEventListener('click', function () { G.saveCheckpoint(); self.toast('已保存进度'); });
-      $('btn-restart-pause').addEventListener('click', function () { self.hideAllOverlays(); self.startRun(G.run ? G.run.mode : 'origin'); });
+      $('btn-restart-pause').addEventListener('click', function () { self.hideAllOverlays(); self.startRun(G.run.mode, G.run.hero); });
       $('btn-to-title').addEventListener('click', function () { self.toTitle(); });
 
-      $('btn-retry').addEventListener('click', function () { self.hideAllOverlays(); self.startRun(G.run ? G.run.mode : 'origin'); });
+      $('btn-retry').addEventListener('click', function () { self.hideAllOverlays(); self.startRun(G.run.mode, G.run.hero); });
       $('btn-dead-title').addEventListener('click', function () { self.toTitle(); });
+      $('btn-end-retry').addEventListener('click', function () { self.startRun(G.run.mode, G.run.hero); });
+      $('btn-end-next').addEventListener('click', function () {
+        if (G.mode !== 'chapter') return;
+        self.hide('screen-end');
+        G.enterRoom(G.pickExit(G.room).to);
+        G.saveCheckpoint();
+      });
+      G.on('chapterComplete', function () {
+        var run = G.run;
+        G.mode = 'chapter';
+        G.saveCheckpoint();
+        var sec = Math.floor(run.chapterTime);
+        var build = run.player.equipped.filter(Boolean).map(function (id) { return FY2.GU_DEFS[id].name; });
+        $('end-summary').textContent = (run.hero === 'clan' ? '古月族人' : '古月方源') +
+          ' · ' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒 · 暂停 ' + Math.floor(run.pauseTime) + ' 秒' +
+          '\n重生 ' + run.rebirths + ' 次 · 元石 ' + run.player.stones + '\n' + (build.join(' · ') || '未装备蛊虫');
+        self.show('screen-end');
+      });
       $('btn-end-title').addEventListener('click', function () { self.toTitle(); });
       $('btn-pause').addEventListener('click', function () { self.togglePause(); });
       $('btn-mute').addEventListener('click', function () { self.toggleMute(!self.settings.muted); });
@@ -95,6 +115,7 @@
       });
 
       G.on('roomEnter', function () { self.refreshHud(true); });
+      G.on('actEnter', function (d) { self.toast('进入' + d.title); });
       G.on('dialogueOpen', function (d) { self.showDialogue(d); });
       G.on('dialogueClose', function () { self.hide('screen-dialogue'); });
       G.on('choicesOpen', function (d) { self.showChoices(d); });
@@ -133,12 +154,12 @@
       this.refreshHud(true);
     },
 
-    startRun: function (mode) {
+    startRun: function (mode, hero) {
       FY2.Audio.unlock();
       this.hideAllOverlays();
       $('hud').classList.remove('hidden');
       if (this.isTouch()) $('touch-controls').classList.add('active');
-      G.newRun(mode);
+      G.newRun(mode, hero);
       G.enterRoom('rebirth');
       this.refreshHud(true);
     },
@@ -224,8 +245,13 @@
     showDialogue: function (d) {
       var line = d.lines[d.index];
       if (!line) return;
-      $('dlg-who').textContent = line.who || '旁白';
-      $('dlg-text').textContent = line.text || '';
+      var clan = G.run.hero === 'clan';
+      $('dlg-who').textContent = clan && line.who === '方源' ? '你' : line.who || '旁白';
+      var text = line.text || '';
+      if (clan) text = text.replace('方源？', '古月家的少年？').replace('方源，你', '小兄弟，你')
+        .replace('前世曾闻', '听族人说').replace('前世我错过的东西，这一世要一件件拿回来。', '来日学堂争锋，且看我如何立足。')
+        .replace('也是前世记忆中那个最难测的人', '也是族中长辈提到的劲敌');
+      $('dlg-text').textContent = text;
       this.show('screen-dialogue');
     },
 
@@ -240,7 +266,8 @@
         btn.className = 'choice-card';
         var ok = G.condOk(c.cond);
         if (!ok) btn.classList.add('locked');
-        btn.innerHTML = '<div class="cc-title">' + c.label + '</div><div class="cc-desc">' + (c.desc || '') + '</div>';
+        btn.innerHTML = '<div class="cc-title">' + c.label + '</div><div class="cc-desc">' + (c.desc || '') +
+          (!ok && c.lockHint ? '<span class="cc-lock">（' + c.lockHint + '）</span>' : '') + '</div>';
         if (ok) {
           btn.addEventListener('click', function () {
             G.choose(c);
@@ -562,7 +589,7 @@
     /* ---------- 死亡/结束 ---------- */
     showDead: function () {
       var run = G.run;
-      $('dead-epitaph').textContent = run && run.rebirths > 0 ? '已逆流光阴 ' + run.rebirths + ' 次，然大势难违，来世再争。' : '春秋蝉未曾蓄满，青茅山月色如初。';
+      $('dead-epitaph').textContent = run && run.rebirths > 0 ? '已逆流光阴 ' + run.rebirths + ' 次，然大势难违，来世再争。' : (run.hasCicada ? '春秋蝉未曾蓄满，青茅山月色如初。' : '山间月色如初，来世再争。');
       this.recordArchive('命陨途中');
       this.show('screen-dead');
     },
@@ -584,6 +611,13 @@
       var G = FY2.Game, run = G.run;
       if (!run || !G.room) return;
       var p = run.player, def = G.room;
+      $('ui-hero').textContent = run.hero === 'clan' ? '古月族人' : '古月方源';
+      var status = !p.aptitude ? '未开窍' : p.healCd > 0 ? Math.ceil(p.healCd) + '秒' :
+        p.essence < G.recovery.cost ? '真元不足' : G.recovery.cost + ' 真元';
+      $('btn-heal').textContent = '回春 R · ' + status;
+      $('heal-status').textContent = status;
+      $('touch-cicada').classList.toggle('hidden', !run.hasCicada);
+      $('hint-cicada').classList.toggle('hidden', !run.hasCicada);
       var rank = p.rankName;
       $('ui-rank').textContent = rank;
       $('ui-hp-text').textContent = Math.max(0, Math.ceil(p.hp)) + ' / ' + Math.ceil(p.maxHp);
@@ -596,10 +630,13 @@
       $('ui-stones').textContent = p.stones;
       $('ui-materials').textContent = p.materials;
       $('ui-rebirths').textContent = run.rebirths;
+      if ($('ui-group')) $('ui-group').textContent = run.flags.groupName || '未入组';
+      if ($('ui-reputation')) $('ui-reputation').textContent = Number(run.flags.reputation) || 0;
+      if ($('ui-team')) $('ui-team').textContent = run.flags.group ? ((Number(run.flags.teamAlive) || 0) + ' / ' + (Number(run.flags.teamMembers) || 0)) : '—';
       $('ui-room-title').textContent = def.title;
       $('ui-room-obj').textContent = this.objectiveText(def);
       var actNo = (G.currentAct ? G.currentAct() : (def.act || 1));
-      $('ui-wave').textContent = (actNo === 2 ? '第二幕 · 学堂争锋' : '第一幕 · 魔性不改');
+      $('ui-wave').textContent = G.actTitle ? G.actTitle(actNo) : (actNo === 2 ? '第二幕 · 学堂争锋' : actNo === 3 ? '第三幕 · 小组与山林' : '第一幕 · 魔性不改');
       // 房间地图
       var mapEl = $('ui-room-map');
       if (mapEl) {
@@ -633,7 +670,8 @@
       // Boss 血条
       var boss = null;
       for (var i = 0; i < G.entities.enemies.length; i++) {
-        if (G.entities.enemies[i].type === 'boss_wolf') { boss = G.entities.enemies[i]; break; }
+        var bd = G.entities.enemies[i].def || {};
+        if (bd.bossBar || G.entities.enemies[i].type === 'boss_wolf') { boss = G.entities.enemies[i]; break; }
       }
       if (boss) {
         $('boss-bar-wrap').classList.remove('hidden');
@@ -665,6 +703,14 @@
         }
         slots.appendChild(el);
       }
+      if (!run.hasCicada) {
+        var natal = document.createElement('div');
+        natal.className = 'gu-slot cicada';
+        var defGu = FY2.GU_DEFS[run.natalGu];
+        natal.innerHTML = '<span class="gu-ico">命</span><span class="gu-nm">' + (defGu ? defGu.name : '未觉醒') + '</span>';
+        slots.appendChild(natal);
+        return;
+      }
       var cicada = document.createElement('button');
       cicada.type = 'button';
       var pct2 = Math.floor(p.cicadaCharge || 0);
@@ -695,7 +741,12 @@
         return (def.objective || '清除敌人') + '（剩余 ' + left + '）';
       }
       if (def.type === 'shop') return '与商队交易，或前往紫金石摊';
-      if (def.npcs && def.npcs.length) return '与 ' + def.npcs[0].name + ' 交互（F）';
+      if (def.npcs && def.npcs.length) {
+        var npcs = def.npcs.filter(function (n) { return G.npcVisible ? G.npcVisible(n) : true; });
+        if (npcs.length) return '与 ' + npcs[0].name + ' 交互（F）';
+      }
+      if (def.type === 'rest') return '调息、合炼，或与营地众人交互（F）';
+      if (def.type === 'encounter') return '探索山道奇遇';
       return '探索房间';
     },
 

@@ -294,13 +294,13 @@
         intro: [
           { who: '旁白', text: '年末考核落幕。家老将奖励颁下，学堂的争锋告一段落。' },
           { who: '方源', text: '第二幕至此。学堂里的人情冷暖，不过是青茅山这盘棋的一角。' },
-          { who: '旁白', text: '下一幕 · 小组与山林（待开发）。' }
+          { who: '旁白', text: '下一幕 · 小组与山林。家老已在后山编组，新晋蛊师们即将进山历练。' }
         ],
         onEnter: [{ type: 'flag', key: 'act2Done', value: true }, { type: 'stones', amount: 100 }],
         npcs: [],
         portalFlags: ['act2Done'],
         checkpoint: true,
-        exits: [{ to: 'act2_end', label: '第二幕已完成' }]
+        exits: [{ to: 'forest_gate', label: '下一幕 · 小组与山林' }]
       }
     }
   };

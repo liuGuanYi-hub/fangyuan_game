@@ -24,6 +24,7 @@
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
       if (G.mode === 'playing') {
         if (k === ' ' || k === 'shift') G.tryDash();
+        if (k === 'r' && !e.repeat) G.tryHeal();
         if (k === 'e' || k === 'q') G.tryCicada();
         if (k === 'f') G.interact();
         if (k === 'p' || k === 'escape') FY2.UI.togglePause();
@@ -82,6 +83,11 @@
         if (joyKnob) joyKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
       }
     }
+    root.addEventListener('touchcancel', resetJoy);
+    document.getElementById('touch-heal').addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      G.tryHeal();
+    }, { passive: false });
     var touchDash = document.getElementById('touch-dash');
     if (touchDash) touchDash.addEventListener('touchstart', function (e) { e.preventDefault(); FY2.Audio.unlock(); if (G.mode === 'playing') G.tryDash(); }, { passive: false });
     var touchCicada = document.getElementById('touch-cicada');
@@ -91,8 +97,9 @@
 
     // 主循环
     var last = performance.now();
+    document.addEventListener('visibilitychange', function () { last = performance.now(); });
     function loop(ts) {
-      var dt = Math.min(0.05, (ts - last) / 1000);
+      var dt = Math.max(0, (ts - last) / 1000);
       last = ts;
       G.update(dt);
       FY2.Render.draw();

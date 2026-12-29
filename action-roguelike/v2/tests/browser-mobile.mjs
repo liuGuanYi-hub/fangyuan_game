@@ -141,7 +141,7 @@ try {
 
   // 摇杆与按钮在视口内
   const touchInView = await cdp.eval(`(() => {
-    const ids = ['joy-base','touch-dash','touch-cicada','touch-interact'];
+    const ids = ['joy-base','touch-heal','touch-dash','touch-cicada','touch-interact'];
     return ids.every(id => { const el = document.getElementById(id); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1; });
   })()`);
   check(touchInView, '摇杆与冲刺/春秋蝉/交互按钮全部在视口内');
@@ -193,6 +193,20 @@ try {
 
   check(cdp.errors.length === 0, '移动端全程无控制台报错', cdp.errors.join(' | '));
 
+  await cdp.eval('window.__FY2.UI.toTitle(); document.getElementById("btn-start-clan").click()');
+  await finishDialogue(cdp);
+  await cdp.eval('window.__FY2.Game.applyAptitude(); window.__FY2.Game.run.player.hp = 20; window.__FY2.UI.refreshHud(true)');
+  const points = await cdp.eval(`['joy-base','touch-heal'].map(id => {
+    const rect = document.getElementById(id).getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })`);
+  const stick = { ...points[0], x: points[0].x + 20, id: 1 };
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[stick]});
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[stick, {...points[1], id:2}]});
+  await sleep(150);
+  check(await cdp.eval('window.__FY2.Game.input.touchActive && window.__FY2.Game.run.player.hp > 20'), '持续推摇杆时另一指可治疗');
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  check(await cdp.eval('document.getElementById("touch-cicada").classList.contains("hidden")'), '普通族人没有春秋蝉按钮');
   cdp.close();
   console.log('\n移动端实测结果: ' + passed + ' 通过, ' + failed + ' 失败');
   child.kill();

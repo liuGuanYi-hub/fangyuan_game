@@ -90,12 +90,17 @@
     },
 
     /* ---------- 局与开局 ---------- */
-    newRun: function (mode) {
+    newRun: function (mode, hero) {
       mode = mode || 'origin';
       var run = {
         seed: ((Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) || 1,
         rngState: 0,
         mode: mode,
+        hero: hero === 'clan' ? 'clan' : 'fangyuan',
+        hasCicada: hero !== 'clan',
+        natalGu: hero === 'clan' ? null : 'cicada',
+        chapterTime: 0,
+        pauseTime: 0,
         roomId: 'rebirth',
         visited: [],
         flags: {},
@@ -141,7 +146,10 @@
         cleared: {},
         ended: false,
         ending: null,
-        act1Done: false
+        act1Done: false,
+        act2Done: false,
+        act3Done: false,
+        actId: 1
       };
       run.rngState = (run.seed ^ 0x9E3779B9) | 0;
       FY2.Build.ensure(run.player);
@@ -196,9 +204,14 @@
         seed: run.seed,
         rngState: run.rngState,
         mode: run.mode,
+        hero: run.hero, hasCicada: run.hasCicada, natalGu: run.natalGu,
+        chapterTime: run.chapterTime, pauseTime: run.pauseTime,
         ended: run.ended,
         ending: run.ending,
-        act1Done: run.act1Done
+        act1Done: run.act1Done,
+        act2Done: run.act2Done,
+        act3Done: run.act3Done,
+        actId: run.actId
       });
       return snap;
     },
@@ -218,6 +231,9 @@
       var cp = U.clone(run.checkpoint);
       // 保留跨时间线的 meta：前世情报、重生次数与反噬
       cp.knowledge = run.knowledge;
+      cp.chapterTime = run.chapterTime;
+      cp.pauseTime = run.pauseTime;
+      cp.player.cicadaCharge = 0;
       cp.rebirths = run.rebirths;
       cp.backlash = run.backlash;
       cp.mode = run.mode;
@@ -225,6 +241,7 @@
       cp.rngState = run.rngState;
       // 反噬保留：第二次重生后最大气血降低 15%（基于检查点基数计算，避免反复叠加）
       if (cp.backlash >= 2) {
+        cp.player.backlashPenalty = true;
         cp.player.maxHp = Math.max(20, Math.round(cp.player.maxHp * 0.85));
         cp.player.hp = Math.min(cp.player.hp, cp.player.maxHp);
       }
@@ -238,7 +255,42 @@
       if (!saved) return false;
       this.run = U.clone(saved.run);
       this.run.checkpoint = U.clone(saved.checkpoint);
-      // 兼容旧存档（M1 无 bag/equipped/cd 等字段）
+      // 旧档只有方源，逆命也沿用原有的春秋蝉。
+      [this.run, this.run.checkpoint].forEach(function (state) {
+        if (!state) return;
+        state.hero = state.hero || 'fangyuan';
+        if (state.hasCicada == null) state.hasCicada = state.hero === 'fangyuan';
+        if (!state.natalGu && state.hero === 'fangyuan') state.natalGu = 'cicada';
+        if (state.backlash >= 2) state.player.backlashPenalty = true;
+        state.chapterTime = state.chapterTime || 0;
+        state.pauseTime = state.pauseTime || 0;
+      });
+      // 兼容旧存档（M1 无 bag/equipped/cd 等字段；M3 前无第三幕字段）
+      this.run.flags = this.run.flags || {};
+      this.run.cleared = this.run.cleared || {};
+      this.run.visited = this.run.visited || [];
+      this.run.knowledge = this.run.knowledge || {};
+      if (this.run.act1Done === undefined) this.run.act1Done = !!this.run.flags.act1Done;
+      if (this.run.act2Done === undefined) this.run.act2Done = !!this.run.flags.act2Done;
+      if (this.run.act3Done === undefined) this.run.act3Done = !!this.run.flags.act3Done;
+      if (this.run.actId === undefined) {
+        var savedDef = this.roomDef(this.run.roomId);
+        this.run.actId = (savedDef && savedDef.act) || 1;
+      }
+      if (this.run.checkpoint) {
+        var cp = this.run.checkpoint;
+        cp.flags = cp.flags || {};
+        cp.cleared = cp.cleared || {};
+        cp.visited = cp.visited || [];
+        cp.knowledge = cp.knowledge || {};
+        if (cp.act1Done === undefined) cp.act1Done = !!cp.flags.act1Done;
+        if (cp.act2Done === undefined) cp.act2Done = !!cp.flags.act2Done;
+        if (cp.act3Done === undefined) cp.act3Done = !!cp.flags.act3Done;
+        if (cp.actId === undefined) {
+          var cpDef = this.roomDef(cp.roomId);
+          cp.actId = (cpDef && cpDef.act) || 1;
+        }
+      }
       FY2.Build.ensure(this.run.player);
       FY2.Build.refresh(this.run.player);
       return true;
@@ -246,11 +298,20 @@
 
     /* ---------- 房间生命周期 ---------- */
     roomDef: function (id) {
-      return (FY2.roomById ? FY2.roomById(id) : null) || (FY2.ACT1.rooms[id]) || ((FY2.ACT2 && FY2.ACT2.rooms[id]) || null);
+      if (FY2.roomById) {
+        var found = FY2.roomById(id);
+        if (found) return found;
+      }
+      return (FY2.ACT1 && FY2.ACT1.rooms[id]) || (FY2.ACT2 && FY2.ACT2.rooms[id]) || (FY2.ACT3 && FY2.ACT3.rooms[id]) || null;
     },
 
     currentAct: function () {
       return this.room ? (this.room.act || 1) : 1;
+    },
+
+    actTitle: function (act) {
+      var titles = { 1: '第一幕 · 魔性不改', 2: '第二幕 · 学堂争锋', 3: '第三幕 · 小组与山林' };
+      return titles[act] || ('第 ' + act + ' 幕');
     },
 
     /* 房间地图序列（HUD 显示） */
@@ -265,6 +326,8 @@
       var def = this.roomDef(roomId);
       if (!def) return;
       run.roomId = roomId;
+      var prevAct = run.actId || 1;
+      if (def.act && def.act !== prevAct) run.chapterTime = run.pauseTime = 0;
       if (def.act) run.actId = def.act;
       this.room = def;
       this.time = 0;
@@ -283,15 +346,15 @@
         encounter: null
       };
 
-      // 存档节点：进入带 checkpoint 的房间或初始安全房时建立检查点
-      if (def.checkpoint && run.player.aptitude) this.saveCheckpoint();
-
       // 首次进入：记录 visited、执行 onEnter
       if (run.visited.indexOf(roomId) < 0) run.visited.push(roomId);
       if (def.onEnter && !run.cleared['enter:' + roomId]) {
         this.applyEffects(def.onEnter);
         run.cleared['enter:' + roomId] = true;
       }
+
+      // 存档节点：进入带 checkpoint 的房间时建立检查点（放在 onEnter 之后，保证幕终奖励/标记也进入检查点）
+      if (def.checkpoint && run.player.aptitude) this.saveCheckpoint();
 
       // 玩家出生点
       var sp = U.clampToMap(def.map, def.spawn.x, def.spawn.y, 17);
@@ -314,6 +377,9 @@
 
       this.mode = 'playing';
       this.emit('roomEnter', def);
+      if (def.act && def.act !== prevAct && run.visited.length > 1) {
+        this.emit('actEnter', { act: def.act, title: this.actTitle(def.act) });
+      }
 
       // 奇遇房：按种子从奇遇池抽取并展示选项（在 mode/emit 之后启动对话，避免被覆盖）
       if (def.type === 'encounter' && !run.cleared['encounter:' + roomId]) {
@@ -332,13 +398,25 @@
       // 剧情房首次进入自动播放开场对话（奇遇房已由上面的 encounter 对话接管）
       if (def.type !== 'encounter' && def.intro && def.intro.length && !run.cleared['intro:' + roomId]) {
         run.cleared['intro:' + roomId] = true;
-        this.startDialogue(def.intro, null);
+        var intro = def.intro;
+        if (roomId === 'rebirth' && run.hero === 'clan') {
+          intro = [{ who: '旁白', text: '青茅山月色正浓。你是古月一族的少年，明日便要下山开窍。' },
+            { who: '家老', text: '开窍后去学堂蛊室，选一只与你性命相连的本命蛊。' }];
+        } else if (roomId === 'gu_room' && run.hero === 'fangyuan') {
+          intro = [{ who: '方源', text: '春秋蝉已是我的本命蛊。还要选一只起手蛊，应付山中的狼群。' }];
+        }
+        var game = this;
+        this.startDialogue(intro, roomId === 'act_end' ? function () {
+          game.emit('chapterComplete');
+        } : null);
       }
     },
 
     /* 从奇遇池按种子抽取一个（避免与上次重复） */
     rollEncounter: function () {
-      var pool = FY2.ENCOUNTERS || [];
+      // 按当前幕筛选：带 act 字段的奇遇只在对应幕出现；未标注 act 的旧奇遇归第二幕
+      var act = this.currentAct();
+      var pool = (FY2.ENCOUNTERS || []).filter(function (e) { return (e.act || 2) === act; });
       if (!pool.length) return null;
       var run = this.run;
       var idx = U.randInt(run, pool.length);
@@ -346,6 +424,29 @@
       // 去重只针对同一房间/局内连续出现；用 run 内部游标实现，不影响纯函数式重放
       run._lastEncounter = enc.id;
       return enc;
+    },
+
+    /* NPC 显示条件（第三幕角三组只在玩家加入角三组后出现） */
+    npcVisible: function (n) {
+      if (!n || !this.run) return false;
+      if (n.condFlag) {
+        var v = this.run.flags[n.condFlag];
+        if (n.condValue !== undefined ? v !== n.condValue : !v) return false;
+      }
+      return true;
+    },
+
+    /* 当前可显示的 NPC 选项：一次性选项用过即隐藏；条件未满足的选项默认隐藏，
+     * 带 showLocked:true 的保留为锁定态（用于提示隐藏条件） */
+    npcChoices: function (npc) {
+      var run = this.run, out = [], self = this;
+      if (npc.id === 'gu_elder' && run.flags.guChosen) return [];
+      (npc.choices || []).forEach(function (c) {
+        if (c.once && run.cleared['choice:' + c.id]) return;
+        if (c.cond && !self.condOk(c.cond) && !c.showLocked) return;
+        out.push(c);
+      });
+      return out;
     },
 
     checkPortalOpen: function () {
@@ -403,6 +504,8 @@
         phase: 0, shield: 0,
         leapState: 0, leapTimer: 0, leapTargetX: 0, leapTargetY: 0, leapTimerCd: def.leapCd || 2.8,
         rockTimer: def.rockCd || 2.4,
+        shootTimer: 0,
+        fleeState: 0, fleeTimer: 0, fleeCd: 1.2, fleeVx: 0, fleeVy: 0,
         telegraph: 0
       });
     },
@@ -418,7 +521,13 @@
           if (def.reward.stones) run.player.stones += def.reward.stones;
           if (def.reward.materials) run.player.materials += def.reward.materials;
         }
+        if (run.flags.teamSupport === 'heal' && !ent.duelLost) {
+          run.player.hp = Math.min(run.player.maxHp, run.player.hp + Math.round(run.player.maxHp * 0.15));
+        }
         this.emit('roomCleared', def);
+        // 清场/落败钩子：非致命房允许 onLose（例如白凝冰遭遇战落败仍可继续）
+        if (!ent.duelLost && def.onClear && def.onClear.length) this.applyEffects(def.onClear);
+        if (ent.duelLost && def.onLose && def.onLose.length) this.applyEffects(def.onLose);
       }
       // 考核房奖励/记录
       if (ent.activeExam) this.finishExam(ent.activeExam);
@@ -482,7 +591,26 @@
       }
     },
 
+    recovery: { cost: 18, cooldown: 12, fraction: 0.25 },
+
+    tryHeal: function () {
+      if (!this.run || this.mode !== 'playing') return false;
+      var p = this.run.player, skill = this.recovery;
+      var reason = !p.aptitude ? '开窍后可用回春蛊' :
+        p.hp >= p.maxHp ? '气血已满' :
+        p.healCd > 0 ? '回春蛊冷却中' :
+        p.essence < skill.cost ? '真元不足，回春蛊需要 ' + skill.cost + ' 真元' : '';
+      if (reason) { this.emit('toast', reason); return false; }
+      var gain = Math.min(p.maxHp - p.hp, Math.ceil(p.maxHp * skill.fraction));
+      p.hp += gain;
+      p.essence -= skill.cost;
+      p.healCd = skill.cooldown;
+      this.entities.floatTexts.push({ x: p.x, y: p.y - 28, text: '回春 +' + Math.round(gain), life: 1, color: '#87e9b0' });
+      return true;
+    },
+
     tryCicada: function () {
+      if (!this.run || !this.run.hasCicada || !this.run.checkpoint || !this.entities || this.entities.nonLethal) return;
       var p = this.run.player, run = this.run;
       if (this.mode !== 'playing') return;
       if ((p.cicadaCharge || 0) < 100) return;
@@ -545,6 +673,36 @@
           e.rockCd = 1.3; e.leapCd = 1.5;
           this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '乱石崩 · 狂暴', life: 1.2, color: '#ff7b8a' });
         }
+      } else if (e.type === 'boar_king') {
+        // 獠牙野猪王：50% 獠牙暴怒（更快的冲锋与移速），30% 狂暴（冲锋伤害提升）
+        var pct3 = e.hp / e.maxHp;
+        if (pct3 <= 0.5 && e.phase < 1) {
+          e.phase = 1;
+          e.speed = Math.round(e.speed * 1.12);
+          e.chargeCd = 1.7;
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '獠牙暴怒 · 二阶段', life: 1.2, color: '#ffd966' });
+        }
+        if (pct3 <= 0.3 && e.phase < 2) {
+          e.phase = 2;
+          e.chargeCd = 1.3;
+          e.dmg = Math.round(e.dmg * 1.2);
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '狂暴冲撞 · 三阶段', life: 1.2, color: '#ff7b8a' });
+        }
+      } else if (e.type === 'bai_ningbing') {
+        // 白凝冰：65% 寒霜加速（更快射击与冲锋），35% 冰心（护盾 + 密集冰弹）
+        var pct4 = e.hp / e.maxHp;
+        if (pct4 <= 0.65 && e.phase < 1) {
+          e.phase = 1;
+          e.shootTimer = 0.3;
+          e.aiTimer = Math.min(e.aiTimer, 1.2);
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '寒霜加速 · 二阶段', life: 1.2, color: '#9fd8f2' });
+        }
+        if (pct4 <= 0.35 && e.phase < 2) {
+          e.phase = 2;
+          e.shield = Math.round(e.maxHp * 0.15);
+          e.shootTimer = 0.2;
+          this.entities.floatTexts.push({ x: e.x, y: e.y - e.r - 24, text: '冰心护体 · 三阶段', life: 1.2, color: '#ff7b8a' });
+        }
       }
     },
 
@@ -554,7 +712,7 @@
       if (idx < 0) return;
       arr.splice(idx, 1);
       var p = this.run.player;
-      p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + (e.type === 'boss_wolf' ? 35 : e.type === 'monkey_king' ? 35 : e.type === 'elite_wolf' ? 8 : 2));
+      if (this.run.hasCicada) p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + (e.type === 'boss_wolf' ? 35 : e.type === 'monkey_king' ? 35 : e.type === 'elite_wolf' ? 8 : 2));
       var bloodLv = FY2.Build.level(p, 'bloodskull');
       if (bloodLv > 0) {
         var heal = 1 + Math.floor(bloodLv * 0.8);
@@ -605,8 +763,9 @@
       if (p.hp <= 0 && this.entities && this.entities.nonLethal) {
         p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
         this.emit('toast', '点到为止 · 切磋落败');
-        if (this.room && this.room.type === 'duel') {
+        if (this.room && (this.room.type === 'duel' || this.room.onLose)) {
           this.entities.duelLost = true;
+          this.entities.enemyProjectiles = [];
           this.entities.enemies = [];
           this.entities.spawnQueue = [];
           this.clearRoom();
@@ -614,7 +773,7 @@
         return;
       }
       if (p.hp <= 0) {
-        if ((p.cicadaCharge || 0) >= 100 && this.run.rebirths < 2) {
+        if (this.run.hasCicada && this.run.checkpoint && (p.cicadaCharge || 0) >= 100 && this.run.rebirths < 2) {
           this.tryCicada();
         } else {
           p.hp = 0;
@@ -793,15 +952,34 @@
       var run = this.run, p = run.player;
       for (var i = 0; i < effects.length; i++) {
         var ef = effects[i];
-        if (ef.type === 'flag') run.flags[ef.key] = ef.value;
+        if (ef.type === 'flag') {
+          run.flags[ef.key] = ef.value;
+          if (/^act[123]Done$/.test(ef.key)) run[ef.key] = ef.value;
+        }
         else if (ef.type === 'knowledge') run.knowledge[ef.key] = true;
         else if (ef.type === 'stones') p.stones = Math.max(0, p.stones + ef.amount);
         else if (ef.type === 'materials') p.materials = Math.max(0, p.materials + ef.amount);
-        else if (ef.type === 'gu') { FY2.Build.give(p, ef.id, 1); }
+        else if (ef.type === 'gu') { FY2.Build.give(p, ef.id, ef.lv || 1); }
         else if (ef.type === 'heal') p.hp = Math.min(p.maxHp, p.hp + ef.amount);
         else if (ef.type === 'essence') p.essence = Math.min(p.maxEssence, p.essence + ef.amount);
         else if (ef.type === 'xp') this.addXp(ef.amount);
         else if (ef.type === 'event') this.resolveEvent(ef.id);
+        else if (ef.type === 'reputation') run.flags.reputation = Math.max(0, (Number(run.flags.reputation) || 0) + (Number(ef.amount) || 0));
+        else if (ef.type === 'groupRelation' || ef.type === 'qingshuRelation' || ef.type === 'chishanRelation' ||
+                 ef.type === 'moyanRelation' || ef.type === 'jiaosanRelation' || ef.type === 'baiRelation') {
+          run.flags[ef.type] = Math.max(0, (Number(run.flags[ef.type]) || 0) + (Number(ef.amount) || 0));
+        } else if (ef.type === 'teamMorale') {
+          run.flags.teamMorale = Math.max(0, (Number(run.flags.teamMorale) || 0) + (Number(ef.amount) || 0));
+        } else if (ef.type === 'maxHp') {
+          p.baseMaxHp = Math.max(1, (Number(p.baseMaxHp) || 120) + (Number(ef.amount) || 0));
+          FY2.Build.refresh(p);
+        } else if (ef.type === 'dmgMult') {
+          p.baseDmgMult = Math.max(0.1, (Number(p.baseDmgMult) || 1) + (Number(ef.amount) || 0));
+          FY2.Build.refresh(p);
+        } else if (ef.type === 'moonDmgBonus') {
+          p.baseMoonDmgBonus = Math.max(0, (Number(p.baseMoonDmgBonus) || 0) + (Number(ef.amount) || 0));
+          FY2.Build.refresh(p);
+        }
       }
       if (this.entities) this.entities.portal.open = this.checkPortalOpen();
     },
@@ -820,15 +998,32 @@
     condOk: function (cond) {
       if (!cond) return true;
       var p = this.run.player;
+      var flags = this.run.flags || {};
       if (cond.stonesAtLeast !== undefined && p.stones < cond.stonesAtLeast) return false;
-      if (cond.flag && !this.run.flags[cond.flag]) return false;
+      if (cond.materialsAtLeast !== undefined && (p.materials || 0) < cond.materialsAtLeast) return false;
+      if (cond.flag) {
+        if (cond.value !== undefined) {
+          if (flags[cond.flag] !== cond.value) return false;
+        } else if (!flags[cond.flag]) return false;
+      }
+      if (cond.notFlag && flags[cond.notFlag]) return false;
+      if (cond.flagAtLeast) {
+        var fa = cond.flagAtLeast;
+        if ((Number(flags[fa.key]) || 0) < fa.value) return false;
+      }
       return true;
     },
 
     choose: function (choice) {
       if (choice.cond && !this.condOk(choice.cond)) return;
       if (choice.once && this.run.cleared['choice:' + choice.id]) return;
+      var initial = (choice.effects || []).find(function (ef) { return ef.type === 'flag' && ef.key === 'guChosen'; });
+      if (initial && this.run.flags.guChosen) return;
       this.applyEffects(choice.effects || []);
+      if (initial) {
+        if (!this.run.natalGu) this.run.natalGu = initial.value;
+        if (initial.value !== 'moonlight') FY2.Build.give(this.run.player, 'moonlight', 1);
+      }
       if (choice.once) this.run.cleared['choice:' + choice.id] = true;
       this.emit('choiceMade', choice);
     },
@@ -842,7 +1037,7 @@
         var exit = this.pickExit(def);
         if (exit) {
           if (exit.to === run.roomId) {
-            var msg = run.flags.act2Done ? '第二幕已完成，敬请期待第三幕' : '本幕已完成，敬请期待后续';
+            var msg = run.flags.act3Done ? '第三幕已完成，敬请期待第四幕' : '本幕已完成，敬请期待后续';
             this.emit('toast', msg);
             return;
           }
@@ -859,6 +1054,7 @@
       var npcs = def.npcs || [];
       for (var i = 0; i < npcs.length; i++) {
         var n = npcs[i];
+        if (!this.npcVisible(n)) continue;
         if (U.dist(p.x, p.y, n.x, n.y) < 70) {
           if (n.kind === 'kaiqiao') {
             var ap = this.applyAptitude();
@@ -884,18 +1080,14 @@
             this.openShop(n);
             return;
           }
+          var avail = this.npcChoices(n);
           var lines = (n.lines || []).slice();
-          if (!lines.length && n.choices && n.choices.length) {
-            var avail = n.choices.filter(function (c) {
-              if (c.once && run.cleared['choice:' + c.id]) return false;
-              return true;
-            });
-            if (avail.length) { this.openChoices(n, avail); return; }
+          if (n.id === 'gu_elder') {
+            if (!avail.length) { this.emit('toast', '已择蛊，请前往出口'); return; }
+            if (run.hero === 'fangyuan') lines = [{ who: '家老', text: '从这三只蛊中择一，带去山中历练吧。' }];
           }
-          var choices = (n.choices || []).filter(function (c) {
-            if (c.once && run.cleared['choice:' + c.id]) return false;
-            return true;
-          });
+          if (!lines.length && avail.length) { this.openChoices(n, avail); return; }
+          var choices = avail;
           var self = this;
           this.startDialogue(lines, function () {
             if (choices.length) self.openChoices(n, choices);
@@ -959,6 +1151,11 @@
 
     /* ---------- 每帧更新 ---------- */
     update: function (dt) {
+      dt = Math.max(0, dt || 0);
+      if (this.run && this.room && this.mode !== 'title' && this.mode !== 'dead' && this.mode !== 'chapter') {
+        if (this.mode === 'paused') this.run.pauseTime += dt;
+        else this.run.chapterTime += dt;
+      }
       if (this.mode !== 'playing' || !this.run || !this.room) return;
       dt = Math.min(0.05, dt || 0);
       this.time += dt;
@@ -996,7 +1193,8 @@
       if (p.dashCd > 0) p.dashCd -= dt;
       if (p.dashTimer > 0) { /* dashTimer 在移动段已递减 */ }
       p.essence = Math.min(p.maxEssence, p.essence + p.essenceRegen * dt);
-      p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + dt * 0.85);
+      p.healCd = Math.max(0, (p.healCd || 0) - dt);
+      if (run.hasCicada) p.cicadaCharge = Math.min(100, (p.cicadaCharge || 0) + dt * 0.85);
       if (!p.cd) p.cd = {};
 
       // 生息蛊：周期回复气血
@@ -1439,6 +1637,7 @@
         if (ep.life <= 0) { ent.enemyProjectiles.splice(m, 1); continue; }
         if (U.dist(ep.x, ep.y, p.x, p.y) < ep.r + 17 - 3) {
           this.damagePlayer(ep.dmg);
+          if (this.entities !== ent || ent.duelLost || this.mode === 'dead') return;
           ent.enemyProjectiles.splice(m, 1);
         }
       }
@@ -1446,6 +1645,7 @@
       // 敌人 AI
       for (var n = ent.enemies.length - 1; n >= 0; n--) {
         var en = ent.enemies[n];
+        if (!en) continue;
         if (en.hitFlash > 0) en.hitFlash -= dt;
         if (en.shield > 0) en.shield = Math.max(0, en.shield - dt * 2);
         if (en.def.ai === 'static') continue; // 石靶：不移动、不攻击
@@ -1480,6 +1680,24 @@
               en.x += en.chargeVx * dt; en.y += en.chargeVy * dt;
               en.chargeTimer -= dt;
               if (en.chargeTimer <= 0) en.chargeState = 0;
+            }
+            // 白凝冰：二阶段扇形冰弹，三阶段环形冰弹（护盾由 onEnemyPhase 赋予）
+            if (en.type === 'bai_ningbing' && en.phase >= 1) {
+              en.iceCd = (en.iceCd === undefined ? 2.2 : en.iceCd) - dt;
+              if (en.iceCd <= 0) {
+                en.iceCd = en.phase >= 2 ? 1.6 : 2.6;
+                var iceCount = en.phase >= 2 ? 12 : 5;
+                for (var ic = 0; ic < iceCount; ic++) {
+                  var ia = en.phase >= 2 ? (ic / iceCount) * Math.PI * 2 + this.time
+                    : Math.atan2(p.y - en.y, p.x - en.x) + (ic - (iceCount - 1) / 2) * 0.2;
+                  ent.enemyProjectiles.push({
+                    x: en.x, y: en.y,
+                    vx: Math.cos(ia) * (en.phase >= 2 ? 250 : 290),
+                    vy: Math.sin(ia) * (en.phase >= 2 ? 250 : 290),
+                    r: 8, dmg: 14 + run.player.rank * 2, life: 2.4, color: '#9fd8f2'
+                  });
+                }
+              }
             }
           }
         } else if (ai === 'charge' || ai === 'boss') {
@@ -1522,6 +1740,37 @@
                 }
               }
             }
+          }
+        } else if (ai === 'skittish') {
+          // 野鹿：见人便逃；被逼到地图边缘时蓄力冲撞（可捕捉，非致命）
+          if (en.fleeCd === undefined) en.fleeCd = 1.2;
+          if (en.fleeState === 0) {
+            en.fleeCd -= dt;
+            // 远离玩家逃跑，受击（hitFlash）也会惊走
+            var edge = Math.hypot(en.x, en.y);
+            var atEdge = edge > map.r - en.r - 90;
+            if (atEdge && en.fleeCd <= 0) {
+              en.fleeState = 1;
+              en.fleeTimer = en.def.chargeWindup || 0.45;
+              en.fleeVx = nx; en.fleeVy = ny;
+              en.fleeCd = (en.def.chargeCd || 3.2);
+            } else {
+              en.x -= nx * en.speed * dt;
+              en.y -= ny * en.speed * dt;
+            }
+          } else {
+            en.fleeTimer -= dt;
+            if (en.fleeTimer <= 0) {
+              en.fleeState = 0;
+              en.x += en.fleeVx * (en.def.chargeSpeed || 430) * 0.25;
+              en.y += en.fleeVy * (en.def.chargeSpeed || 430) * 0.25;
+            } else {
+              en.x += en.fleeVx * 40 * dt; en.y += en.fleeVy * 40 * dt;
+            }
+          }
+          if (en.hitFlash > 0 && en.fleeState === 0) {
+            // 受击惊走：立刻反向拉开
+            en.x -= nx * 160 * dt; en.y -= ny * 160 * dt;
           }
         } else if (ai === 'leap') {
           // 石猴：蓄力后跳到玩家位置，落地范围伤害
@@ -1582,6 +1831,7 @@
         var clamped = U.clampToMap(map, en.x, en.y, en.r);
         en.x = clamped[0]; en.y = clamped[1];
         if (U.dist(en.x, en.y, p.x, p.y) < en.r + 17 - 4) this.damagePlayer(en.dmg);
+        if (this.entities !== ent || ent.duelLost || this.mode === 'dead') return;
       }
 
       // 经验球（聚灵蛊提升拾取范围与感悟）

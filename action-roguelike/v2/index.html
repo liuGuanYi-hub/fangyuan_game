@@ -16,7 +16,7 @@
       <div class="hud-top">
         <div class="hud-card player-panel">
           <div class="rank-row">
-            <span class="char-name">古月方源</span>
+            <span class="char-name" id="ui-hero">古月方源</span>
             <span class="rank-badge" id="ui-rank">一转初阶</span>
           </div>
           <div class="bar-group">
@@ -32,6 +32,7 @@
             <div class="bar-track thin"><div class="bar-fill bar-xp" id="ui-xp-bar"></div></div>
           </div>
           <div class="res-row"><span>元石 <b id="ui-stones">0</b></span><span>蛊材 <b id="ui-materials">0</b></span><span>重生 <b id="ui-rebirths">0</b></span></div>
+          <div class="res-row" id="ui-team-row"><span>小组 <b id="ui-group">未入组</b></span><span>声望 <b id="ui-reputation">0</b></span><span>队友 <b id="ui-team">—</b></span></div>
           <div class="res-row build-row" id="ui-build-brief">
             <span>真元恢复 <b id="ui-essence-regen">8</b>/s</span>
             <span>减伤 <b id="ui-damage-reduce">0%</b></span>
@@ -59,11 +60,12 @@
 
       <div class="hud-bottom">
         <div class="hud-actions">
+          <button class="hud-action-btn" id="btn-heal" type="button" title="回春蛊 · 18 真元，恢复 25% 气血，冷却 12 秒">回春 R</button>
           <button class="hud-action-btn" id="btn-open-build" type="button" title="打开构筑面板 (B)">构筑(B)</button>
           <button class="hud-action-btn" id="btn-open-forge" type="button" title="打开合炼面板 (G)">合炼(G)</button>
         </div>
         <div class="gu-slots" id="ui-gu-slots"></div>
-        <div class="key-hint">WASD 移动 · 鼠标瞄准 · Space 冲刺 · E 春秋蝉 · F 交互/传送 · B 构筑 · G 合炼 · P 暂停</div>
+        <div class="key-hint">WASD 移动 · 自动攻防 · Space 冲刺 · R 回春 · <span id="hint-cicada">E 春秋蝉 · </span>F 交互/传送 · B 构筑 · G 合炼 · P 暂停</div>
       </div>
     </div>
 
@@ -71,6 +73,7 @@
     <div id="touch-controls">
       <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
       <div class="touch-btns">
+        <button class="touch-btn" id="touch-heal"><span>回春</span><small id="heal-status">18 真元</small></button>
         <button class="touch-btn gold" id="touch-cicada"><span>蝉</span><small id="touch-cicada-pct">0%</small></button>
         <button class="touch-btn" id="touch-dash"><span>冲刺</span></button>
         <button class="touch-btn" id="touch-interact"><span>交互</span></button>
@@ -83,10 +86,11 @@
         <div class="title-seal">南疆 · 青茅山</div>
         <h1 class="game-title">蛊真人：春秋重来</h1>
         <p class="poem-quote">“落魄谷中寒风吹，春秋蝉鸣少年归。”</p>
-        <p class="game-subtitle">2.0 · 第一幕垂直切片「魔性不改」<br />前世记忆为刃，蛊虫为道。走进房间，改写命运。</p>
+        <p class="game-subtitle">青茅山 · 第一幕「魔性不改」<br />自动攻防，手动走位。开窍后按 R 或点回春蛊治疗。</p>
         <div class="title-actions">
-          <button class="primary-btn" id="btn-start-origin">开始轮回 · 原著模式</button>
-          <button class="primary-btn alt" id="btn-start-fate">开始轮回 · 逆命模式</button>
+          <button class="primary-btn" id="btn-start-origin">方源 · 原著模式 · 丙等 44%</button>
+          <button class="primary-btn alt" id="btn-start-fate">方源 · 逆命模式 · 随机资质</button>
+          <button class="primary-btn alt" id="btn-start-clan">古月族人 · 逆命模式 · 觉醒本命蛊</button>
           <button class="secondary-btn" id="btn-continue">继续修行</button>
           <button class="secondary-btn" id="btn-archive">前世档案</button>
           <button class="secondary-btn" id="btn-settings">设置</button>
@@ -242,7 +246,9 @@
         <div class="title-seal">第一幕终</div>
         <h2 class="game-title" style="font-size:32px;">魔性不改</h2>
         <p class="game-subtitle" id="end-summary"></p>
-        <button class="primary-btn" id="btn-end-title">返回主菜单</button>
+        <button class="primary-btn" id="btn-end-next">继续 · 学堂争锋</button>
+        <button class="secondary-btn" id="btn-end-retry">重开第一幕</button>
+        <button class="secondary-btn" id="btn-end-title">返回主菜单</button>
       </div>
     </div>
 
@@ -276,6 +282,7 @@
   <script src="data/enemies.js"></script>
   <script src="data/rooms.js"></script>
   <script src="data/act2.js"></script>
+  <script src="data/act3.js"></script>
   <script src="src/util.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/save.js"></script>

@@ -90,14 +90,14 @@
               {
                 id: 'pick_liquor',
                 label: '酒虫（蓄养）',
-                desc: '减少真元消耗、加快恢复，需另寻攻伐蛊虫。',
+                desc: '减少真元消耗、加快恢复，另配月光蛊用于攻伐。',
                 once: true,
                 effects: [{ type: 'gu', id: 'liquor' }, { type: 'flag', key: 'guChosen', value: 'liquor' }]
               },
               {
                 id: 'pick_xiaoguang',
                 label: '小光蛊（月道辅材）',
-                desc: '增幅月刃威力，可与月光蛊合炼二转月芒蛊。',
+                desc: '另配月光蛊，增幅月刃威力，可合炼二转月芒蛊。',
                 once: true,
                 effects: [{ type: 'gu', id: 'xiaoguang' }, { type: 'flag', key: 'guChosen', value: 'xiaoguang' }]
               }
@@ -352,7 +352,7 @@
         intro: [
           { who: '旁白', text: '守门豪电狼倒下，石门后的酒香扑面而来。花酒行者的传承静静躺在石台上。' },
           { who: '方源', text: '第一幕至此。前世我错过的东西，这一世要一件件拿回来。' },
-          { who: '旁白', text: '下一幕 · 学堂争锋（待开发）。' }
+          { who: '旁白', text: '前往山门，迎接下一幕 · 学堂争锋。' }
         ],
         onEnter: [{ type: 'flag', key: 'act1Done', value: true }],
         npcs: [],

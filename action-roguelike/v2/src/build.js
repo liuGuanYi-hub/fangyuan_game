@@ -49,6 +49,7 @@
         p.baseSpeed = Math.max(60, (p.speed || 248) - boarLv * 14);
         p.baseDmgMult = p.dmgMult || 1;
       }
+      if (p.baseMoonDmgBonus === undefined) p.baseMoonDmgBonus = 0;
       if (!p.cd) p.cd = {};
       if (!p.crafted) p.crafted = {};
       if (!p.kills) p.kills = [];            // 已解锁的杀招 id
@@ -130,7 +131,7 @@
         dmgMult: p.baseDmgMult || 1,
         damageReduce: 0,
         costMult: 1,
-        moonDmgBonus: 0,
+        moonDmgBonus: p.baseMoonDmgBonus || 0,
         pickupRange: 1,
         xpMult: 1,
         controlledBonus: 0,
@@ -171,6 +172,7 @@
         else if (id === 'shengxi') { st.regenHp += 2 + lv; st.regenInterval = Math.max(4, 10 - lv * 0.8); }
         else if (id === 'juling') { st.pickupRange += lv * 0.2; st.xpMult += lv * 0.05; }
       });
+      if (p.backlashPenalty) st.maxHp = Math.max(20, Math.round(st.maxHp * 0.85));
       st.costMult = Math.max(0.35, st.costMult);
       // 昭示：已装备蛊虫提供攻击加成（白豕力道 +3%/级）
       var boarOn = p.equipped.indexOf('boar') >= 0 ? (p.bag.boar || 0) : 0;

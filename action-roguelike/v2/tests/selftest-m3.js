@@ -8,7 +8,7 @@ const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const files = [
-  'data/gu.js', 'data/enemies.js', 'data/rooms.js', 'data/act2.js',
+  'data/gu.js', 'data/enemies.js', 'data/rooms.js', 'data/act2.js', 'data/act3.js',
   'src/util.js', 'src/audio.js', 'src/save.js', 'src/build.js', 'src/game.js'
 ];
 const store = {};
@@ -123,6 +123,10 @@ assert(G.run.examResults.fist_ring, '记录拳脚演武评级', G.run.examResult
 G.enterRoom('moon_blade'); G.mode = 'playing'; G.entities.spawnQueue = []; G.entities.enemies = [];
 G.spawnEnemy('target');
 const tg = G.entities.enemies[0];
+// 单独验证石靶接触，隔离随机出生位置和升级回血。
+tg.x = G.run.player.x; tg.y = G.run.player.y;
+tg.hp = 100000;
+G.run.player.invuln = 0;
 const tx = tg.x, ty = tg.y;
 const hpT = G.run.player.hp;
 for (let i = 0; i < 30; i++) G.update(0.05);
@@ -202,10 +206,11 @@ interactNpc(1); // 紫金石
 finishDialogue();
 assert(G.mode === 'choice', '紫金石弹出解石选择');
 const zjStones = p2.stones;
-const rollBefore = G.run.rngState;
+const rolled = FY2.EVENTS.zijin_gamble.roll(U.clone(G.run), U);
+const payout = rolled.effects.filter(e => e.type === 'stones').reduce((sum, e) => sum + e.amount, 0);
 G.choose(G.room.npcs[1].choices[0]);
 G.mode = 'playing';
-assert(p2.stones === zjStones - 25, '解石先扣 25 元石', zjStones + '->' + p2.stones);
+assert(p2.stones === zjStones - 25 + payout, '解石扣除 25 元石后加上本次收益', zjStones + '->' + p2.stones);
 assert(G.lastEventResult && G.lastEventResult.length > 0, '解石产生结果描述', G.lastEventResult);
 // 重进奇遇：同一房间不再重复抽奇遇
 G.enterRoom('wander');
@@ -232,10 +237,10 @@ assert(G.run.roomId === 'act2_end', '进入第二幕终');
 finishDialogue();
 assert(G.run.flags.act2Done === true, '第二幕完成标记');
 const stonesEnd = G.run.player.stones;
-assert(G.pickExit(G.room).to === 'act2_end', '第二幕终点提示待开发');
-// 终点出口不跳转
+assert(G.pickExit(G.room).to === 'forest_gate', '第二幕终点通往山林');
+// 跨幕进入第三幕
 goPortal();
-assert(G.run.roomId === 'act2_end', '第二幕终点出口不再跳转');
+assert(G.run.roomId === 'forest_gate' && G.run.actId === 3, '进入第三幕');
 
 console.log('== 7. 存档节点与跨幕存档 ==');
 G.newRun('origin');
