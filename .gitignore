@@ -1,0 +1,5 @@
+参考/
+v2/tests/*.png
+node_modules/
+.DS_Store
+Thumbs.db
