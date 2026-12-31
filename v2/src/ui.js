@@ -189,6 +189,7 @@
 
     continueRun: function () {
       if (!G.loadSaved()) { this.toast('没有可继续的存档'); return; }
+      if (G.run && G.run.ended) { this.toast('此局已终局，请开始新的一世'); return; }
       FY2.Audio.unlock();
       this.hideAllOverlays();
       $('hud').classList.remove('hidden');
@@ -211,8 +212,13 @@
       var btn = $('btn-continue');
       var hint = $('save-hint');
       if (saved && saved.run) {
-        if (btn) btn.disabled = false;
-        if (hint) hint.textContent = '已有存档：' + (FY2.Game.roomDef(saved.run.roomId) || {}).title + ' · 第 ' + saved.run.player.rank + ' 转';
+        if (saved.run.ended) {
+          if (btn) btn.disabled = true;
+          if (hint) hint.textContent = '此局已终局：' + (saved.run.ending && saved.run.ending.name ? saved.run.ending.name : '结局已定') + '。选择模式开始新的一世。';
+        } else {
+          if (btn) btn.disabled = false;
+          if (hint) hint.textContent = '已有存档：' + (FY2.Game.roomDef(saved.run.roomId) || {}).title + ' · 第 ' + saved.run.player.rank + ' 转';
+        }
       } else {
         if (btn) btn.disabled = true;
         if (hint) hint.textContent = '暂无存档，选择模式开始新的一世。';
@@ -286,6 +292,10 @@
         else next.textContent = '轮回已尽，来世再争。';
       }
       G.mode = 'ended';
+      // 进入结局界面时收起残留的 toast，避免遮挡按钮
+      var toastEl = $('toast');
+      if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
+      clearTimeout(this.toastTimer);
       this.hideAllOverlays();
       $('hud').classList.add('hidden');
       this.show('screen-ending');
@@ -663,8 +673,21 @@
     /* ---------- 死亡/结束 ---------- */
     showDead: function () {
       var run = G.run;
-      $('dead-epitaph').textContent = run && run.rebirths > 0 ? '已逆流光阴 ' + run.rebirths + ' 次，然大势难违，来世再争。' : (run.hasCicada ? '春秋蝉未曾蓄满，青茅山月色如初。' : '山间月色如初，来世再争。');
-      this.recordArchive('命陨途中');
+      var ending = null;
+      if (FY2.Endings && typeof FY2.Endings.resolve === 'function') {
+        try {
+          ending = FY2.Endings.resolve(run, G);
+          if (FY2.Endings.finalize) FY2.Endings.finalize(run, G);
+        } catch (e) { ending = null; }
+      }
+      if (ending) {
+        $('dead-epitaph').textContent = '结局 · ' + ending.name + '：' + (ending.summary || '') +
+          (run && run.rebirths > 0 ? '（已逆流光阴 ' + run.rebirths + ' 次）' : '');
+      } else {
+        $('dead-epitaph').textContent = run && run.rebirths > 0 ? '已逆流光阴 ' + run.rebirths + ' 次，然大势难违，来世再争。' : (run.hasCicada ? '春秋蝉未曾蓄满，青茅山月色如初。' : '山间月色如初，来世再争。');
+        this.recordArchive('命陨途中');
+      }
+      if (run && run.ended && FY2.Save && FY2.Save.clearGame) FY2.Save.clearGame();
       this.show('screen-dead');
     },
 

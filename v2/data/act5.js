@@ -260,7 +260,8 @@
                   { type: 'flag', key: 'allyBai', value: true },
                   { type: 'flag', key: 'baiRelation', value: 70 },
                   { type: 'flag', key: 'catastrophe', value: true },
-                  { type: 'flag', key: 'catastropheDone', value: true }
+                  { type: 'flag', key: 'catastropheDone', value: true },
+                  { type: 'storyRebirth' }
                 ]
               },
               {
@@ -272,7 +273,8 @@
                   { type: 'flag', key: 'catastropheChoice', value: 'solo' },
                   { type: 'flag', key: 'escapeReady', value: true },
                   { type: 'flag', key: 'catastrophe', value: true },
-                  { type: 'flag', key: 'catastropheDone', value: true }
+                  { type: 'flag', key: 'catastropheDone', value: true },
+                  { type: 'storyRebirth' }
                 ]
               },
               {
@@ -282,11 +284,13 @@
                 once: true,
                 cond: { flagAtLeast: { key: 'reputation', value: 12 } },
                 showLocked: true,
+                lockHint: '需家族声望达到 12',
                 effects: [
                   { type: 'flag', key: 'catastropheChoice', value: 'clan' },
                   { type: 'flag', key: 'escapeReady', value: true },
                   { type: 'flag', key: 'catastrophe', value: true },
-                  { type: 'flag', key: 'catastropheDone', value: true }
+                  { type: 'flag', key: 'catastropheDone', value: true },
+                  { type: 'storyRebirth' }
                 ]
               }
             ]
@@ -351,7 +355,9 @@
                 label: '硬压反噬 · 逆天改命',
                 desc: '十绝体才有此底气：以十绝体压制春秋蝉的反噬，一念逆天。',
                 once: true,
+                cond: { aptitudeKey: 'jue' },
                 showLocked: true,
+                lockHint: '需十绝体资质',
                 effects: [
                   { type: 'flag', key: 'secondTimeline', value: true },
                   { type: 'flag', key: 'suppressBacklash', value: true },
@@ -396,6 +402,7 @@
                 once: true,
                 cond: { flag: 'allyBai' },
                 showLocked: true,
+                lockHint: '需已与白凝冰同行',
                 effects: [
                   { type: 'flag', key: 'bloodSkull', value: true },
                   { type: 'flag', key: 'yinyang', value: true },
@@ -464,6 +471,7 @@
                 once: true,
                 cond: { flag: 'allyBai' },
                 showLocked: true,
+                lockHint: '需与白凝冰同行，并已取得血颅蛊与阴阳转身蛊',
                 effects: [
                   { type: 'flag', key: 'escapeRoute', value: 'modao' },
                   { type: 'flag', key: 'escapeChosen', value: true },
@@ -475,6 +483,9 @@
                 label: '独自远行 · 独行天下',
                 desc: '不托庇于族，不寄望于人，孤身走出青茅山。',
                 once: true,
+                cond: { flag: 'catastropheChoice', value: 'solo' },
+                showLocked: true,
+                lockHint: '需在灾变时选择独自撤离',
                 effects: [
                   { type: 'flag', key: 'escapeRoute', value: 'solo' },
                   { type: 'flag', key: 'escapeChosen', value: true },
@@ -486,8 +497,9 @@
                 label: '带古月族人撤离 · 古月遗脉',
                 desc: '聚拢残部，带着古月一脉走出青茅山（需声望或青书关系）。',
                 once: true,
-                cond: { flagAtLeast: { key: 'reputation', value: 12 } },
+                cond: { flag: 'catastropheChoice', value: 'clan' },
                 showLocked: true,
+                lockHint: '需在灾变时选择求援族人',
                 effects: [
                   { type: 'flag', key: 'escapeRoute', value: 'clan' },
                   { type: 'flag', key: 'escapeChosen', value: true },
@@ -499,8 +511,9 @@
                 label: '逆天之路 · 一念逆天',
                 desc: '十绝体硬压反噬，逆天改命（需十绝体与抑制反噬）。',
                 once: true,
-                cond: { flag: 'suppressBacklash' },
+                cond: { flag: 'suppressBacklash', aptitudeKey: 'jue' },
                 showLocked: true,
+                lockHint: '需十绝体并在第二时线选择硬压反噬',
                 effects: [
                   { type: 'flag', key: 'escapeRoute', value: 'defy' },
                   { type: 'flag', key: 'escapeChosen', value: true },

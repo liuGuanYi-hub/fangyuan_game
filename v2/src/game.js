@@ -422,7 +422,7 @@
         this.startDialogue(intro, function () {
           if (roomId === 'act_end') game.emit('chapterComplete');
           if (roomId === 'act4_end') game.emit('chapterComplete');
-          if (def.ending && !run.ended) game.resolveEnding();
+      if (def.ending && !run.ended) game.resolveEnding();
         });
       } else if (def.ending && !run.ended) {
         // 结局房无 intro 或重入：直接进入结算
@@ -1042,6 +1042,8 @@
       if (FY2.Endings.finalize) FY2.Endings.finalize(run, this);
       run.ended = true;
       run.ending = ending;
+      /* 结局后不再保留可继续的战斗检查点；清掉存档，避免从结局房继续 */
+      if (FY2.Save && FY2.Save.clearGame) FY2.Save.clearGame();
       this.mode = 'ended';
       this.emit('endingResolved', { ending: ending, run: run });
       return ending;
@@ -1073,6 +1075,11 @@
       if (cond.flagAtLeast) {
         var fa = cond.flagAtLeast;
         if ((Number(flags[fa.key]) || 0) < fa.value) return false;
+      }
+      if (cond.aptitudeKey) {
+        var apt = p.aptitude;
+        var ak = apt ? (apt.key || apt.id || '') : '';
+        if (ak !== cond.aptitudeKey) return false;
       }
       return true;
     },

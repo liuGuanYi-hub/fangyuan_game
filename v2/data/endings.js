@@ -49,7 +49,8 @@
       conditions: [
         { flag: 'bloodSkull', value: true },
         { flag: 'yinyang', value: true },
-        { flag: 'allyBai', value: true }
+        { flag: 'allyBai', value: true },
+        { flag: 'secondTimeline', value: true }
       ]
     },
     {

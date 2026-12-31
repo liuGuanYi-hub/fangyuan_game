@@ -298,7 +298,9 @@
     if (!run || typeof run !== 'object') return { ok: false, roll: 1, text: '无有效存档，无法剧情重生。' };
     var ck = canStoryRebirth(run);
     if (!ck.ok) return { ok: false, roll: 1, text: '剧情重生不可用：' + ck.reason };
-    var chance = 0.85;
+    /* M4：主线卷末的剧情重生按「预留一次」处理，必定成功进入第二时线；
+     * 失败概率、空窍压力曲线留待 M5 调优（当前不引入随机失败，避免主线卡死与测试抖动）。 */
+    var chance = 1;
     var seed = (typeof run.seed === 'number' && isFinite(run.seed)) ? run.seed :
                (typeof run.rngState === 'number' && isFinite(run.rngState)) ? run.rngState : 1;
     var s = (seed | 0) ^ 0x9E3779B9;
