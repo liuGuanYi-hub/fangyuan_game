@@ -149,6 +149,9 @@
         act1Done: false,
         act2Done: false,
         act3Done: false,
+        act4Done: false,
+        act5Done: false,
+        storyRebirths: 0,
         actId: 1
       };
       run.rngState = (run.seed ^ 0x9E3779B9) | 0;
@@ -211,6 +214,9 @@
         act1Done: run.act1Done,
         act2Done: run.act2Done,
         act3Done: run.act3Done,
+        act4Done: run.act4Done,
+        act5Done: run.act5Done,
+        storyRebirths: run.storyRebirths || 0,
         actId: run.actId
       });
       return snap;
@@ -273,6 +279,9 @@
       if (this.run.act1Done === undefined) this.run.act1Done = !!this.run.flags.act1Done;
       if (this.run.act2Done === undefined) this.run.act2Done = !!this.run.flags.act2Done;
       if (this.run.act3Done === undefined) this.run.act3Done = !!this.run.flags.act3Done;
+      if (this.run.act4Done === undefined) this.run.act4Done = !!this.run.flags.act4Done;
+      if (this.run.act5Done === undefined) this.run.act5Done = !!this.run.flags.act5Done;
+      if (this.run.storyRebirths === undefined) this.run.storyRebirths = 0;
       if (this.run.actId === undefined) {
         var savedDef = this.roomDef(this.run.roomId);
         this.run.actId = (savedDef && savedDef.act) || 1;
@@ -286,6 +295,9 @@
         if (cp.act1Done === undefined) cp.act1Done = !!cp.flags.act1Done;
         if (cp.act2Done === undefined) cp.act2Done = !!cp.flags.act2Done;
         if (cp.act3Done === undefined) cp.act3Done = !!cp.flags.act3Done;
+        if (cp.act4Done === undefined) cp.act4Done = !!cp.flags.act4Done;
+        if (cp.act5Done === undefined) cp.act5Done = !!cp.flags.act5Done;
+        if (cp.storyRebirths === undefined) cp.storyRebirths = 0;
         if (cp.actId === undefined) {
           var cpDef = this.roomDef(cp.roomId);
           cp.actId = (cpDef && cpDef.act) || 1;
@@ -302,7 +314,8 @@
         var found = FY2.roomById(id);
         if (found) return found;
       }
-      return (FY2.ACT1 && FY2.ACT1.rooms[id]) || (FY2.ACT2 && FY2.ACT2.rooms[id]) || (FY2.ACT3 && FY2.ACT3.rooms[id]) || null;
+      return (FY2.ACT1 && FY2.ACT1.rooms[id]) || (FY2.ACT2 && FY2.ACT2.rooms[id]) || (FY2.ACT3 && FY2.ACT3.rooms[id]) ||
+        (FY2.ACT4 && FY2.ACT4.rooms[id]) || (FY2.ACT5 && FY2.ACT5.rooms[id]) || null;
     },
 
     currentAct: function () {
@@ -310,7 +323,7 @@
     },
 
     actTitle: function (act) {
-      var titles = { 1: '第一幕 · 魔性不改', 2: '第二幕 · 学堂争锋', 3: '第三幕 · 小组与山林' };
+      var titles = { 1: '第一幕 · 魔性不改', 2: '第二幕 · 学堂争锋', 3: '第三幕 · 小组与山林', 4: '第四幕 · 青茅山狼潮', 5: '第五幕 · 魔性不改' };
       return titles[act] || ('第 ' + act + ' 幕');
     },
 
@@ -406,9 +419,15 @@
           intro = [{ who: '方源', text: '春秋蝉已是我的本命蛊。还要选一只起手蛊，应付山中的狼群。' }];
         }
         var game = this;
-        this.startDialogue(intro, roomId === 'act_end' ? function () {
-          game.emit('chapterComplete');
-        } : null);
+        this.startDialogue(intro, function () {
+          if (roomId === 'act_end') game.emit('chapterComplete');
+          if (roomId === 'act4_end') game.emit('chapterComplete');
+          if (def.ending && !run.ended) game.resolveEnding();
+        });
+      } else if (def.ending && !run.ended) {
+        // 结局房无 intro 或重入：直接进入结算
+        var gameEnd2 = this;
+        setTimeout(function () { if (!run.ended) gameEnd2.resolveEnding(); }, 0);
       }
     },
 
@@ -954,7 +973,7 @@
         var ef = effects[i];
         if (ef.type === 'flag') {
           run.flags[ef.key] = ef.value;
-          if (/^act[123]Done$/.test(ef.key)) run[ef.key] = ef.value;
+          if (/^act[1-5]Done$/.test(ef.key)) run[ef.key] = ef.value;
         }
         else if (ef.type === 'knowledge') run.knowledge[ef.key] = true;
         else if (ef.type === 'stones') p.stones = Math.max(0, p.stones + ef.amount);
@@ -979,9 +998,53 @@
         } else if (ef.type === 'moonDmgBonus') {
           p.baseMoonDmgBonus = Math.max(0, (Number(p.baseMoonDmgBonus) || 0) + (Number(ef.amount) || 0));
           FY2.Build.refresh(p);
+        } else if (ef.type === 'storyRebirth') {
+          this.storyRebirth();
+        } else if (ef.type === 'ending') {
+          this.resolveEnding();
+        } else if (ef.type === 'rank') {
+          p.rank = Math.max(1, (Number(p.rank) || 1) + (Number(ef.amount) || 0));
+          if (p.rank > 15) p.rank = 15;
+          FY2.Build.refresh(p);
         }
       }
       if (this.entities) this.entities.portal.open = this.checkPortalOpen();
+    },
+
+    /* 第五幕剧情重生：与普通战斗重生次数分开，最多一次（规则由 FY2.Endings 判定） */
+    storyRebirth: function () {
+      var run = this.run;
+      if (!run || run.ended) return { ok: false, reason: '本局已结束' };
+      if (!FY2.Endings || typeof FY2.Endings.applyStoryRebirth !== 'function') {
+        return { ok: false, reason: '剧情重生规则未就绪' };
+      }
+      var res = FY2.Endings.applyStoryRebirth(run);
+      if (res && res.ok) {
+        this.emit('storyRebirth', res);
+        this.emit('toast', res.text || '春秋蝉鸣，光阴回溯');
+      } else if (res) {
+        this.emit('toast', res.text || res.reason || '剧情重生未能发动');
+      }
+      return res;
+    },
+
+    /* 结局判定与结算：写档案、标记 run.ended、通知界面 */
+    resolveEnding: function () {
+      var run = this.run;
+      if (!run) return null;
+      if (run.ended && run.ending) return run.ending;
+      if (!FY2.Endings || typeof FY2.Endings.resolve !== 'function') {
+        this.emit('toast', '结局规则未就绪');
+        return null;
+      }
+      var ending = FY2.Endings.resolve(run, this);
+      if (!ending) return null;
+      if (FY2.Endings.finalize) FY2.Endings.finalize(run, this);
+      run.ended = true;
+      run.ending = ending;
+      this.mode = 'ended';
+      this.emit('endingResolved', { ending: ending, run: run });
+      return ending;
     },
 
     /* 解石等随机事件：按种子掷骰并应用结果，界面提示 */
@@ -1037,7 +1100,9 @@
         var exit = this.pickExit(def);
         if (exit) {
           if (exit.to === run.roomId) {
-            var msg = run.flags.act3Done ? '第三幕已完成，敬请期待第四幕' : '本幕已完成，敬请期待后续';
+            var msg = run.flags.act5Done || run.flags.act4Done || run.flags.act3Done
+              ? '本幕已完成，敬请期待后续'
+              : '本幕已完成，敬请期待后续';
             this.emit('toast', msg);
             return;
           }
@@ -1144,6 +1209,16 @@
     exitLabel: function (def) {
       var exit = this.pickExit(def);
       return exit ? exit.label : '';
+    },
+
+    /* 幕终是否为「下一幕」入口（供界面决定按钮文案）；第五幕终返回 'ending' */
+    exitKind: function () {
+      var def = this.room;
+      if (!def) return 'normal';
+      if (def.ending) return 'ending';
+      if (def.id === 'act_end') return 'next-act';
+      if (def.id === 'act2_end' || def.id === 'act3_end' || def.id === 'act4_end') return 'next-act';
+      return 'normal';
     },
 
     /* ---------- 输入 ---------- */

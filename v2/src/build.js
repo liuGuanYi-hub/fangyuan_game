@@ -205,6 +205,18 @@
       p.consumedGu = st._consumed || [];
       p.hp = U.clamp(Math.round(p.maxHp * hpRatio), 1, p.maxHp);
       p.essence = U.clamp(esRatio * p.maxEssence, 0, p.maxEssence);
+      p.rankName = this.rankName(p.rank);
+    },
+
+    /* 境界名：rank 1..15（一转初阶 → 五转尊者）；15 以上固定五转尊者 */
+    rankName: function (rank) {
+      var r = Math.max(1, Math.min(15, Number(rank) || 1));
+      if (r >= 15) return '五转尊者';
+      var tiers = ['一', '二', '三', '四'];
+      var stages = ['初阶', '中阶', '高阶', '巅峰'];
+      var tier = Math.floor((r - 1) / 4);
+      var stage = (r - 1) % 4;
+      return tiers[tier] + '转' + stages[stage];
     },
 
     /* ---------- 原创杀招 ---------- */

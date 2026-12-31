@@ -76,4 +76,14 @@
     if (ones > 0) s += digits[ones];
     return s;
   };
+
+  /* 时间戳 → YYYY-MM-DD HH:mm（档案显示用） */
+  U.formatTime = function (ts) {
+    try {
+      var d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    } catch (e) { return ''; }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

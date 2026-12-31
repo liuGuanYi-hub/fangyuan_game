@@ -824,7 +824,7 @@
         intro: [
           { who: '旁白', text: '山林之行的收获，不只是蛊材与元石。谁站在你这边，谁在暗处记着你，都已写进这趟行程。' },
           { who: '方源', text: '小组、山林、白凝冰……青茅山的风向，要变了。' },
-          { who: '旁白', text: '第三幕至此。下一幕 · 青茅山狼潮（待开发）。' }
+          { who: '旁白', text: '第三幕至此。下一幕 · 青茅山狼潮，狼群已至寨外。' }
         ],
         onEnter: [
           { type: 'flag', key: 'act3Done', value: true },
@@ -834,7 +834,7 @@
         npcs: [],
         portalFlags: ['act3Done'],
         checkpoint: true,
-        exits: [{ to: 'act3_end', label: '第三幕已完成 · 下一幕待开发' }]
+        exits: [{ to: 'wolf_gate', label: '下一幕 · 青茅山狼潮' }]
       }
     }
   };
@@ -977,6 +977,7 @@
 
   /* 第三幕房间统一查找（三幕；覆盖 act2.js 中的两幕版本） */
   FY2.roomById = function (id) {
-    return (FY2.ACT1 && FY2.ACT1.rooms[id]) || (FY2.ACT2 && FY2.ACT2.rooms[id]) || (FY2.ACT3 && FY2.ACT3.rooms[id]) || null;
+    return (FY2.ACT1 && FY2.ACT1.rooms[id]) || (FY2.ACT2 && FY2.ACT2.rooms[id]) || (FY2.ACT3 && FY2.ACT3.rooms[id]) ||
+      (FY2.ACT4 && FY2.ACT4.rooms[id]) || (FY2.ACT5 && FY2.ACT5.rooms[id]) || null;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

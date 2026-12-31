@@ -15,7 +15,7 @@
     hideAllOverlays: function () {
       ['screen-archive', 'screen-settings', 'screen-kaiqiao', 'screen-dialogue', 'screen-choices',
         'screen-refine', 'screen-pause', 'screen-dead', 'screen-end', 'screen-title',
-        'screen-build', 'screen-forge', 'screen-exam', 'screen-shop'].forEach(function (id) {
+        'screen-build', 'screen-forge', 'screen-exam', 'screen-shop', 'screen-ending'].forEach(function (id) {
           UI.hide(id);
         });
     },
@@ -63,6 +63,13 @@
       $('btn-end-retry').addEventListener('click', function () { self.startRun(G.run.mode, G.run.hero); });
       $('btn-end-next').addEventListener('click', function () {
         if (G.mode !== 'chapter') return;
+        // 第五幕终：走结局判定
+        if (G.room && (G.room.ending || G.room.id === 'act5_end')) {
+          self.hide('screen-end');
+          if (typeof G.resolveEnding === 'function') G.resolveEnding();
+          else self.toast('结局判定尚未就绪');
+          return;
+        }
         self.hide('screen-end');
         G.enterRoom(G.pickExit(G.room).to);
         G.saveCheckpoint();
@@ -76,9 +83,22 @@
         $('end-summary').textContent = (run.hero === 'clan' ? '古月族人' : '古月方源') +
           ' · ' + Math.floor(sec / 60) + ' 分 ' + sec % 60 + ' 秒 · 暂停 ' + Math.floor(run.pauseTime) + ' 秒' +
           '\n重生 ' + run.rebirths + ' 次 · 元石 ' + run.player.stones + '\n' + (build.join(' · ') || '未装备蛊虫');
+        var nextBtn = $('btn-end-next');
+        if (nextBtn) {
+          if (G.room && G.room.ending) nextBtn.textContent = '查看结局';
+          else if (G.room && G.room.id === 'act4_end') nextBtn.textContent = '继续 · 魔性不改';
+          else if (G.room && G.room.id === 'act3_end') nextBtn.textContent = '继续 · 青茅山狼潮';
+          else if (G.room && G.room.id === 'act2_end') nextBtn.textContent = '继续 · 小组与山林';
+          else nextBtn.textContent = '继续 · 学堂争锋';
+        }
         self.show('screen-end');
       });
       $('btn-end-title').addEventListener('click', function () { self.toTitle(); });
+      // 结局结算界面按钮
+      var bindEnd = function (id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); };
+      bindEnd('btn-ending-archive', function () { self.hide('screen-ending'); self.openArchive(); });
+      bindEnd('btn-ending-title', function () { self.toTitle(); });
+      bindEnd('btn-ending-retry', function () { self.hideAllOverlays(); self.startRun(G.run.mode, G.run.hero); });
       $('btn-pause').addEventListener('click', function () { self.togglePause(); });
       $('btn-mute').addEventListener('click', function () { self.toggleMute(!self.settings.muted); });
 
@@ -123,6 +143,9 @@
       G.on('kaiqiao', function (ap) { self.showKaiqiao(ap); });
       G.on('playerDead', function () { self.showDead(); });
       G.on('rebirth', function () { self.toast('春秋蝉 · 逆流重来'); });
+      G.on('storyRebirth', function (d) { self.toast((d && d.text) || '春秋蝉鸣 · 第二次回溯'); });
+      G.on('endingResolved', function (payload) { self.showEnding(payload); });
+      G.on('ending', function (payload) { self.showEnding(payload); });
       G.on('toast', function (msg) { self.toast(msg); });
       G.on('roomCleared', function (def) { self.toast('房间已清场'); });
       G.on('saved', function () { self.refreshSaveHint(); });
@@ -209,12 +232,63 @@
         arc.entries.forEach(function (en) {
           var div = document.createElement('div');
           div.className = 'archive-item';
-          div.innerHTML = '<b>' + (en.aptitude || '未开窍') + '</b> · ' + (en.ending || '途中') + ' · 重生 ' + (en.rebirths || 0) + ' 次 · 第 ' + (en.rank || 1) + ' 转';
+          var name = en.name || en.ending || '途中';
+          var type = en.type ? ' · ' + en.type : '';
+          var act = en.act ? ' · 第 ' + en.act + ' 幕' : '';
+          var kn = en.knowledge && en.knowledge.length ? ' · 前世情报 ' + en.knowledge.length : '';
+          div.innerHTML = '<b>' + (en.aptitude || '未开窍') + '</b> · ' + name + type + act +
+            ' · 重生 ' + (en.rebirths || 0) + ' 次' + kn +
+            (en.rank ? ' · 第 ' + en.rank + ' 转' : '') +
+            (en.time ? ' · <span class="archive-time">' + (FY2.util && FY2.util.formatTime ? FY2.util.formatTime(en.time) : new Date(en.time).toLocaleString()) + '</span>' : '');
           list.appendChild(div);
         });
       }
+      this.renderCodex();
       this.hide('screen-title');
       this.show('screen-archive');
+    },
+
+    /* 图鉴：六结局 + 蛊虫/敌人（M4 档案扩展） */
+    renderCodex: function () {
+      var box = $('archive-codex');
+      if (!box) return;
+      var endings = (FY2.ENDINGS || []).map(function (e) { return e.name; });
+      var guNames = [];
+      var guDefs = FY2.GU_DEFS || {};
+      Object.keys(guDefs).slice(0, 8).forEach(function (id) { if (guDefs[id] && guDefs[id].name) guNames.push(guDefs[id].name); });
+      var enNames = [];
+      var enDefs = FY2.ENEMY_DEFS || {};
+      ['wolf', 'boar', 'monkey', 'elite_wolf', 'boss_wolf', 'monkey_king', 'thunder_wolf_king', 'cunning_bei'].forEach(function (id) {
+        if (enDefs[id] && enDefs[id].name) enNames.push(enDefs[id].name);
+      });
+      var row = function (label, arr) {
+        return '<div class="codex-row"><span class="codex-label">' + label + '</span><span class="codex-tags">' +
+          arr.map(function (n) { return '<span class="codex-tag">' + n + '</span>'; }).join('') + '</span></div>';
+      };
+      box.innerHTML = row('结局', endings) + row('蛊虫', guNames) + row('敌人', enNames);
+    },
+
+    /* 结局结算界面 */
+    showEnding: function (payload) {
+      var ending = (payload && payload.ending) || (G.run && G.run.ending) || {};
+      var seal = $('ending-seal'), name = $('ending-name'), type = $('ending-type');
+      var summary = $('ending-summary'), detail = $('ending-detail'), next = $('ending-next');
+      if (seal) seal.textContent = ending.success === false ? '身死道消' : (ending.type === '原著路线' ? '原著路线' : '轮回结局');
+      if (name) name.textContent = ending.name || '未名结局';
+      if (type) type.textContent = ending.type || (ending.success === false ? '失败结局' : '');
+      if (summary) summary.textContent = ending.summary || '';
+      if (detail) {
+        if (ending.detail) { detail.textContent = ending.detail; detail.classList.remove('hidden'); }
+        else { detail.textContent = ''; detail.classList.add('hidden'); }
+      }
+      if (next) {
+        if (ending.nextVolume) next.textContent = '下一卷 · ' + ending.nextVolume + '（' + (ending.nextVolumeStatus || '待开发') + '）';
+        else next.textContent = '轮回已尽，来世再争。';
+      }
+      G.mode = 'ended';
+      this.hideAllOverlays();
+      $('hud').classList.add('hidden');
+      this.show('screen-ending');
     },
 
     openSettings: function () {

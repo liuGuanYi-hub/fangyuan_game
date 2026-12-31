@@ -33,6 +33,7 @@
           </div>
           <div class="res-row"><span>元石 <b id="ui-stones">0</b></span><span>蛊材 <b id="ui-materials">0</b></span><span>重生 <b id="ui-rebirths">0</b></span></div>
           <div class="res-row" id="ui-team-row"><span>小组 <b id="ui-group">未入组</b></span><span>声望 <b id="ui-reputation">0</b></span><span>队友 <b id="ui-team">—</b></span></div>
+          <div class="res-row knowledge-row" id="ui-knowledge-row"><span>前世情报 <b id="ui-knowledge">0</b></span></div>
           <div class="res-row build-row" id="ui-build-brief">
             <span>真元恢复 <b id="ui-essence-regen">8</b>/s</span>
             <span>减伤 <b id="ui-damage-reduce">0%</b></span>
@@ -101,10 +102,16 @@
 
     <!-- 前世档案 -->
     <div class="overlay hidden" id="screen-archive">
-      <div class="panel wide">
+      <div class="panel wide archive-panel">
         <div class="title-seal">前世档案</div>
         <h2 class="game-title" style="font-size:28px;">轮回长卷</h2>
-        <div class="archive-list" id="archive-list"></div>
+        <div class="archive-scroll">
+          <div class="archive-list" id="archive-list"></div>
+          <div class="archive-codex" id="archive-codex">
+            <div class="archive-codex-head"><span>图鉴</span><span class="archive-codex-hint">六结局 · 蛊虫 · 敌人</span></div>
+            <div class="codex-list" id="archive-codex-list"></div>
+          </div>
+        </div>
         <button class="primary-btn" id="btn-archive-close">返回</button>
       </div>
     </div>
@@ -252,6 +259,23 @@
       </div>
     </div>
 
+    <!-- 结局结算（第五幕） -->
+    <div class="overlay hidden" id="screen-ending">
+      <div class="panel ending-panel">
+        <div class="title-seal" id="ending-seal">结局</div>
+        <h2 class="game-title ending-name" id="ending-name">魔性不改</h2>
+        <div class="ending-type" id="ending-type">原著路线</div>
+        <p class="ending-summary" id="ending-summary"></p>
+        <p class="ending-detail hidden" id="ending-detail"></p>
+        <div class="ending-next" id="ending-next">下一卷 · 白骨山（待开发）</div>
+        <div class="ending-actions">
+          <button class="primary-btn" id="btn-ending-archive" type="button">查看档案</button>
+          <button class="secondary-btn" id="btn-ending-retry" type="button">重开此局</button>
+          <button class="secondary-btn" id="btn-ending-title" type="button">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 考核确认 -->
     <div class="overlay hidden" id="screen-exam">
       <div class="panel">
@@ -283,12 +307,16 @@
   <script src="data/rooms.js"></script>
   <script src="data/act2.js"></script>
   <script src="data/act3.js"></script>
+  <script src="data/act4.js"></script>
+  <script src="data/act5.js"></script>
+  <script src="data/endings.js"></script>
   <script src="src/util.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/save.js"></script>
   <script src="src/build.js"></script>
   <script src="src/game.js"></script>
   <script src="src/render.js"></script>
+  <script src="src/endings.js"></script>
   <script src="src/ui.js"></script>
   <script src="src/main.js"></script>
 </body>
