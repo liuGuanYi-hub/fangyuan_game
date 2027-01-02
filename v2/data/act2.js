@@ -24,8 +24,7 @@
         spawn: { x: 0, y: 150 },
         portal: { x: 0, y: -390 },
         intro: [
-          { who: '旁白', text: '青茅山学堂，青瓦石院。家老与少年们立于山门前，新的考核季开始了。' },
-          { who: '家老', text: '学堂之中，只看本事。月刃、拳脚、修行，皆为争锋之途。去月刃场吧。' }
+          { who: '旁白', text: '学堂山门，青瓦石院。新的考核季开始了——先去月刃场。' }
         ],
         npcs: [],
         portalFlags: ['schoolArrived'],
@@ -192,9 +191,10 @@
         spawn: { x: 0, y: 200 },
         portal: { x: 0, y: -390 },
         waves: [
-          [{ type: 'student', count: 1 }]
+          [{ type: 'student', count: 2 }],
+          [{ type: 'student', count: 3 }, { type: 'student_elite', count: 1 }]
         ],
-        reward: { xp: 90, stones: 25, materials: 2 },
+        reward: { xp: 120, stones: 30, materials: 3 },
         nonLethal: true,
         exits: [{ to: 'wander', label: '前往山道奇遇' }]
       },
@@ -276,9 +276,11 @@
         spawn: { x: 0, y: 280 },
         portal: { x: 0, y: -410 },
         waves: [
-          [{ type: 'student_elite', count: 1 }, { type: 'wolf', count: 2 }]
+          [{ type: 'student_elite', count: 1 }, { type: 'student', count: 2 }, { type: 'wolf', count: 2 }],
+          [{ type: 'student_elite', count: 1 }, { type: 'student', count: 3 }, { type: 'wolf', count: 3 }],
+          [{ type: 'student_elite', count: 2 }, { type: 'wolf', count: 4 }]
         ],
-        reward: { xp: 200, stones: 100, materials: 6 },
+        reward: { xp: 260, stones: 120, materials: 8 },
         nonLethal: true,
         exits: [{ to: 'act2_end', label: '领取年末奖励' }]
       },
@@ -321,10 +323,8 @@
   /* ---------- 房间地图顺序（供 HUD 房间图显示） ---------- */
   FY2.ACT_MAP = {
     1: [
-      { id: 'rebirth', label: '重生' }, { id: 'kaiqiao', label: '开窍' }, { id: 'gu_room', label: '蛊室' },
-      { id: 'tavern', label: '酒肆' }, { id: 'bamboo', label: '竹林' }, { id: 'shrine_gate', label: '石门' },
-      { id: 'rest', label: '休整' }, { id: 'stone_cave', label: '石猴洞' }, { id: 'trial', label: '初炼' },
-      { id: 'act_end', label: '幕终' }
+      { id: 'rebirth', label: '重生' }, { id: 'bamboo', label: '竹林' },
+      { id: 'trial', label: '初炼' }, { id: 'act_end', label: '幕终' }
     ],
     2: [
       { id: 'school_gate', label: '山门' }, { id: 'moon_blade', label: '月刃' }, { id: 'fist_ring', label: '演武' },

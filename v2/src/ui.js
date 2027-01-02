@@ -265,7 +265,7 @@
       var enNames = [];
       var enDefs = FY2.ENEMY_DEFS || {};
       ['wolf', 'boar', 'monkey', 'elite_wolf', 'boss_wolf', 'monkey_king', 'thunder_wolf_king', 'cunning_bei'].forEach(function (id) {
-        if (enDefs[id] && enDefs[id].name) enNames.push(enDefs[id].name);
+        if (enDefs[id] && enDefs[id].name && enNames.indexOf(enDefs[id].name) < 0) enNames.push(enDefs[id].name);
       });
       var row = function (label, arr) {
         return '<div class="codex-row"><span class="codex-label">' + label + '</span><span class="codex-tags">' +

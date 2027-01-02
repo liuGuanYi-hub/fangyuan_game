@@ -418,11 +418,12 @@
         } else if (roomId === 'gu_room' && run.hero === 'fangyuan') {
           intro = [{ who: '方源', text: '春秋蝉已是我的本命蛊。还要选一只起手蛊，应付山中的狼群。' }];
         }
+        // 开局房同时承载开窍/择蛊：避免重复播放整段剧情，只在首次进入播放
         var game = this;
         this.startDialogue(intro, function () {
           if (roomId === 'act_end') game.emit('chapterComplete');
           if (roomId === 'act4_end') game.emit('chapterComplete');
-      if (def.ending && !run.ended) game.resolveEnding();
+          if (def.ending && !run.ended) game.resolveEnding();
         });
       } else if (def.ending && !run.ended) {
         // 结局房无 intro 或重入：直接进入结算
@@ -1129,6 +1130,8 @@
         if (!this.npcVisible(n)) continue;
         if (U.dist(p.x, p.y, n.x, n.y) < 70) {
           if (n.kind === 'kaiqiao') {
+            // 已开窍后不再重复触发演出
+            if (run.flags['kaiqiaoDone'] || run.player.aptitude) { this.emit('toast', '开窍已成，去择蛊吧'); return; }
             var ap = this.applyAptitude();
             run.cleared['kaiqiao'] = true;
             run.flags['kaiqiaoDone'] = true;

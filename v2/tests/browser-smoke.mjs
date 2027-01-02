@@ -119,20 +119,11 @@ try {
   const room = await cdp.eval('window.__FY2.Game.run.roomId');
   check(room === 'rebirth', '当前房间为重生房', room);
 
-  // 通过传送门交互走到开窍房（把玩家移到传送门）
-  await cdp.eval(`(() => { const G = window.__FY2.Game; const p = G.run.player; const pt = G.entities.portal; p.x = pt.x; p.y = pt.y; G.interact(); })()`);
-  await sleep(250);
-  let room2 = await cdp.eval('window.__FY2.Game.run.roomId');
-  check(room2 === 'kaiqiao', '按 F 交互进入开窍大典', room2);
-  for (let i = 0; i < 10; i++) {
-    const m = await cdp.eval('window.__FY2.Game.mode');
-    if (m !== 'dialogue') break;
-    await cdp.eval('window.__FY2.Game.advanceDialogue()');
-    await sleep(80);
-  }
-  // 走到希望蛊前交互
-  await cdp.eval(`(() => { const G = window.__FY2.Game; const p = G.run.player; const n = G.room.npcs[0]; p.x = n.x; p.y = n.y; G.interact(); })()`);
+  // 新版第一幕：开窍与择蛊都在重生房内完成，与希望蛊交互触发开窍演出
+  await cdp.eval(`(() => { const G = window.__FY2.Game; const p = G.run.player; const n = G.room.npcs.find(x => x.id === 'hope_gu') || G.room.npcs[0]; p.x = n.x; p.y = n.y; G.interact(); })()`);
   await sleep(300);
+  let room2 = await cdp.eval('window.__FY2.Game.run.roomId');
+  check(room2 === 'rebirth', '重生房内可直接开窍', room2);
   const kqVisible = await cdp.eval('!document.getElementById("screen-kaiqiao").classList.contains("hidden")');
   check(kqVisible === true, '开窍演出面板显示');
   const kqName = await cdp.eval('document.getElementById("kq-name").textContent');
@@ -177,7 +168,7 @@ try {
   await cdp.eval('document.getElementById("btn-continue").click()');
   await sleep(300);
   const room3 = await cdp.eval('window.__FY2.Game.run.roomId');
-  check(room3 === 'kaiqiao', '继续修行回到存档房间', room3);
+  check(room3 === 'rebirth', '继续修行回到存档房间', room3);
 
   // M2：HUD 显示 4 个装备槽（共 5 槽含春秋蝉）
   const slotCount = await cdp.eval('document.querySelectorAll("#ui-gu-slots .gu-slot").length');

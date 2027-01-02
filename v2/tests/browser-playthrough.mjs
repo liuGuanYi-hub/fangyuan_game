@@ -99,6 +99,13 @@ async function interactAt(cdp, x, y) {
 }
 
 async function goPortal(cdp) {
+  // 若有炼蛊弹窗（清场后经验球拾取触发），像真实玩家一样先选一张再走传送门
+  for (let i = 0; i < 6; i++) {
+    const refine = await cdp.eval('window.__FY2.Game.mode === "refine"');
+    if (!refine) break;
+    await cdp.eval('document.querySelector("#refine-grid .refine-card").click()');
+    await sleep(120);
+  }
   await cdp.eval(`(() => { const G = window.__FY2.Game; const p = G.run.player; const pt = G.entities.portal; p.x = pt.x; p.y = pt.y; G.interact(); })()`);
   await sleep(260);
 }
@@ -140,24 +147,15 @@ try {
   await cdp.eval('document.getElementById("btn-start-origin").click()');
   await sleep(350);
   await finishDialogue(cdp);
-  await goPortal(cdp); // -> kaiqiao
-  await finishDialogue(cdp);
+  // 新版第一幕：开窍、择蛊、酒肆线索都在重生房内完成
   await interactAt(cdp, 0, -120); // 希望蛊
   await sleep(1100);
   await cdp.eval('document.getElementById("btn-kaiqiao-close").click()');
   await sleep(200);
-
-  // 选初始蛊
-  await goPortal(cdp); // -> gu_room
-  await finishDialogue(cdp);
-  await interactAt(cdp, 0, -140); // 家老
+  await interactAt(cdp, -150, -140); // 家老（择蛊）
   await finishDialogue(cdp);
   check(await pickFirstChoice(cdp), '学堂蛊室选择月光蛊');
-
-  // 酒肆
-  await goPortal(cdp); // -> tavern
-  await finishDialogue(cdp);
-  await interactAt(cdp, 0, -140); // 掌柜
+  await interactAt(cdp, 150, -140); // 酒肆掌柜
   await finishDialogue(cdp);
   check(await pickFirstChoice(cdp), '酒肆买酒追问线索');
   const hasClue = await cdp.eval('window.__FY2.Game.run.knowledge.liquor_clue === true');
@@ -170,7 +168,7 @@ try {
   check(roomBamboo === 'bamboo', '进入月下竹林', roomBamboo);
   const shotCombat = await cdp.send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(v2, 'tests', 'browser-combat.png'), Buffer.from(shotCombat.data, 'base64'));
-  const cleared1 = await clearRoom(cdp);
+  const cleared1 = await clearRoom(cdp, 1600);
   check(cleared1, '竹林清场');
   const portalOpen = await cdp.eval('window.__FY2.Game.entities.portal.open === true');
   check(portalOpen, '竹林出口开启');
@@ -179,21 +177,17 @@ try {
   const level = await cdp.eval('window.__FY2.Game.run.player.level');
   check(level >= 2, '战斗后升级', level);
 
-  // 奇遇石门
-  await goPortal(cdp); // -> shrine_gate
-  await finishDialogue(cdp);
-  await interactAt(cdp, 0, -140); // 石门
-  await finishDialogue(cdp);
-  check(await pickFirstChoice(cdp), '石门选择推门而入');
-  const chosenPath = await cdp.eval('window.__FY2.Game.run.flags.shrinePath');
-  check(chosenPath === 'trial', '记录奇遇路线', chosenPath);
-
   // 初炼考核
   await goPortal(cdp); // -> trial
   await sleep(300);
+  // 等 Boss 出现后截一张 Boss 血条位置的图
+  for (let i = 0; i < 60; i++) { await cdp.eval('window.__FY2.Game.update(0.05)'); const hasBoss = await cdp.eval('window.__FY2.Game.entities.enemies.some(e => e.def && e.def.bossBar)'); if (hasBoss) break; }
+  await sleep(200);
+  const shotBoss = await cdp.send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(v2, 'tests', 'browser-boss.png'), Buffer.from(shotBoss.data, 'base64'));
   const roomTrial = await cdp.eval('window.__FY2.Game.run.roomId');
   check(roomTrial === 'trial', '进入初炼考核', roomTrial);
-  const cleared2 = await clearRoom(cdp, 900);
+  const cleared2 = await clearRoom(cdp, 1600);
   check(cleared2, 'Boss 房清场');
 
   // 第一幕终
@@ -253,3 +247,4 @@ try {
   child.kill();
   process.exit(1);
 }
+

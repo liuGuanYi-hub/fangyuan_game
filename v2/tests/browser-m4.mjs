@@ -87,7 +87,7 @@ const HELPERS = `
     finish: function(){ const G=window.__FY2.Game; let n=0; while(G.mode==='dialogue'&&n++<80) G.advanceDialogue(); },
     npc: function(id){ const G=window.__FY2.Game; const p=G.run.player; const n=(G.room.npcs||[]).find(x=>x.id===id||x.name===id)||G.room.npcs[0]; if(!n) throw new Error('no npc '+G.room.id); p.x=n.x; p.y=n.y; G.interact(); },
     choose: function(id){ const G=window.__FY2.Game; let c=null; for(const n of (G.room.npcs||[])){ const l=G.npcChoices(n); const f=l.find(x=>x.id===id); if(f){c=f;break;} } if(!c) throw new Error('no choice '+id+' in '+G.room.id); G.choose(c); G.mode='playing'; G.entities.portal.open=G.checkPortalOpen(); },
-    portal: function(){ const G=window.__FY2.Game; const p=G.run.player; const pt=G.entities.portal; p.x=pt.x; p.y=pt.y; G.interact(); },
+    portal: function(){ const G=window.__FY2.Game; let g=0; while(g++<6 && G.mode==='refine'){ G.applyUpgrade(G.refinePicks[0].id); } const p=G.run.player; const pt=G.entities.portal; p.x=pt.x; p.y=pt.y; G.interact(); },
     kill: function(){ const G=window.__FY2.Game; let n=0; while(n++<900){ G.update(0.05); while(G.entities.enemies.length) G.damageEnemy(G.entities.enemies[0], 99999); if(G.mode==='refine'){ G.applyUpgrade(G.refinePicks[0].id); continue; } if(G.entities.roomCleared) break; } },
     jumpToAct5: function(){ const G=window.__FY2.Game; G.run.act1Done=true; G.run.act2Done=true; G.run.act3Done=true; G.run.act4Done=true; G.run.flags.act4Done=true; G.enterRoom('wolf_lake'); window.__T.finish(); },
     next: function(id){ window.__T.portal(); window.__T.finish(); const G=window.__FY2.Game; if(G.run.roomId!==id) throw new Error('expected '+id+', got '+G.run.roomId); }
