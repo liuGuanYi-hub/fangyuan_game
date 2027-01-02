@@ -152,6 +152,10 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
 /* 暂停/死亡按钮组 */
 .pause-actions { display: flex; flex-direction: column; gap: 4px; }
 
+/* 波次横幅 */
+#wave-banner { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(0.9); z-index: 55; pointer-events: none; opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease; font-family: var(--font-display); font-size: clamp(28px, 5vw, 44px); letter-spacing: 0.24em; color: var(--gold-bright); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9), 0 0 28px rgba(201, 166, 107, 0.5); padding: 6px 28px; border-top: 1px solid rgba(201, 166, 107, 0.45); border-bottom: 1px solid rgba(201, 166, 107, 0.45); background: linear-gradient(90deg, transparent, rgba(8, 12, 15, 0.55), transparent); }
+#wave-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
 /* Toast */
 #toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(10px); z-index: 60; background: rgba(10, 16, 20, 0.92); border: 1px solid var(--border-ink); color: var(--gold-bright); font-size: 13px; padding: 8px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

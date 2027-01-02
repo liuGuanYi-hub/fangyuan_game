@@ -29,6 +29,21 @@
       this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
     },
 
+    /* 波次横幅：短暂提示当前波次（多波战斗房） */
+    showWaveBanner: function (d) {
+      var el = $('wave-banner');
+      if (!el) return;
+      if (!d || d.total <= 1) { el.classList.add('hidden'); return; }
+      var text = $('wave-banner-text');
+      if (text) text.textContent = '第 ' + (d.index + 1) + ' / ' + d.total + ' 波';
+      el.classList.remove('hidden');
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+      clearTimeout(this.waveBannerTimer);
+      this.waveBannerTimer = setTimeout(function () { el.classList.remove('show'); }, 1300);
+    },
+
     init: function () {
       var self = this;
       this.settings = Save.loadSettings();
@@ -149,6 +164,7 @@
       G.on('toast', function (msg) { self.toast(msg); });
       G.on('roomCleared', function (def) { self.toast('房间已清场'); });
       G.on('saved', function () { self.refreshSaveHint(); });
+      G.on('waveStart', function (d) { self.showWaveBanner(d); });
       G.on('buildOpen', function () { self.showBuild(); });
       G.on('buildClose', function () { self.hide('screen-build'); self.swapPick = null; });
       G.on('forgeOpen', function () { self.showForge(); });
