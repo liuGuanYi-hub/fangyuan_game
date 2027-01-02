@@ -220,6 +220,11 @@
             lines: [
               { who: '商心慈', text: '这位郎君，可要看看我的货？元石换真元、蛊材，童叟无欺。' }
             ],
+            /* 关闭商店后完成商队事件并开启出口（商店交互不执行 choices，故用 onClose 效果） */
+            onClose: [
+              { type: 'flag', key: 'caravanDone', value: 'zijin' },
+              { type: 'flag', key: 'caravanLeft', value: true }
+            ],
             shopItems: [
               { id: 'buy_materials', label: '买蛊材 x3', cost: 12, effects: [{ type: 'materials', amount: 3 }], desc: '花 12 元石换 3 份蛊材。' },
               { id: 'buy_xiaoguang', label: '买小光蛊', cost: 18, effects: [{ type: 'gu', id: 'xiaoguang' }], desc: '花 18 元石换一只小光蛊。' },

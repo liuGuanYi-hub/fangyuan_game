@@ -199,6 +199,15 @@ const buyLack = (() => { const old = p2.stones; p2.stones = 5; const r = G.buySh
 assert(buyLack.ok === false, '元石不足时购买失败');
 G.closeShop();
 assert(G.mode === 'playing', '关闭商店返回游戏');
+// 回归：关闭商店后应完成商队事件并开启出口（此前 choices 永不执行导致出口卡死）
+assert(G.run.flags.caravanDone === 'zijin', '离开商队货摊后 caravanDone 生效', G.run.flags.caravanDone);
+assert(G.entities.portal.open === true, '商队出口自动开启（不再卡在尚未开启）');
+assert(G.checkPortalOpen() === true, '商队 checkPortalOpen 为真');
+// 通过传送门离开商队，确认能继续前往年末考核
+moveTo(G.entities.portal.x, G.entities.portal.y);
+G.interact();
+assert(G.run.roomId === 'year_end', '商队出口通往年末考核', G.run.roomId);
+G.enterRoom('frog_caravan');
 // 紫金石解石
 G.enterRoom('frog_caravan');
 finishDialogue();

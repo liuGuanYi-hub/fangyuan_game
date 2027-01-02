@@ -1196,8 +1196,14 @@
 
     closeShop: function () {
       if (this.mode !== 'shop') return;
+      var npc = this.shopNpc;
       this.mode = 'playing';
       this.emit('shopClose');
+      // 商店 NPC 的 onClose 效果（如商心慈：离开货摊后完成商队事件并开启出口）
+      if (npc && npc.onClose && npc.onClose.length) {
+        this.applyEffects(npc.onClose);
+      }
+      this.shopNpc = null;
     },
 
     openChoices: function (npc, choices) {
