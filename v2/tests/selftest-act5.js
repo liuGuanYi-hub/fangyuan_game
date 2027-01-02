@@ -150,8 +150,10 @@ function runAct5(route) {
   if (route === 'defy') { G.run.player.aptitude = { key: 'jue', name: '十绝体', ratio: 100 }; }
   interactNpc('tie_ruonan'); choose('investigate_help');
   next('blood_lake'); finishDialogue();
+  killAllInRoom();
   interactNpc('guyue_yidai'); choose('bloodlake_talk');
   next('heaven_crane'); finishDialogue();
+  killAllInRoom();
   interactNpc('crane_choice'); choose(route === 'solo' ? 'crane_break' : 'crane_snatch');
   next('catastrophe'); finishDialogue();
   interactNpc('bai_choice');

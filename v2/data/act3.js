@@ -200,8 +200,7 @@
         spawn: { x: 0, y: 170 },
         portal: { x: 0, y: -390 },
         intro: [
-          { who: '旁白', text: '学堂后山，青茅山的密林在晨雾中铺开。家老将新晋蛊师们按脉系编为五人小组，准备进山历练。' },
-          { who: '家老', text: '青书、赤山、漠颜各领一组；角三也拉起了队伍。至于不愿入组的人……独自进山，生死自负。' },
+          { who: '旁白', text: '学堂后山，密林晨雾。家老将新晋蛊师编为五人小组，准备进山历练——青书、赤山、漠颜各领一组，角三也拉起队伍。' },
           { who: '方源', text: '青书背后是族长一系，赤山、漠颜各成派系，角三那组……倒是有人情可做文章。' }
         ],
         npcs: [
@@ -440,10 +439,11 @@
           { who: '旁白', text: '腐泥冻土，泥沼半冻，兽迹杂乱。几头电狼和野猪把这里当了窝。' }
         ],
         waves: [
-          [{ type: 'wolf', count: 2 }, { type: 'boar', count: 2 }],
-          [{ type: 'boar', count: 2 }]
+          [{ type: 'wolf', count: 4 }, { type: 'boar', count: 2 }],
+          [{ type: 'boar', count: 3 }, { type: 'elite_wolf', count: 1 }],
+          [{ type: 'wolf', count: 4 }, { type: 'boar', count: 2 }]
         ],
-        reward: { xp: 110, stones: 20, materials: 2 },
+        reward: { xp: 150, stones: 30, materials: 3 },
         onClear: [{ type: 'event', id: 'a3_task_pay' }],
         exits: [{ to: 'beast_tide', label: '前往小兽潮' }]
       },
@@ -462,10 +462,11 @@
           { who: '旁白', text: '林间忽然响起一片窸窣。电狼、野猪与石猴被什么惊动，成群朝坡上涌来。' }
         ],
         waves: [
-          [{ type: 'wolf', count: 3 }, { type: 'boar', count: 2 }],
-          [{ type: 'monkey', count: 2 }, { type: 'wolf', count: 2 }]
+          [{ type: 'wolf', count: 4 }, { type: 'boar', count: 3 }],
+          [{ type: 'monkey', count: 3 }, { type: 'wolf', count: 4 }],
+          [{ type: 'elite_wolf', count: 2 }, { type: 'boar', count: 3 }, { type: 'monkey', count: 2 }]
         ],
-        reward: { xp: 130, stones: 30, materials: 3 },
+        reward: { xp: 190, stones: 40, materials: 4 },
         exits: [{ to: 'boar_ridge', label: '前往野猪坡岔路' }]
       },
 
@@ -534,10 +535,11 @@
         spawn: { x: 0, y: 310 },
         portal: { x: 0, y: -430 },
         waves: [
-          [{ type: 'boar', count: 3 }],
-          [{ type: 'boar_king', count: 1 }, { type: 'boar', count: 2 }]
+          [{ type: 'boar', count: 4 }, { type: 'wolf', count: 2 }],
+          [{ type: 'boar_king', count: 1 }, { type: 'boar', count: 3 }],
+          [{ type: 'boar_king', count: 1 }, { type: 'elite_wolf', count: 2 }, { type: 'boar', count: 3 }]
         ],
-        reward: { xp: 150, stones: 45, materials: 4 },
+        reward: { xp: 200, stones: 55, materials: 5 },
         exits: [{ to: 'hidden_tomb', label: '深入深层花酒遗藏' }]
       },
 
@@ -623,10 +625,11 @@
         spawn: { x: 0, y: 310 },
         portal: { x: 0, y: -430 },
         waves: [
-          [{ type: 'monkey', count: 3 }],
-          [{ type: 'monkey_king', count: 1 }, { type: 'monkey', count: 1 }]
+          [{ type: 'monkey', count: 4 }, { type: 'boar', count: 2 }],
+          [{ type: 'monkey_king', count: 1 }, { type: 'monkey', count: 3 }],
+          [{ type: 'monkey_king', count: 1 }, { type: 'elite_wolf', count: 2 }, { type: 'monkey', count: 2 }]
         ],
-        reward: { xp: 220, stones: 80, materials: 6 },
+        reward: { xp: 260, stones: 90, materials: 7 },
         exits: [{ to: 'bai_meet', label: '出洞 · 白凝冰遭遇' }]
       },
 
@@ -744,8 +747,7 @@
         spawn: { x: 0, y: 170 },
         portal: { x: 0, y: -390 },
         intro: [
-          { who: '旁白', text: '溪谷尽头，古月青书带人拦住白凝冰的去路。一方要她交出山林遗藏，一方寸步不让。' },
-          { who: '古月青书', text: '白凝冰，山林的规矩不是你说了算。今日之事，总得有个交代。' },
+          { who: '旁白', text: '溪谷尽头，古月青书带人拦住白凝冰。一方要她交出山林遗藏，一方寸步不让。' },
           { who: '白凝冰', text: '交代？就凭你们这些学堂里练出来的花架子？' }
         ],
         npcs: [
@@ -822,9 +824,7 @@
         spawn: { x: 0, y: 80 },
         portal: { x: 0, y: -360 },
         intro: [
-          { who: '旁白', text: '山林之行的收获，不只是蛊材与元石。谁站在你这边，谁在暗处记着你，都已写进这趟行程。' },
-          { who: '方源', text: '小组、山林、白凝冰……青茅山的风向，要变了。' },
-          { who: '旁白', text: '第三幕至此。下一幕 · 青茅山狼潮，狼群已至寨外。' }
+          { who: '旁白', text: '山林之行落幕。小组、山林、白凝冰……青茅山的风向要变了。下一幕 · 青茅山狼潮，狼群已至寨外。' }
         ],
         onEnter: [
           { type: 'flag', key: 'act3Done', value: true },

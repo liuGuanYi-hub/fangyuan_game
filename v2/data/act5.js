@@ -93,16 +93,22 @@
       blood_lake: {
         id: 'blood_lake',
         act: 5,
-        type: 'story',
+        type: 'combat',
         title: '血湖墓地 · 古月一代',
+        objective: '击退血湖墓地的守墓狼群，逼近古墓',
         map: { shape: 'circle', r: 480 },
         spawn: { x: 0, y: 140 },
         portal: { x: 0, y: -390 },
         intro: [
-          { who: '旁白', text: '血湖暗红如镜，湖底沉着一座古墓。墓前立着一位面容枯槁的老者——古月一代，五转蛊师，青茅山真正的底牌。' },
-          { who: '古月一代', text: '后生，你能走到这里，倒有几分胆色。这血湖里的东西，不是你们这些低转小辈该惦记的。' },
+          { who: '旁白', text: '血湖暗红如镜，湖底沉着一座古墓。墓前立着古月一代——五转蛊师，青茅山真正的底牌。守墓狼群从湖雾中扑来。' },
           { who: '方源', text: '前世我死在他与天鹤上人的交手余波里。正面硬拼，无异于送死。' }
         ],
+        waves: [
+          [{ type: 'wolf', count: 6 }, { type: 'boar', count: 3 }],
+          [{ type: 'elite_wolf', count: 3 }, { type: 'wolf', count: 5 }],
+          [{ type: 'elite_wolf', count: 2 }, { type: 'guard', count: 2 }, { type: 'wolf', count: 5 }]
+        ],
+        reward: { xp: 260, stones: 60, materials: 6 },
         npcs: [
           {
             id: 'guyue_yidai',
@@ -153,6 +159,9 @@
           }
         ],
         portalFlags: ['bloodlakeDone'],
+        onEnter: [
+          { type: 'flag', key: 'bloodlakeVisited', value: true }
+        ],
         checkpoint: true,
         exits: [{ to: 'heaven_crane', label: '天鹤上人至 · 五转混战' }]
       },
@@ -161,16 +170,22 @@
       heaven_crane: {
         id: 'heaven_crane',
         act: 5,
-        type: 'story',
+        type: 'combat',
         title: '天鹤上人 · 五转混战',
+        objective: '在五转混战中夺蛊 / 避险 / 突围',
         map: { shape: 'circle', r: 500 },
         spawn: { x: 0, y: 150 },
         portal: { x: 0, y: -410 },
         intro: [
-          { who: '旁白', text: '天际一声鹤唳，一位白衣老者踏空而来——天鹤上人。两位五转蛊师的气息撞在一起，整片血湖都在震颤。' },
-          { who: '天鹤上人', text: '古月老鬼，血颅蛊这等凶物，还是交予老夫保管吧！' },
+          { who: '旁白', text: '天际一声鹤唳，白衣老者踏空而来——天鹤上人。两位五转蛊师的气息撞在一起，整片血湖都在震颤。' },
           { who: '方源', text: '五转交锋，余波就能碾死一转小辈。此时不是分生死的时候——夺蛊、避险、突围，能拿到一样就是赢。' }
         ],
+        waves: [
+          [{ type: 'guard', count: 3 }, { type: 'elite_wolf', count: 2 }],
+          [{ type: 'guard', count: 4 }, { type: 'student_elite', count: 2 }],
+          [{ type: 'student_elite', count: 3 }, { type: 'elite_wolf', count: 3 }]
+        ],
+        reward: { xp: 300, stones: 80, materials: 8 },
         npcs: [
           {
             id: 'crane_choice',
@@ -315,7 +330,7 @@
         portal: { x: 0, y: -380 },
         intro: [
           { who: '旁白', text: '金色古纹在眼前倒卷。再睁眼时，冰潮尚未合围，血湖仍在翻涌——你回到了灾变之前。' },
-          { who: '方源', text: '春秋蝉以力尽为代价，换我一次重来的机会。这一世，我知道血颅蛊藏在哪里，也知道谁会在背后捅刀。' }
+          { who: '方源', text: '春秋蝉以力尽为代价，换我一次重来的机会。这一世，我知道血颅蛊藏在哪里。' }
         ],
         npcs: [
           {

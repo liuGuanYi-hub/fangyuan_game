@@ -733,7 +733,14 @@
       $('ui-room-title').textContent = def.title;
       $('ui-room-obj').textContent = this.objectiveText(def);
       var actNo = (G.currentAct ? G.currentAct() : (def.act || 1));
-      $('ui-wave').textContent = G.actTitle ? G.actTitle(actNo) : (actNo === 2 ? '第二幕 · 学堂争锋' : actNo === 3 ? '第三幕 · 小组与山林' : '第一幕 · 魔性不改');
+      var actLabel = G.actTitle ? G.actTitle(actNo) : (actNo === 2 ? '第二幕 · 学堂争锋' : actNo === 3 ? '第三幕 · 小组与山林' : '第一幕 · 魔性不改');
+      // 波次进度：仅战斗房显示（第 N / 总波）
+      var waveText = '';
+      if (def.waves && def.waves.length > 1 && G.entities) {
+        var wi = Math.max(0, Math.min(def.waves.length - 1, G.entities.waveIndex));
+        waveText = ' · 第 ' + (wi + 1) + '/' + def.waves.length + ' 波';
+      }
+      $('ui-wave').textContent = actLabel + waveText;
       // 房间地图
       var mapEl = $('ui-room-map');
       if (mapEl) {

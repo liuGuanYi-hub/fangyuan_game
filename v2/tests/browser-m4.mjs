@@ -134,8 +134,8 @@ try {
 
   // 第五幕：魔性不改路线
   await cdp.eval('window.__T.npc("tie_ruonan"); window.__T.choose("investigate_help"); window.__T.next("blood_lake");');
-  await cdp.eval('window.__T.npc("guyue_yidai"); window.__T.choose("bloodlake_talk"); window.__T.next("heaven_crane");');
-  await cdp.eval('window.__T.npc("crane_choice"); window.__T.choose("crane_snatch"); window.__T.next("catastrophe");');
+  await cdp.eval('window.__T.kill(); window.__T.npc("guyue_yidai"); window.__T.choose("bloodlake_talk"); window.__T.next("heaven_crane");');
+  await cdp.eval('window.__T.kill(); window.__T.npc("crane_choice"); window.__T.choose("crane_snatch"); window.__T.next("catastrophe");');
   await cdp.eval('window.__T.npc("bai_choice"); window.__T.choose("catastrophe_ally"); window.__T.next("rebirth_hall");');
   await cdp.eval('window.__T.npc("rebirth_choice"); window.__T.choose("second_ally"); window.__T.next("blood_skull");');
   await cdp.eval('window.__T.npc("blood_choice"); window.__T.choose("blood_both"); window.__T.next("escape");');
